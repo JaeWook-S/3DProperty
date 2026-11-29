@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { TOUR_FURNITURE_SPECS, tourPropModel } from './tour-furniture-spec.js';
+import { TOUR_FURNITURE_SPECS, tourPropModel, tourLabel } from './tour-furniture-spec.js';
 import { buildDressing, buildTelevision } from './kit.js';
 
 const glb = (tour, file) => new URL(`../../assets/house-tours/${tour}/${file}`, import.meta.url).href;
@@ -51,6 +51,8 @@ export const TOUR_MODELS = {
   opBed: { url: glb('stone-walnut', 'dark_brown_bed.glb') },
   opPlant: { url: glb('mountain-white', 'monstera.glb') },
 };
+// The restored 집들이 load the same file as the set piece they reuse.
+for (const [kind, spec] of Object.entries(TOUR_FURNITURE_SPECS)) if (spec.reuses && TOUR_MODELS[spec.reuses]) TOUR_MODELS[kind] = TOUR_MODELS[spec.reuses];
 // Parts that only appear as a styling prop (see `props` in the spec). `keepHeight` keeps a
 // hanging piece at its modeled height instead of standing it on the floor. `title` names the
 // prop on its product card (P); its product is looked up by the part name.
@@ -120,13 +122,15 @@ export function prepareTourModel(kind, scene) {
   if (!definition || !spec) throw new Error(`Unknown tour furniture: ${kind}`);
   const group = new THREE.Group();
   group.add(extract(definition, scene, kind));
-  if (kind === 'mwTvConsole') group.add(buildTelevision(0.562));
+  if ((spec.reuses ?? kind) === 'mwTvConsole') group.add(buildTelevision(0.562));
   // Center the whole footprint (the console and its TV) on the plan position.
   const bounds = new THREE.Box3().setFromObject(group), center = bounds.getCenter(new THREE.Vector3());
   for (const child of group.children) child.position.sub(new THREE.Vector3(center.x, bounds.min.y, center.z));
   group.name = spec.title;
   group.userData.furnitureSet = spec.set;
   group.userData.baseKind = spec.baseKind;
+  // A reused piece is sold as the product of the set piece it reuses (furniture-products.js).
+  if (spec.reuses) group.userData.productKind = spec.reuses;
   group.traverse(node => { if (node.isMesh) { node.castShadow = !spec.flat; node.receiveShadow = true; if (spec.flat) node.userData.collisionDisabled = true; } });
   group.updateMatrixWorld(true);
   return group;
@@ -195,7 +199,9 @@ export function tourProp(tour, kind, prop = {}) {
   }
   group.name = `Dressing ${kind} · ${name}`;
   group.userData.dressing = kind;
-  group.userData.furnitureInfo = { kind: name, title: TOUR_PARTS[name]?.title ?? TOUR_FURNITURE_SPECS[name]?.title ?? name };
+  // A restored 집들이 names the styling it reuses after its own palette.
+  const title = TOUR_PARTS[name]?.title ?? TOUR_FURNITURE_SPECS[name]?.title ?? name, label = tourLabel(tour);
+  group.userData.furnitureInfo = { kind: name, title: label && title.includes(' · ') ? `${label} · ${title.split(' · ').pop()}` : title };
   return group;
 }
 

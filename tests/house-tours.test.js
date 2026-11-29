@@ -54,19 +54,26 @@ test('every 집들이 is a real home: credited photos of known spaces, a home re
 
 test('tags filter with AND across groups and OR within a group, most matches first', () => {
   assert.equal(matchTours({}).length, TOURS.length);
-  assert.equal(matchTours({ type: new Set(['apartment']) }).length, TOURS.length);
-  assert.deepEqual(matchTours({ size: new Set(['10s']) }).map((m) => m.tour.id), ['stone-walnut']);
+  const villas = matchTours({ type: new Set(['villa']) }).map((m) => m.tour.id);
+  assert.deepEqual(villas.sort(), ['cat-gray', 'pink-small', 'plant-jungle', 'terrazzo-red']);
+  assert.deepEqual(matchTours({ size: new Set(['10s']) }).map((m) => m.tour.id), ['stone-walnut', 'mauve-gallery', 'pink-small', 'cat-gray', 'oak-officetel', 'plant-jungle']);
   const couple = matchTours({ household: new Set(['couple']) }).map((m) => m.tour.id);
-  assert.deepEqual(couple, ['mountain-white', 'olive-piano']);
+  assert.ok(couple.includes('hotel-condo') && couple.includes('golden-dog') && !couple.includes('pink-nursery'));
   const both = matchTours({ household: new Set(['couple']), style: new Set(['minimal']) }).map((m) => m.tour.id);
-  assert.deepEqual(both, ['mountain-white']);
+  assert.deepEqual(both, ['mountain-white', 'hotel-condo', 'gray-orange', 'green-marble']);
   const solo = matchTours({ household: new Set(['solo']), style: new Set(['modern', 'classic']) }).map((m) => m.tour.id);
-  assert.deepEqual(solo, ['stone-walnut', 'olive-piano']); // stone-walnut is both modern and classic
+  assert.deepEqual(solo.slice(0, 2), ['stone-walnut', 'olive-piano']); // stone-walnut is both modern and classic
   assert.deepEqual(matchTours({ household: new Set(['baby']), color: new Set(['black']) }), []);
   assert.deepEqual(matchTours({ type: new Set(['villa']), size: new Set(['40s']) }), []);
-  const ranked = matchTours({ space: new Set(['dining', 'bedroom']) });
-  assert.equal(ranked[0].matched.length, 2);
-  assert.equal(ranked.at(-1).tour.id, 'mountain-white'); // dining only
+  const ranked = matchTours({ space: new Set(['dining', 'storage']) });
+  assert.deepEqual(ranked.slice(0, 2).map((m) => [m.tour.id, m.matched.length]), [['mauve-gallery', 2], ['cat-gray', 2]]);
+  assert.equal(ranked.at(-1).matched.length, 1);
+});
+
+test('the three 집들이 rebuilt with GLB furniture are featured and listed first', () => {
+  assert.deepEqual(TOURS.filter((t) => t.featured).map((t) => t.id), ['mountain-white', 'olive-piano', 'stone-walnut']);
+  assert.deepEqual(TOURS.slice(0, 3).map((t) => t.id), ['mountain-white', 'olive-piano', 'stone-walnut']);
+  assert.equal(TOURS.length, 15);
 });
 
 test('homes like 우리 집 are found by 주거형태, 평수 and rooms', () => {
@@ -77,11 +84,12 @@ test('homes like 우리 집 are found by 주거형태, 평수 and rooms', () => 
   assert.equal(similarity({ type: 'apartment', pyeong: 45, rooms: 4 }).score, 3); // next band up
   assert.equal(similarity({ type: 'villa', pyeong: 15, rooms: 1 }).score, 0);
   const near = TOURS.filter((t) => isSimilar(t.home)).map((t) => t.id);
-  assert.deepEqual(near.sort(), ['mountain-white', 'olive-piano']);
+  assert.deepEqual(near.sort(), ['golden-dog', 'gray-orange', 'green-marble', 'hotel-condo', 'mountain-white', 'olive-piano', 'pink-nursery', 'river-view']);
   // A different home changes the answer.
   const small = TOURS.find((t) => t.id === 'stone-walnut').home;
   assert.equal(isSimilar(small), false);
   assert.equal(isSimilar(small, { type: 'apartment', pyeong: 15, rooms: 1 }), true);
+  assert.equal(isSimilar(TOURS.find((t) => t.id === 'oak-officetel').home, { type: 'officetel', pyeong: 14, rooms: 0 }), true);
 });
 
 test('a theme laid out in full on the expanded plan carries over unchanged there', () => {

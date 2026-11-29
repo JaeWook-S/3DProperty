@@ -93,15 +93,19 @@ function popularity(tour, stats = readStats()) {
   return tour.popularity + (s.views ?? 0) + 3 * (s.walks ?? 0) + 8 * (s.applies ?? 0);
 }
 const SORTS = { popular: '인기순', recent: '최신순', similar: '우리 집과 비슷한 순' };
-/** Tours (or gallery matches with `.tour`) in the chosen order; ties fall back to popularity, then catalog order. */
+/**
+ * Tours (or gallery matches with `.tour`) in the chosen order, featured tours first; ties fall
+ * back to popularity, then catalog order.
+ */
 function rank(list, sort) {
   const stats = readStats();
   const tourOf = (entry) => entry.tour ?? entry;
-  const keys = {
+  const order = {
     popular: (t) => [popularity(t, stats)],
     recent: (t) => [Date.parse(t.published)],
     similar: (t) => [similarity(t.home).score, popularity(t, stats)],
   }[sort];
+  const keys = (t) => [t.featured ? 1 : 0, ...order(t)];
   return [...list].sort((a, b) => {
     const ka = keys(tourOf(a)), kb = keys(tourOf(b));
     for (let i = 0; i < ka.length; i++) if (kb[i] !== ka[i]) return kb[i] - ka[i];

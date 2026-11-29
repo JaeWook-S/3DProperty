@@ -46,6 +46,9 @@ test('IKEA-based 집들이 pieces carry their IKEA name, price and shop link; ev
   const piano = resolve('opPiano');
   assert.deepEqual([piano.seller, piano.placeholder, piano.priceLabel], ['Yamaha', false, '판매처에서 가격 확인']);
   assert.match(piano.url, /^https:\/\/kr\.yamaha\.com\/ko\//);
+  // A restored 집들이 piece that reuses a set GLB is sold as that GLB's product.
+  const reused = resolveFurnitureProduct(config, { id: 'added-ps', kind: 'psSofa', title: '세이지 화이트 · 패브릭 소파', group: { userData: { productKind: 'mwSofa' } } });
+  assert.deepEqual([reused.key, reused.name, reused.seller], ['mwSofa', resolve('mwSofa').name, 'IKEA']);
   // A table or desk and its chairs are separate pieces with separate products (one chair's price).
   assert.deepEqual(['swDiningTable', 'swDesk', 'swChair', 'mwChair'].map(kind => resolve(kind).price), [799000, 119000, 199000, 79900]);
   assert.match(resolve('swChair').name, /TOSSBERG/);

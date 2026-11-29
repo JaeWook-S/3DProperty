@@ -11,7 +11,8 @@ defaults:
   seller: "임시 판매처"
   placeholder: true
 
-# 키 우선순위: 배치 ID → CC0 모델 ID → 가구 종류(kind).
+# 키 우선순위: 배치 ID → CC0 모델 ID → 가구 종류(kind) → 다른 집들이 GLB를 다시 쓰는 가구는 그 원래 kind.
+# (예: 복구한 집들이의 psSofa는 목록에 없으면 mwSofa 상품을 보여 줍니다.)
 # 목록에 없는 가구도 실제 3D 썸네일과 defaults 정보로 표시됩니다.
 # 기존 CC0 썸네일은 자동 연결됩니다. 이미지 경로를 수정할 필요가 없습니다.
 products:

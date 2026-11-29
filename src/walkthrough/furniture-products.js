@@ -39,7 +39,8 @@ export function safeProductUrl(value) {
 }
 
 export function resolveFurnitureProduct(config, item) {
-  const candidates = [item.id, item.group?.userData.catalog_id, item.kind];
+  // A 집들이 piece that reuses another set's GLB falls back to that piece's product.
+  const candidates = [item.id, item.group?.userData.catalog_id, item.kind, item.group?.userData.productKind];
   const key = candidates.find(id => id && Object.hasOwn(config.products, id));
   const product = { ...config.defaults, ...(key ? config.products[key] : {}) };
   return {

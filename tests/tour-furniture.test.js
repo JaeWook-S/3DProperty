@@ -17,6 +17,9 @@ import { applyPalette } from '../src/concepts/kit.js';
 import { FINISHES } from '../src/interior/finish-catalog.js';
 
 const tourOf = (id) => TOURS.find(t => t.id === id);
+// The three 집들이 rebuilt with GLBs; the restored ones reuse those GLBs where their photos match.
+const FEATURED = ['mountain-white', 'stone-walnut', 'olive-piano'];
+const RESTORED = TOURS.filter(t => !t.featured).map(t => t.id);
 const conceptOf = (id) => CONCEPTS.find(c => c.id === tourOf(id).concept);
 // A table or desk set is one plan kind; staging holds its table and chairs as separate pieces.
 // (The loft bed is both: a plan kind and its own piece, with a chair added under it.)
@@ -36,9 +39,10 @@ const planFor = (tour, variant) => {
 };
 
 test('each furniture set stays inside its own 집들이; the shared concepts and other 집들이 keep the kit', () => {
-  assert.deepEqual(TOUR_FURNITURE_SETS, ['mountain-white', 'stone-walnut', 'olive-piano']);
+  assert.deepEqual(TOUR_FURNITURE_SETS, [...FEATURED, ...RESTORED]);
+  assert.equal(RESTORED.length, 12);
   assert.equal(CONCEPTS.length, 8);
-  for (const tour of TOUR_FURNITURE_SETS) {
+  for (const tour of FEATURED) {
     const shared = conceptOf(tour), before = JSON.stringify(shared);
     const custom = conceptForTour(shared, tour);
     assert.notEqual(custom, shared);
@@ -48,7 +52,9 @@ test('each furniture set stays inside its own 집들이; the shared concepts and
     assert.ok(!custom.keep.includes('king'), `${tour}: its own bed replaces the model king bed`);
     assert.equal(JSON.stringify(shared), before);
     // Another 집들이 (or none) gets the shared concept back.
-    for (const other of TOUR_FURNITURE_SETS.filter(t => t !== tour)) assert.equal(conceptForTour(shared, other), shared, `${tour} under ${other}`);
+    for (const other of FEATURED.filter(t => t !== tour)) assert.equal(conceptForTour(shared, other), shared, `${tour} under ${other}`);
+    // A restored 집들이 on the same concept gets its own set, never this one.
+    for (const other of RESTORED.filter(t => tourOf(t).concept === shared.id)) assert.equal(conceptForTour(shared, other).furnitureSet, other);
     assert.equal(conceptForTour(shared, null), shared);
     assert.equal(shared.furnitureSet, undefined);
     // The palette brings the photos' walls and floor, and the concept offers it.
@@ -123,11 +129,11 @@ test('every supplied GLB keeps its native scale and authored materials; the TV f
 });
 
 test('a table, desk or piano set lands as its table and chairs, each inside the set footprint and facing the table', () => {
-  assert.deepEqual(Object.keys(TOUR_PIECES).sort(), ['mwDiningSet', 'mwLoftBed', 'opDiningSet', 'opPianoSet', 'swDeskSet', 'swDiningSet']);
+  assert.deepEqual(Object.keys(TOUR_PIECES).sort(), ['goDeskSet', 'mwDiningSet', 'mwLoftBed', 'opDiningSet', 'opPianoSet', 'swDeskSet', 'swDiningSet', 'trDiningSet']);
   for (const [set, pieces] of Object.entries(TOUR_PIECES)) {
     const spec = TOUR_FURNITURE_SPECS[set], [[table], ...chairs] = pieces;
     assert.ok(TOUR_FURNITURE_SPECS[table].table, `${set}: ${table} lets chairs pull up`);
-    assert.equal(chairs.length, { mwDiningSet: 6, swDiningSet: 4, swDeskSet: 1, mwLoftBed: 1, opDiningSet: 4, opPianoSet: 1 }[set]);
+    assert.equal(chairs.length, { mwDiningSet: 6, swDiningSet: 4, swDeskSet: 1, mwLoftBed: 1, opDiningSet: 4, opPianoSet: 1, goDeskSet: 1, trDiningSet: 4 }[set]);
     for (const [kind, x, z] of pieces) {
       const piece = TOUR_FURNITURE_SPECS[kind];
       assert.equal(piece.set, spec.set);
@@ -228,6 +234,7 @@ test('the expanded plan uses every piece of each set; the basic plan never swaps
   for (const tour of TOUR_FURNITURE_SETS) {
     const expanded = planFor(tour, 'expanded');
     assert.deepEqual([...new Set(expanded.placements.filter(p => TOUR_FURNITURE_SPECS[p.kind]).map(p => p.kind))].sort(), kindsOf(tour), tour);
+    if (!FEATURED.includes(tour)) continue;
     const basic = planFor(tour, 'basic');
     const dining = { 'mountain-white': 'mwDiningSet', 'stone-walnut': 'swDiningSet', 'olive-piano': 'opDiningSet' }[tour];
     assert.ok(basic.skipped.some(p => p.kind === dining), `${tour}: the basic kitchen is too small for the set's table`);
@@ -292,4 +299,55 @@ test('olive-piano: three bookcases fill the shelving wall, the lounge chair face
     assert.deepEqual([keys.kind, stool.kind], ['opPiano', 'opStool']);
     assert.ok(stool.x > keys.x, `${variant}: the stool stands in front of the keyboard`);
   }
+});
+
+test('restored 집들이 reuse GLBs where their photos match, keep the rest of their kit and never lose a piece', () => {
+  for (const tour of RESTORED) {
+    const shared = conceptOf(tour), custom = conceptForTour(shared, tour);
+    assert.equal(custom.furnitureSet, tour);
+    assert.equal(custom.kitFallback, true);
+    assert.deepEqual(custom.keep, shared.keep, `${tour}: the model king bed stays`);
+    const own = kindsOf(tour);
+    assert.ok(own.length > 0, tour);
+    for (const kind of Object.keys(TOUR_FURNITURE_SPECS).filter(k => TOUR_FURNITURE_SPECS[k].set === tour)) {
+      const spec = TOUR_FURNITURE_SPECS[kind], source = TOUR_FURNITURE_SPECS[spec.reuses];
+      // Same GLB and size as the piece it reuses, named for this 집들이's palette.
+      assert.ok(FEATURED.includes(source.set), `${kind} reuses ${spec.reuses}`);
+      assert.deepEqual([spec.w, spec.d, spec.h, spec.baseKind], [source.w, source.d, source.h, source.baseKind]);
+      assert.ok(TOUR_PIECES[kind] || TOUR_MODELS[kind] === TOUR_MODELS[spec.reuses], kind);
+      assert.equal(spec.title.split(' · ')[1], source.title.split(' · ').pop());
+      assert.notEqual(spec.title.split(' · ')[0], source.title.split(' · ')[0], kind);
+    }
+    // A GLB that does not fit falls back to the kit piece, so a plan never holds fewer pieces.
+    for (const variant of ['expanded', 'basic']) {
+      const raw = JSON.parse(readFileSync(new URL(`../assets/models/acro-river-park/112a/archisketch-metric-v1/${variant}/model-info.json`, import.meta.url)));
+      const definition = { ...archisketchWebData(raw), coordinateBased: true };
+      const kit = tourPlanInput(shared, definition), set = tourPlanInput(custom, definition);
+      const before = planConcept(kit.concept, kit), after = planConcept(set.concept, set);
+      assert.ok(after.placements.length >= before.placements.length, `${tour} ${variant}: ${after.placements.length} < ${before.placements.length}`);
+      assert.deepEqual(after.skipped.filter(p => !p.optional).map(p => p.kind), before.skipped.filter(p => !p.optional).map(p => p.kind), `${tour} ${variant}`);
+    }
+  }
+  // terrazzo-red's black round table fits the expanded kitchen; the basic one falls back to the kit table.
+  assert.ok(planFor('terrazzo-red', 'expanded').placements.some(p => p.kind === 'trDiningSet'));
+  assert.ok(planFor('terrazzo-red', 'basic').placements.some(p => /^dining[24]$/.test(p.kind)));
+});
+
+test('restored 집들이 style with the GLB props they reuse, titled for their own palette', async () => {
+  await loadTourFurniture(loader);
+  const side = tourProp('golden-dog', 'sideLamp');
+  assert.equal(side.userData.furnitureInfo.kind, 'mwSideTable');
+  assert.equal(side.userData.furnitureInfo.title, '세이지 화이트 · 블랙 보조 테이블');
+  assert.equal(side.children[1].userData.furnitureInfo.title, TOUR_PARTS.tableLamp.title);
+  assert.equal(tourProp('river-view', 'art', { options: { over: 'sofa', w: 1.2 } }).userData.furnitureInfo.title, '월넛 네이비 · 블랙 액자');
+  assert.equal(tourProp('cat-gray', 'pendant'), null); // no matching pendant: the kit one stays
+  // The featured sets keep their own titles.
+  assert.equal(tourProp('mountain-white', 'sideLamp').userData.furnitureInfo.title, TOUR_PARTS.mwSideTable.title);
+  // A reused piece is placed from the same GLB and sold as the original product.
+  const staging = stagingAssets(new Group(), { objects: {} });
+  installTourTemplates(staging);
+  staging.place('psSofa', { id: 'added-test-ps', x: 0, z: 0 });
+  const [item] = staging.items;
+  assert.equal(item.group.userData.productKind, 'mwSofa');
+  assert.equal(item.group.userData.furnitureSet, 'pink-small');
 });

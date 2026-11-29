@@ -42,19 +42,19 @@ test('the home page leads to 우리 집, 새로운 집 찾기 and 집들이, and
   await expect(page.locator('.hf-count')).not.toHaveText(slide);
   // Homes like 우리 집, then spaces and styles from the 집들이 photos; the complex photo stays the official one.
   const near = page.locator('.home-section', { has: page.locator('h2', { hasText: '우리 집과 비슷한 집들이' }) });
-  await expect(near.locator('.tp-card')).toHaveCount(2);
+  await expect(near.locator('.tp-card')).toHaveCount(4);
   await expect(near.locator('.tp-card').first()).toHaveAttribute('data-tour', 'mountain-white');
-  await expect(page.locator('.photos-space img')).toHaveCount(2); // 거실, 침실: the spaces the three 집들이 photograph
+  await expect(page.locator('.photos-space img')).toHaveCount(6);
   await expect(page.locator('.photos-style img')).toHaveCount(5);
   const tiles = await page.locator('.hp-photo img').evaluateAll((images) => images.map((img) => img.getAttribute('src')));
   expect(new Set(tiles).size).toBe(tiles.length); // no photo twice
   await expect(page.locator('#location-hero img.official-photo')).toHaveCount(1);
   await page.screenshot({ path: testInfo.outputPath('home.png') });
   // A space photo opens the 집들이 that furnish that space.
-  await page.locator('.hp-tile[data-tag=bedroom]').click();
+  await page.locator('.hp-tile[data-tag=pet]').click();
   await expect(page.locator('#tours-page')).toBeVisible();
   await expect(cards(page)).toHaveCount(2);
-  await expect(page.locator('.tp-filter[data-group=space]')).toHaveText('침실');
+  await expect(page.locator('.tp-filter[data-group=space]')).toHaveText('반려동물');
   // The header search finds 집들이 (and complexes).
   await page.locator('#header-search').fill('피아노');
   await expect(page.locator('.hs-option').first()).toContainText('업라이트 피아노');
@@ -95,7 +95,9 @@ test('one tag per group from each dropdown, homes like 우리 집, and three ord
   await landing(page);
   await page.evaluate(() => { localStorage.removeItem('cortex-my-home'); localStorage.removeItem('cortex-tour-stats'); });
   await page.locator('#open-tours').click();
-  await expect(cards(page)).toHaveCount(3);
+  await expect(cards(page)).toHaveCount(15);
+  // The three 집들이 rebuilt with GLB furniture lead every order.
+  expect(await cards(page).evaluateAll((list) => list.slice(0, 3).map((c) => c.dataset.tour))).toEqual(['mountain-white', 'olive-piano', 'stone-walnut']);
   await expect(page.locator('#tours-page .tp-card img').first()).toHaveJSProperty('complete', true);
   expect(await page.locator('#tours-page .tp-card img').first().evaluate((img) => img.naturalWidth)).toBeGreaterThan(300);
   await expect(page.locator('.tp-mine')).toContainText('아파트 · 34평 · 방 3');
@@ -115,14 +117,14 @@ test('one tag per group from each dropdown, homes like 우리 집, and three ord
   await expect(page.locator('.tp-chip[aria-checked=true]')).toHaveCount(1);
   await expect(page.locator('.tp-pop:not([hidden])')).toHaveCount(0);
   await expect(page.locator('.tp-filter[data-group=household]')).toHaveText('신혼부부');
-  await expect(cards(page)).toHaveCount(2);
+  await expect(cards(page)).toHaveCount(9);
   await pick(page, 'style', 'minimal');
-  await expect(cards(page)).toHaveCount(1);
-  expect(await cards(page).evaluateAll((list) => list.map((c) => c.dataset.tour))).toEqual(['mountain-white']);
+  await expect(cards(page)).toHaveCount(4);
+  expect(await cards(page).evaluateAll((list) => list.map((c) => c.dataset.tour))).toEqual(['mountain-white', 'hotel-condo', 'gray-orange', 'green-marble']);
   await expect(page.locator('.tp-filter[data-group=style]')).toBeFocused(); // focus returns to the dropdown that was used
   await page.screenshot({ path: testInfo.outputPath('gallery-filtered.png') });
   await page.locator('.tp-selected .tp-tag', { hasText: '미니멀' }).click();
-  await expect(cards(page)).toHaveCount(2);
+  await expect(cards(page)).toHaveCount(9);
   await pick(page, 'type', 'villa');
   await pick(page, 'size', '40s');
   await pick(page, 'style', 'minimal');
@@ -130,7 +132,7 @@ test('one tag per group from each dropdown, homes like 우리 집, and three ord
   await expect(page.locator('.tp-chip[aria-checked=true]')).toHaveCount(5); // at most one per group
   await expect(page.locator('.tp-empty')).toBeVisible();
   await page.locator('.tp-empty .tp-ghost').click();
-  await expect(cards(page)).toHaveCount(3);
+  await expect(cards(page)).toHaveCount(15);
   // Escape and a click outside close an open dropdown.
   await page.locator('.tp-filter[data-group=color]').click();
   await expect(page.locator('#tp-pop-color')).toBeVisible();
@@ -143,7 +145,8 @@ test('one tag per group from each dropdown, homes like 우리 집, and three ord
   // 우리 집과 비슷한 집: apartments around 30평 with similar rooms, each saying what matches.
   await page.locator('#tours-similar').check();
   const similar = await cards(page).evaluateAll((list) => list.map((c) => c.dataset.tour));
-  expect(similar.sort()).toEqual(['mountain-white', 'olive-piano']);
+  expect(similar.sort()).toEqual(['golden-dog', 'gray-orange', 'green-marble', 'hotel-condo', 'mountain-white', 'olive-piano', 'pink-nursery', 'river-view']);
+  await expect(page.locator('#tours-page .tp-card[data-tour=pink-nursery] .tp-similar')).toHaveText('같은 조건: 아파트 · 30평대 · 방 3');
   await expect(page.locator('#tours-page .tp-card[data-tour=mountain-white] .tp-similar')).toHaveText('같은 조건: 아파트 · 30평대 · 방 3');
   // The plan of 우리 집 is remembered for the preview and applying.
   await page.locator('.tp-head [data-home=basic]').click();
@@ -304,9 +307,9 @@ test.describe('phone', () => {
     // A dropdown opens as a sheet at the bottom on phones.
     await page.locator('.tp-filter[data-group=space]').tap();
     await expect.poll(async () => { const pop = await page.locator('#tp-pop-space').boundingBox(); return Math.round(pop.y + pop.height); }).toBe(832);
-    await page.locator('.tp-chip[data-group=space][data-tag=bedroom]').tap();
-    await expect(cards(page)).toHaveCount(2);
-    await page.locator('#tours-page .tp-card[data-tour=olive-piano]').tap();
+    await page.locator('.tp-chip[data-group=space][data-tag=kids]').tap();
+    await expect(cards(page)).toHaveCount(1);
+    await page.locator('#tours-page .tp-card[data-tour=pink-nursery]').tap();
     await expect(page.locator('.td-mobile-bar')).toBeVisible();
     await expect(page.locator('.td-fit-line')).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('phone-detail.png') });

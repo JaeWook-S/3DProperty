@@ -55,11 +55,11 @@ test('new default home opens tours, filters, previews safely, applies, undoes an
   const before=await items(page),beforeTheme=await applied(page);
   await page.evaluate(()=>window.__qaFontReady);await page.screenshot({path:info.outputPath('default-home.png')});
   await page.locator('#open-tours').click();
-  await expect(page.locator('#tours-page .tp-card')).toHaveCount(3);
+  await expect(page.locator('#tours-page .tp-card')).toHaveCount(15);
   await page.locator('.tp-filter[data-group="style"]').click();
   await page.locator('.tp-chip[data-group="style"][data-tag="modern"]').click();
   await expect(page.locator('.tp-filter[data-group="style"]')).toContainText('모던');
-  const filtered=await page.locator('#tours-page .tp-card').count();expect(filtered).toBeGreaterThan(0);expect(filtered).toBeLessThan(3);
+  const filtered=await page.locator('#tours-page .tp-card').count();expect(filtered).toBeGreaterThan(0);expect(filtered).toBeLessThan(15);
   await page.locator('#tours-page .tp-card[data-tour="stone-walnut"]').click();
   await expect(page.locator('#tours-title')).toContainText('호텔');
   await expect(page.locator('.td-photo')).toHaveCount(5);
