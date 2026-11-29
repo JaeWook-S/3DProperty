@@ -81,7 +81,7 @@ export const PALETTES = {
     wall: '#e2e2dd',
     colors: { fabric: '#34435c', fabric2: '#c9b99d', wood: '#6e4b35', woodDark: '#3e2a1f', metal: '#b08d57', accent: '#c2924a', rug: '#d9d0c1', rugPattern: '#34435c', bedding: '#f0ece4', white: '#ebe6dc', pot: '#3e4a5e' },
   },
-  // The two 집들이 with their own furniture sets bring their photos' walls and floors.
+  // The three 집들이 with their own furniture sets bring their photos' walls and floors.
   'white-oak': {
     name: '화이트 & 오크', mood: 'natural', finish: 'oak',
     note: '하얀 벽에 오크 마루, 블랙 의자와 부클레로 포인트',
@@ -93,6 +93,13 @@ export const PALETTES = {
     note: '짙은 스톤 그레이 벽과 월넛 마루, 코냑 가죽 포인트',
     wall: '#3c3d3f',
     colors: { fabric: '#55575a', fabric2: '#a8683a', wood: '#6b4a32', woodDark: '#33251b', metal: '#1c1c1c', accent: '#a8683a', rug: '#d8d4cd', rugPattern: '#3c3d3f', bedding: '#e9e7e2', white: '#d9d6d0', pot: '#2a2a2a' },
+  },
+  // The wall is the 실크 · 쿨 그레이 wallpaper (wp-silk-cool-gray, src/interior/finish-catalog.js).
+  'gray-olive': {
+    name: '그레이 & 올리브', mood: 'natural', finish: 'oak',
+    note: '쿨 그레이 벽지와 오크 마루에 올리브 소파, 블랙 피아노와 책장 포인트',
+    wall: '#bfc3c6',
+    colors: { fabric: '#e4e4e0', fabric2: '#8b8f5c', wood: '#c69c6d', woodDark: '#262624', metal: '#262626', accent: '#7b8450', rug: '#b5b5b0', rugPattern: '#6e6f6a', bedding: '#f3f2ee', white: '#f2f1ec', pot: '#c2a77a' },
   },
 };
 
@@ -219,7 +226,7 @@ export const CONCEPTS = [
     id: 'music-library', title: '피아노 북카페 하우스', short: '피아노 북카페', households: ['couple'], also: ['family4', 'solo'],
     tagline: '벽면 서가와 라운지 체어, 피아노 방과 서재 겸 손님방',
     story: '거실 한쪽 벽을 서가로 채우고 러그 위에 소파와 라운지 체어를 마주 두어 북카페처럼 꾸몄어요. 작은 방 하나는 피아노와 독서 의자를 둔 음악 방, 다른 하나는 책상과 싱글 침대를 둔 서재 겸 손님방이에요.',
-    palettes: ['burgundy-brass', 'walnut-navy', 'oat-oak'], keep: ['king'],
+    palettes: ['burgundy-brass', 'walnut-navy', 'oat-oak', 'gray-olive'], keep: ['king'],
     rooms: { [L]: '북카페 거실', [W]: '서재 · 손님방', [C]: '피아노 방', [M]: '부부 침실', [K]: '다이닝' },
     items: [
       { kind: 'rugRound', room: L, face: 'south', x: ['mid', 0.12], z: ['mid', 0] },

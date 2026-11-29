@@ -43,6 +43,24 @@ export const TOUR_FURNITURE_SPECS = {
   swDeskSet: { set: 'stone-walnut', title: '다크 스톤 · 다크 우드 책상과 메탈 의자', label: '책상', w: 1.05, d: 0.985, h: 0.8591, desks: 1, baseKind: 'deskSet' },
   swDesk: { set: 'stone-walnut', title: '다크 스톤 · 다크 우드 책상', label: '책상', w: 1.05, d: 0.5, h: 0.75, table: true },
   swPlant: { set: 'stone-walnut', title: '다크 스톤 · 몬스테라 화분', label: '화분', w: 0.6991, d: 0.3506, h: 0.9001, decor: true, baseKind: 'plant' },
+  // 올리브 소파 옆 업라이트 피아노, 음악이 흐르는 24평 (olive-piano). New GLBs for the sofa,
+  // rug, lounge chair, round table, piano and stool; the rest reuses the other sets' GLBs.
+  opSofa: { set: 'olive-piano', title: '그레이 올리브 · 올리브 패브릭 소파', label: '소파', w: 1.82, d: 0.83, h: 0.7974, seats: 3, baseKind: 'sofa3' },
+  opRug: { set: 'olive-piano', title: '그레이 올리브 · 그레이 평직 러그', label: '', w: 1.33, d: 1.95, h: 0.006, flat: true, baseKind: 'rugRect' },
+  opCoffeeTable: { set: 'olive-piano', title: '그레이 올리브 · 블랙 커피 테이블', label: '테이블', w: 1.18, d: 0.78, h: 0.45, baseKind: 'coffeeRect' },
+  opBookcase: { set: 'olive-piano', title: '그레이 올리브 · 블랙 오크 책장', label: '책장', w: 0.8, d: 0.28, h: 2.02, storage: true, baseKind: 'bookshelf' },
+  opLoungeChair: { set: 'olive-piano', title: '그레이 올리브 · 블랙 가죽 라운지 체어', label: '체어', w: 0.68, d: 0.82, h: 1.0, seats: 1, baseKind: 'armchair' },
+  opFloorLamp: { set: 'olive-piano', title: '그레이 올리브 · 블랙 플로어 조명', label: '조명', w: 0.69, d: 0.44, h: 1.63, decor: true, baseKind: 'floorLamp' },
+  opDiningSet: { set: 'olive-piano', title: '그레이 올리브 · 블랙 원형 식탁과 의자', label: '식탁', w: 1.05, d: 1.83, h: 0.8, dining: 4, baseKind: 'dining4' },
+  opDiningTable: { set: 'olive-piano', title: '그레이 올리브 · 블랙 원형 식탁', label: '식탁', w: 1.05, d: 1.05, h: 0.74, table: true },
+  opChair: { set: 'olive-piano', title: '그레이 올리브 · 블랙 다이닝 의자', label: '의자', w: 0.46, d: 0.51, h: 0.8, chair: true },
+  opSingleBed: { set: 'olive-piano', title: '그레이 올리브 · 오크 수납 싱글 침대', label: '싱글', w: 1.05, d: 2.09, h: 1.0, sleeps: 1, baseKind: 'singleBed' },
+  opPianoSet: { set: 'olive-piano', title: '그레이 올리브 · 블랙 업라이트 피아노와 스툴', label: '피아노', w: 1.53, d: 1.15, h: 1.16, baseKind: 'piano' },
+  // The stool slides under the keyboard like a chair under a table.
+  opPiano: { set: 'olive-piano', title: '그레이 올리브 · 블랙 업라이트 피아노', label: '피아노', w: 1.53, d: 0.58, h: 1.16, table: true },
+  opStool: { set: 'olive-piano', title: '그레이 올리브 · 그린 원목 스툴', label: '스툴', w: 0.42, d: 0.48, h: 0.45, chair: true },
+  opBed: { set: 'olive-piano', title: '그레이 올리브 · 다크 브라운 침대', label: '침대', w: 1.91, d: 2.07, h: 1.12, sleeps: 2, baseKind: 'queenBed' },
+  opPlant: { set: 'olive-piano', title: '그레이 올리브 · 몬스테라 화분', label: '화분', w: 0.6991, d: 0.3506, h: 0.9001, decor: true, baseKind: 'plant' },
 };
 
 // [kind, x, z, facing] for each piece of a *Set kind: its footprint center from the set's
@@ -55,10 +73,15 @@ export const TOUR_PIECES = {
   // lower desk (between the cubby at local x -0.49 and the end support at 0.45), tucked 11 cm
   // under the top and still inside the bed's footprint.
   mwLoftBed: [['mwLoftBed', 0, 0, 0], ['mwChair', -0.02, 0.26, Math.PI]],
+  // Two chairs on each side of the 105 cm round table, seats tucked under its edge.
+  opDiningSet: [['opDiningTable', 0, 0, 0], ...[-0.27, 0.27].flatMap((x) => [['opChair', x, -0.66, 0], ['opChair', x, 0.66, Math.PI]])],
+  // The piano's back on the wall, the stool in front of the keyboard.
+  opPianoSet: [['opPiano', 0, -0.285, 0], ['opStool', 0, 0.325, Math.PI]],
 };
 
 // How each set adapts its concept. `replace` swaps kit kinds for set kinds (with extra spec
-// fields per set kind), `add` inserts set pieces before the item at `before` (an index from
+// fields per set kind in `tweak`; a `kind:room` key adds fields for that room's piece only),
+// `add` inserts set pieces before the item at `before` (an index from
 // the end when negative), and `dropKeep` stops keeping model furniture the set replaces.
 // `props` swaps styling props (src/concepts/dressing.js) for set models: the GLB stands where
 // the kit prop would, and lamp props keep a kit lamp on top.
@@ -105,6 +128,31 @@ const SETS = {
     ],
     dropKeep: ['king'],
   },
+  'olive-piano': {
+    concept: 'music-library',
+    // Both armchairs (living room and piano room) become the black leather lounge chair, and
+    // both floor lamps the black lamp.
+    replace: { rugRound: 'opRug', sofa3: 'opSofa', bookshelfWide: 'opBookcase', armchair: 'opLoungeChair', floorLamp: 'opFloorLamp', dining4: 'opDiningSet',
+      singleBed: 'opSingleBed', plant: 'opPlant', piano: 'opPianoSet' },
+    // The photo: an olive sofa on the wall, a black table close in front of it on a grey rug, and
+    // a wall of black bookcases across. Three 80 cm bookcases fill the 2.4 m shelving wall; the
+    // living room's lounge chair faces the sofa across the table, a walkway behind it.
+    tweak: {
+      opRug: { x: ['max', 1.0] },
+      opBookcase: { allowClose: true },
+      opLoungeChair: { allowClose: true },
+      [`opLoungeChair:${L}`]: { x: ['min', 0.95] },
+      opFloorLamp: { allowClose: true },
+      opPlant: { allowClose: true },
+    },
+    props: { sideLamp: 'opSideTable', nightLamp: 'opNightstand', pendant: 'opPendant', art: 'opFrame' },
+    add: [
+      { after: 'opSofa', item: { kind: 'opCoffeeTable', room: L, face: 'west', x: ['max', 1.2], z: ['mid', 0], allowClose: true } },
+      ...[-0.82, 0.82].map((z) => ({ after: 'opBookcase', item: { kind: 'opBookcase', room: L, face: 'east', x: ['min', 0.04], z: ['mid', z], allowClose: true } })),
+      { before: -1, item: { kind: 'opBed', room: M, face: 'east', x: ['min', 0.06], z: ['mid', 0] } },
+    ],
+    dropKeep: ['king'],
+  },
 };
 
 /** The 집들이 that have their own furniture set, in loading order. */
@@ -123,7 +171,7 @@ function adapt(concept, tour, set) {
   const items = concept.items.map((item) => {
     const kind = set.replace[item.kind];
     if (!kind) return item;
-    return { ...item, kind, optional: false, candidates: undefined, variants: undefined, ...(set.tweak[kind] ?? {}) };
+    return { ...item, kind, optional: false, candidates: undefined, variants: undefined, ...(set.tweak[kind] ?? {}), ...(set.tweak[`${kind}:${item.room}`] ?? {}) };
   });
   for (const { after, before, item } of set.add) {
     const at = after ? items.findIndex((p) => p.kind === after) + 1 : before < 0 ? items.length + before : before;

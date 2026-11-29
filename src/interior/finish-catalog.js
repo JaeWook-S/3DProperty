@@ -19,6 +19,7 @@ export const FINISHES = Object.freeze([
   wp('silk-greige', '실크 · 웜 그레이지', '#d3cbbf'),
   wp('silk-sage', '실크 · 세이지 그린', '#bcc5b0'),
   wp('silk-blue', '실크 · 더스티 블루', '#b8c3cd'),
+  wp('silk-cool-gray', '실크 · 쿨 그레이', '#bfc3c6'), // the walls of the olive-piano 집들이
   wp('silk-linen', '실크 · 린넨 질감', '#e2d8c6', { detail: '실크 · 린넨 엠보', tags: ['실크', '질감'], recipe: { pattern: 'linen' } }),
   wp('silk-stripe', '실크 · 톤온톤 스트라이프', '#d9d1c4', { priceCode: 'WP-SILK-PATTERN', detail: '실크 · 53mm 스트라이프', tags: ['실크', '패턴'], recipe: { pattern: 'stripe', accent: '#cec5b6' } }),
   wp('silk-geo', '실크 · 다이아 엠보', '#e8e2d7', { priceCode: 'WP-SILK-PATTERN', detail: '실크 · 기하 패턴', tags: ['실크', '패턴'], recipe: { pattern: 'geometric', accent: '#dad1c1' } }),

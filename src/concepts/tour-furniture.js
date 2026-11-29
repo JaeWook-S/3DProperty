@@ -36,6 +36,20 @@ export const TOUR_MODELS = {
   swDesk: { url: glb('stone-walnut', 'dark_desk.glb') },
   swWardrobe: { url: glb('stone-walnut', 'small_black_wardrobe.glb') },
   swPlant: { url: glb('mountain-white', 'monstera.glb') }, // the same monstera, shared with mountain-white
+  opSofa: { url: glb('olive-piano', 'green_sofa.glb') },
+  opRug: { url: glb('olive-piano', 'grey_rug.glb') },
+  opLoungeChair: { url: glb('olive-piano', 'lounge_chair.glb') },
+  opDiningTable: { url: glb('olive-piano', 'black_table.glb') },
+  opPiano: { url: glb('olive-piano', 'black_upright_piano.glb') },
+  opStool: { url: glb('olive-piano', 'green_stool.glb') }, // at the piano
+  // Shared with the other sets.
+  opCoffeeTable: { url: glb('stone-walnut', 'black_coffee_table.glb') },
+  opBookcase: { url: glb('mountain-white', 'black_bookcase.glb') }, // three side by side
+  opFloorLamp: { url: glb('stone-walnut', 'black_lamp.glb') },
+  opChair: { url: glb('mountain-white', 'black_chair.glb') }, // four at opDiningTable
+  opSingleBed: { url: glb('mountain-white', 'small_oak_bed.glb') },
+  opBed: { url: glb('stone-walnut', 'dark_brown_bed.glb') },
+  opPlant: { url: glb('mountain-white', 'monstera.glb') },
 };
 // Parts that only appear as a styling prop (see `props` in the spec). `keepHeight` keeps a
 // hanging piece at its modeled height instead of standing it on the floor. `title` names the
@@ -50,6 +64,11 @@ export const TOUR_PARTS = {
   swFrame: { url: glb('stone-walnut', 'small_black_frame.glb'), title: '다크 스톤 · 블랙 액자' },
   swTriptych: { url: glb('stone-walnut', 'three_picture_frames.glb'), title: '다크 스톤 · 세 폭 액자' },
   swShelf: { url: glb('stone-walnut', 'wall_shelf.glb'), title: '다크 스톤 · 벽 선반' },
+  opPendant: { url: glb('olive-piano', 'small_wood_pendant.glb'), keepHeight: true, title: '그레이 올리브 · 대나무 펜던트 조명' },
+  // Shared with the other sets, named for this one on the product card.
+  opSideTable: { url: glb('mountain-white', 'small_black_side_table.glb'), title: '그레이 올리브 · 블랙 보조 테이블' },
+  opNightstand: { url: glb('mountain-white', 'small_white_nightstand.glb'), title: '그레이 올리브 · 화이트 협탁' },
+  opFrame: { url: glb('stone-walnut', 'small_black_frame.glb'), title: '그레이 올리브 · 블랙 액자' },
 };
 const templates = new Map();
 const parts = new Map();

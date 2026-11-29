@@ -62,7 +62,7 @@ CORTEX는 여러 집이 추가되고, 사용자가 우리 집을 직접 추가�
 | ID | 집 | 사진 | CORTEX 테마 |
 | --- | --- | --- | --- |
 | `mountain-white` | 아파트 · 33평 · 방 3 | Lisa Anna (Unsplash) | 패밀리 라운지 · 화이트 & 오크 · 전용 GLB 가구 |
-| `olive-piano` | 아파트 · 24평 · 방 2 | Alex Tyson (Unsplash) | 피아노 북카페 하우스 · 오트밀 & 라이트 오크 |
+| `olive-piano` | 아파트 · 24평 · 방 2 | Alex Tyson (Unsplash) | 피아노 북카페 하우스 · 그레이 & 올리브 · 전용 GLB 가구 |
 | `stone-walnut` | 아파트 · 18평 · 방 1 | 용테리어 디자인 ([오늘의집](https://contents.ohou.se/projects/142083)) | 호텔식 미니멀 하우스 · 다크 스톤 & 월넛 · 전용 GLB 가구 |
 
 2026-11-27에 14곳에서 위 3곳으로 줄였습니다. 빠진 11곳의 미리보기 렌더(`assets/house-tours/<ID>/`)는 아직 지우지 않았습니다.
@@ -73,12 +73,13 @@ CORTEX는 여러 집이 추가되고, 사용자가 우리 집을 직접 추가�
 
 ### 집들이 전용 가구 세트
 
-`mountain-white`와 `stone-walnut`은 사진 속 가구를 IKEA 유사 제품으로 골라 GPT Astra로 만든 GLB를 씁니다. `olive-piano`는 공용 컨셉의 코드 가구 그대로입니다.
+세 집들이 모두 사진 속 가구를 IKEA 유사 제품으로 골라 GPT Astra로 만든 GLB를 씁니다. IKEA에 없는 `olive-piano`의 업라이트 피아노는 야마하 B20(공식 사양 153×58×116cm)을 보고 만들었습니다.
 
 | 집들이 | GLB (`assets/house-tours/<ID>/`) | 바꾸는 코드 가구 |
 | --- | --- | --- |
 | `mountain-white` | `sofa` `rug` `short_table` `tv_shelves` `floor_stance` `wood_table` `bed` (기존 7개), `armchair` `black_chair` `monstera`, `oak_bed` `loft_bed` `black_bookcase` `oak_frame` `pendant_lamp` `small_table_lamp` (2026-11-27 추가), `small_*` 변형 (아래) | 4인 소파 · 원형 러그 · 원형 테이블 · TV장 · 플로어 조명 · 6인 식탁 · 화분 · 작은 러그 · 싱글 침대 · 로프트 침대 · 책장, 안방 킹 침대. 부클레 라운지 체어를 소파 옆에 더하고, 식탁 의자 6개는 `black_chair`(LISABO 블랙)로 둡니다. TV장 위 TV만 코드로 남아 있습니다. |
 | `stone-walnut` | `orange_sofa` `black_coffee_table` `white_rug` `black_lamp` `walnut_sideboard` `dark_brown_circle_table` `metal_black_chair` `dark_brown_bed` `dark_brown_table`, `oak_brown_table` `black_wardrobe` `dark_desk` `wall_shelf` `three_picture_frames`, `small_*` 변형 (아래) | 로우 소파 · 러그 · 커피 테이블 · 낮은 수납장 · 플로어 조명 · 4인 식탁, 안방 킹 침대. 소파 끝에 원형 보조 테이블, 침대 옆에 협탁을 더합니다. 식탁(`oak_brown_table`)에 `metal_black_chair` 4개, 책상(`dark_desk`)에 같은 의자 1개를 둡니다. 게스트 침대 · 옷장 · 책상 · 화분도 GLB입니다. |
+| `olive-piano` | `green_sofa` `grey_rug` `lounge_chair` `black_table` `wood_pendant` `black_upright_piano` `green_stool` (2026-11-29 추가), `small_wood_pendant` 변형 (아래) | 3인 소파 · 원형 러그 · 서가 벽면장(80cm 책장 3개) · 라운지 체어 2개 · 플로어 조명 2개 · 4인 식탁 · 싱글 침대 · 피아노 · 화분, 안방 킹 침대. 소파 앞에 블랙 커피 테이블을 더하고, 원형 식탁(`black_table`)에 블랙 의자 4개, 피아노 앞에 스툴을 둡니다. 커피 테이블 · 책장 · 플로어 조명 · 의자 · 침대 2개 · 화분 · 보조 테이블 · 협탁 · 액자는 다른 두 세트의 GLB를 그대로 씁니다(아래). |
 
 **`small_*.glb` (기존 GLB를 고쳐 만든 것, 2026-11-27):** 새로 생성하지 않고 이미 있는 GLB의 크기나 색을 바꿔 만들었습니다. `tools/blender/make_small_variants.py`가 Blender(헤드리스)로 다시 만듭니다: `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python tools/blender/make_small_variants.py -- [이름 ...]`.
 
@@ -93,17 +94,19 @@ CORTEX는 여러 집이 추가되고, 사용자가 우리 집을 직접 추가�
 | `stone-walnut/small_black_wardrobe.glb` | `black_wardrobe.glb` | 열려 있던 문 2개를 닫고(가운데는 원래 문 없는 선반 칸), 회색 라미네이트를 차콜로 | 서재·드레스룸 옷장 |
 | `mountain-white/small_pendant_lamp.glb` | `pendant_lamp.glb` | 150cm 코드를 줄여 2.6m 천장에서 갓 아래가 1.6m | 식탁 펜던트 |
 | `stone-walnut/small_black_frame.glb` | `mountain-white/oak_frame.glb` | 오크 테를 블랙 스테인으로 | 침대 위 액자 |
+| `olive-piano/small_wood_pendant.glb` | `wood_pendant.glb` | 160cm 코드를 줄여 2.6m 천장에서 갓 아래가 1.6m (2026-11-29) | 원형 식탁 위 대나무 펜던트 |
 
-그대로 다시 쓰는 GLB(새 파일 없음): `stone-walnut` 게스트룸 협탁 = `dark_brown_table.glb`, 책상 의자 = 식탁 의자와 같은 `metal_black_chair.glb`, 화분 = `mountain-white/monstera.glb`. 같은 파일은 한 번만 내려받습니다.
+그대로 다시 쓰는 GLB(새 파일 없음): `stone-walnut` 게스트룸 협탁 = `dark_brown_table.glb`, 책상 의자 = 식탁 의자와 같은 `metal_black_chair.glb`, 화분 = `mountain-white/monstera.glb`. `olive-piano`는 커피 테이블 = `stone-walnut/black_coffee_table.glb`, 책장 3개 = `mountain-white/black_bookcase.glb`, 플로어 조명 = `stone-walnut/black_lamp.glb`, 식탁 의자 = `mountain-white/black_chair.glb`, 싱글 침대 = `mountain-white/small_oak_bed.glb`, 안방 침대 = `stone-walnut/dark_brown_bed.glb`, 화분 = `mountain-white/monstera.glb`, 보조 테이블 · 협탁 · 액자 = `small_black_side_table` · `small_white_nightstand` · `small_black_frame`. 상품 카드에 그 집들이 이름이 보이도록 kind(`op*`)만 따로 둡니다. 같은 파일은 한 번만 내려받습니다.
 
 - `src/concepts/tour-furniture-spec.js`: 세트별 크기(`TOUR_FURNITURE_SPECS`)와 컨셉을 바꾸는 규칙(`replace` · `tweak` · `add` · `dropKeep` · `props`). `props`는 컨셉 스타일링 소품(사이드 테이블+램프, 협탁+램프, 펜던트, 액자, 벽 선반)을 세트 GLB로 바꿉니다. 램프는 `small_table_lamp.glb` 하나를 모든 테이블 위에 둡니다. 액자는 걸린 자리(`over`: 소파·침대·수납장)별로 고를 수 있어 stone-walnut은 소파 위에 `three_picture_frames`, 침대 위에 검은 액자를 겁니다. 작은 액자는 계획된 폭을 채우도록 2~3개 나란히 겁니다. 스타일링 그룹은 정적 배치 병합(`static-batches.js`)에서 빠져 있어, 다른 집들이로 바꿔도 이전 소품이 남지 않습니다. `conceptForTour(concept, tourId)`는 그 집들이일 때만 전용 세트를 돌려주고, 공용 컨셉과 다른 집들이는 그대로 둡니다.
-- 식탁 · 책상과 의자는 따로 놓이는 가구입니다. 배치 계획은 의자를 포함한 세트 하나(`mwDiningSet` · `swDiningSet` · `swDeskSet`)로 자리를 잡고, 실제 배치에서는 `TOUR_PIECES`대로 식탁(`mwDiningTable` · `swDiningTable` · `swDesk`)과 의자(`mwChair` · `swChair`)를 각각의 가구로 놓습니다. 그래서 P · + 카드는 의자를 보면 의자, 식탁을 보면 식탁 상품만 보여 주고, 의자만 옮기거나 돌리거나 뺄 수 있습니다. 의자는 식탁 · 책상 아래로 들어가도 겹침 경고가 나지 않습니다(`layout.js`의 `chair` · `table`). 코드 가구 세트(`dining6` · `dining4` · `dining2` · `deskSet` · `deskWide` · `deskPro` · `kidsTable` · `dresser` · `loftBed`의 의자)도 `furniture-spec.js`의 `PIECES`로 같은 방식으로 나뉩니다.
+- 식탁 · 책상과 의자는 따로 놓이는 가구입니다. 배치 계획은 의자를 포함한 세트 하나(`mwDiningSet` · `swDiningSet` · `swDeskSet` · `opDiningSet` · `opPianoSet`)로 자리를 잡고, 실제 배치에서는 `TOUR_PIECES`대로 식탁(`mwDiningTable` · `swDiningTable` · `swDesk` · `opDiningTable`)과 의자(`mwChair` · `swChair` · `opChair`)를 각각의 가구로 놓습니다. 피아노(`opPiano`)와 스툴(`opStool`)도 같은 방식이라 스툴이 건반 아래로 들어가도 겹침 경고가 나지 않습니다. 그래서 P · + 카드는 의자를 보면 의자, 식탁을 보면 식탁 상품만 보여 주고, 의자만 옮기거나 돌리거나 뺄 수 있습니다. 의자는 식탁 · 책상 아래로 들어가도 겹침 경고가 나지 않습니다(`layout.js`의 `chair` · `table`). 코드 가구 세트(`dining6` · `dining4` · `dining2` · `deskSet` · `deskWide` · `deskPro` · `kidsTable` · `dresser` · `loftBed`의 의자)도 `furniture-spec.js`의 `PIECES`로 같은 방식으로 나뉩니다.
 - mountain-white 로프트 침대(`loft_bed.glb`)는 코드 벙커 침대와 달리 긴 변이 가로(2.07m)라서 `tweak`으로 동쪽을 보게 돌려, 뒷면을 둘째 방 서쪽 벽에 붙이고 북서쪽 모서리(문 반대편)에 벽에서 2cm 띄워 놓습니다(기본형은 서쪽 벽이 4.5cm 기울어 6cm). 하부 책상의 무릎 공간에는 `TOUR_PIECES.mwLoftBed`로 블랙 의자(`mwChair`) 하나를 따로 놓습니다.
+- olive-piano는 사진처럼 소파 바로 앞(약 33cm)에 커피 테이블을 두고, 거실 라운지 체어만 `tweak`의 `opLoungeChair:Living front`(방별 보정)로 서가에서 95cm 떼어 테이블 건너편에서 소파를 보게 합니다. 피아노 방의 라운지 체어는 공용 컨셉 자리(서쪽 벽) 그대로입니다.
 - `src/concepts/tour-furniture.js`: GLB를 읽어 바닥 중심으로 맞춥니다(원본 크기 · PBR 재질 유지). 예전 내보내기는 조립 루트나 부품 접두사(`SOFA_`, `TVR_`, `STBL_`, `TVC_`, `TPL_`, `RDT_`, `BED_`)로 가구만 고르고, 새 GLB는 파일 전체를 씁니다. 모든 세트를 시작할 때 한 번 읽고, 실패하면 파일명과 원인을 표시합니다.
-- 벽 · 바닥은 팔레트가 바꿉니다. `white-oak`(하얀 벽 · 라이트 오크 마루), `stone-walnut`(짙은 스톤 그레이 벽 · 월넛 마루). 월넛 마루는 보기 설정의 **마감 → 월넛**(오크 결을 어둡게 칠한 것)이며, 적용을 되돌리면 원래 벽 · 마감으로 돌아갑니다. 인테리어 탭의 마감(페인트 · 타일)은 사용자가 직접 바꾸는 별도 기능이라 집들이 적용이 건드리지 않습니다.
-- 확장형은 세트 가구를 모두 배치합니다. 기본형 주방은 두 세트의 식탁이 들어가지 않아 제외 사유를 표시하며, 코드 식탁으로 몰래 바꾸지 않습니다.
-- GLB를 다시 만들면 크기가 바뀐 만큼 spec의 `w` · `d` · `h`를 고치고(단위 테스트가 0.2mm까지 비교), 미리보기를 다시 렌더합니다: `node tools/house-tours/render-tours.mjs mountain-white stone-walnut`. 검증: `node --test tests/tour-furniture.test.js`, `PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/tour-furniture.browser.js`.
-- GLB 원본 크기: `white_rug` 54MB(85만 삼각형), `orange_sofa` 17MB, `black_lamp` 22MB처럼 형상이 무거운 파일이 있어 첫 로딩이 그만큼 늘어납니다. 필요하면 Blender에서 Decimate로 줄일 수 있습니다.
+- 벽 · 바닥은 팔레트가 바꿉니다. `white-oak`(하얀 벽 · 라이트 오크 마루), `stone-walnut`(짙은 스톤 그레이 벽 · 월넛 마루), `gray-olive`(쿨 그레이 벽 · 라이트 오크 마루). olive-piano 사진의 벽은 무늬 없는 밝은 쿨 그레이인데 기존 벽지에 맞는 색이 없어(그레이지는 웜톤, 더스티 블루는 파란 기) 인테리어 마감에 `실크 · 쿨 그레이`(`wp-silk-cool-gray`, `#bfc3c6`)를 새로 만들고 같은 색을 팔레트 벽 색으로 씁니다. 실내 낮 조명이 따뜻해서 화면에서는 사진보다 조금 따뜻하게 보이므로, 같은 밝기의 회색 중 살짝 푸른 쪽을 골랐습니다. 월넛 마루는 보기 설정의 **마감 → 월넛**(오크 결을 어둡게 칠한 것)이며, 적용을 되돌리면 원래 벽 · 마감으로 돌아갑니다. 인테리어 탭의 마감(페인트 · 타일)은 사용자가 직접 바꾸는 별도 기능이라 집들이 적용이 건드리지 않습니다.
+- 확장형은 세트 가구를 모두 배치합니다. 기본형 주방은 세 세트의 식탁(olive-piano는 지름 105cm 원형)이 들어가지 않아 제외 사유를 표시하며, 코드 식탁으로 몰래 바꾸지 않습니다. olive-piano의 책상 세트는 공용 컨셉에서도 두 평면 모두 자리가 없어 빠지므로 코드 가구가 남지 않습니다.
+- GLB를 다시 만들면 크기가 바뀐 만큼 spec의 `w` · `d` · `h`를 고치고(단위 테스트가 0.2mm까지 비교), 미리보기를 다시 렌더합니다: `node tools/house-tours/render-tours.mjs mountain-white stone-walnut olive-piano`. 검증: `node --test tests/tour-furniture.test.js`, `PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/tour-furniture.browser.js`.
+- GLB 원본 크기: `white_rug` 54MB(85만 삼각형), `orange_sofa` 17MB, `black_lamp` 22MB, `green_sofa` 29MB, `grey_rug` 24MB처럼 형상이 무거운 파일이 있어 첫 로딩이 그만큼 늘어납니다. 필요하면 Blender에서 Decimate로 줄일 수 있습니다.
 
 - `mountain-white` · `olive-piano` 사진은 [Unsplash 라이선스](https://unsplash.com/license) 사진입니다. 상업적 사용이 가능하고 허락이 필요 없습니다. Unsplash 이미지 주소로 불러오고, 상세에 작가를 링크로 표시합니다. 한 집들이의 사진은 한 작가가 같은 집에서 찍은 묶음(같은 업로드)에서 골랐습니다. 대부분 부동산 촬영입니다.
 - **예외:** `stone-walnut`은 수업 시연용으로 오늘의집 집들이 글(용테리어 디자인)의 사진을 씁니다. 저작권은 올린 사용자와 오늘의집에 있습니다. 레포에 복사하지 않고 오늘의집 이미지 주소(`image.ohousecdn.com`)에서 불러오며, 상세에 `사진 용테리어 디자인 · 오늘의집`과 원글 링크를 표시합니다(`tour.source`, 사진의 `src` · `page`). 공개 사이트에 배포하기 전에는 허락을 받거나 사진을 바꿔야 합니다.

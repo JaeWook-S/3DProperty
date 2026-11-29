@@ -31,8 +31,9 @@ test('IKEA-based 집들이 pieces carry their IKEA name, price and shop link; ev
   const ikea = ['mwSofa', 'mwRug', 'mwSmallRug', 'mwCoffeeTable', 'mwTvConsole', 'mwFloorLamp', 'mwBed', 'mwChair',
     'mwArmchair', 'mwPlant', 'mwSingleBed', 'mwLoftBed', 'mwBookcase', 'swSofa', 'swRug', 'swCoffeeTable', 'swSideTable',
     'swSideboard', 'swFloorLamp', 'swDiningTable', 'swChair', 'swBed', 'swGuestBed', 'swNightstand', 'swDesk', 'swPlant', 'swWardrobe',
+    'opSofa', 'opRug', 'opCoffeeTable', 'opBookcase', 'opLoungeChair', 'opFloorLamp', 'opDiningTable', 'opChair', 'opSingleBed', 'opStool', 'opBed', 'opPlant',
     // styling props on walls, ceilings and side tables
-    'mwSideTable', 'tableLamp', 'mwPendant', 'mwFrame', 'swShelf', 'swFrame'];
+    'mwSideTable', 'tableLamp', 'mwPendant', 'mwFrame', 'swShelf', 'swFrame', 'opPendant', 'opSideTable', 'opFrame'];
   for (const kind of ikea) {
     const product = resolve(kind);
     assert.match(product.url, /^https:\/\/www\.ikea\.com\/kr\/ko\/p\//, kind);
@@ -41,6 +42,10 @@ test('IKEA-based 집들이 pieces carry their IKEA name, price and shop link; ev
     assert.ok(product.price > 0 && !/임시/.test(product.name), kind);
   }
   assert.equal(resolve('swSofa').priceLabel, '₩1,029,000');
+  // The piano is not an IKEA product: Yamaha's own page, and no published Korean price.
+  const piano = resolve('opPiano');
+  assert.deepEqual([piano.seller, piano.placeholder, piano.priceLabel], ['Yamaha', false, '판매처에서 가격 확인']);
+  assert.match(piano.url, /^https:\/\/kr\.yamaha\.com\/ko\//);
   // A table or desk and its chairs are separate pieces with separate products (one chair's price).
   assert.deepEqual(['swDiningTable', 'swDesk', 'swChair', 'mwChair'].map(kind => resolve(kind).price), [799000, 119000, 199000, 79900]);
   assert.match(resolve('swChair').name, /TOSSBERG/);
@@ -49,7 +54,7 @@ test('IKEA-based 집들이 pieces carry their IKEA name, price and shop link; ev
   for (const kind of Object.keys(PIECES)) if (PIECES[kind][0][0] !== kind) assert.equal(config.products[kind], undefined, kind);
   // Pieces whose source product is unknown, kit furniture and model furniture are the customer's own.
   for (const kind of ['mwDiningTable', 'sideChair', 'diningTable6', 'officeChair', 'sofa3', 'king', 'catalog:modern-arm-chair-01',
-    'mwNightstand', 'swTriptych', 'swPendant', 'art', 'wallShelf']) assert.equal(resolve(kind).url, null, kind);
+    'mwNightstand', 'opNightstand', 'swTriptych', 'swPendant', 'art', 'wallShelf']) assert.equal(resolve(kind).url, null, kind);
 });
 
 test('bad YAML, duplicate keys and invalid prices are rejected; purchase URLs cannot execute scripts', () => {

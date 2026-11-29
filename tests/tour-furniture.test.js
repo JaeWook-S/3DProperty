@@ -14,6 +14,7 @@ import { archisketchWebData } from '../src/walkthrough/archisketch-model.js';
 import { tourPlanInput } from '../src/house-tours/plan-input.js';
 import { planConcept } from '../src/concepts/planner.js';
 import { applyPalette } from '../src/concepts/kit.js';
+import { FINISHES } from '../src/interior/finish-catalog.js';
 
 const tourOf = (id) => TOURS.find(t => t.id === id);
 const conceptOf = (id) => CONCEPTS.find(c => c.id === tourOf(id).concept);
@@ -35,7 +36,7 @@ const planFor = (tour, variant) => {
 };
 
 test('each furniture set stays inside its own 집들이; the shared concepts and other 집들이 keep the kit', () => {
-  assert.deepEqual(TOUR_FURNITURE_SETS, ['mountain-white', 'stone-walnut']);
+  assert.deepEqual(TOUR_FURNITURE_SETS, ['mountain-white', 'stone-walnut', 'olive-piano']);
   assert.equal(CONCEPTS.length, 8);
   for (const tour of TOUR_FURNITURE_SETS) {
     const shared = conceptOf(tour), before = JSON.stringify(shared);
@@ -47,15 +48,17 @@ test('each furniture set stays inside its own 집들이; the shared concepts and
     assert.ok(!custom.keep.includes('king'), `${tour}: its own bed replaces the model king bed`);
     assert.equal(JSON.stringify(shared), before);
     // Another 집들이 (or none) gets the shared concept back.
-    assert.equal(conceptForTour(shared, 'olive-piano'), shared);
+    for (const other of TOUR_FURNITURE_SETS.filter(t => t !== tour)) assert.equal(conceptForTour(shared, other), shared, `${tour} under ${other}`);
     assert.equal(conceptForTour(shared, null), shared);
+    assert.equal(shared.furnitureSet, undefined);
     // The palette brings the photos' walls and floor, and the concept offers it.
     const palette = tourOf(tour).palette;
     assert.ok(shared.palettes.includes(palette));
     assert.equal(PALETTES[palette].finish, tour === 'stone-walnut' ? 'walnut' : 'oak');
   }
-  assert.equal(conceptForTour(conceptOf('mountain-white'), 'stone-walnut'), conceptOf('mountain-white'));
-  assert.equal(conceptOf('olive-piano').furnitureSet, undefined);
+  // olive-piano: the cool grey wallpaper of its photos, offered in the interior finishes too.
+  assert.equal(tourOf('olive-piano').palette, 'gray-olive');
+  assert.equal(FINISHES.find(f => f.id === 'wp-silk-cool-gray').recipe.color, PALETTES['gray-olive'].wall);
 });
 
 test('legacy assembly roots and flattened baked parts preserve world transforms and exclude photography props', () => {
@@ -90,7 +93,8 @@ test('legacy assembly roots and flattened baked parts preserve world transforms 
 });
 
 test('every supplied GLB keeps its native scale and authored materials; the TV fills its footprint', async () => {
-  assert.deepEqual(Object.keys(TOUR_PARTS).sort(), ['mwFrame', 'mwNightstand', 'mwPendant', 'mwSideTable', 'swFrame', 'swPendant', 'swShelf', 'swTriptych', 'tableLamp']);
+  assert.deepEqual(Object.keys(TOUR_PARTS).sort(), ['mwFrame', 'mwNightstand', 'mwPendant', 'mwSideTable', 'opFrame', 'opNightstand', 'opPendant', 'opSideTable',
+    'swFrame', 'swPendant', 'swShelf', 'swTriptych', 'tableLamp']);
   await loadTourFurniture(loader);
   const groups = new Map();
   installTourTemplates({ addTemplate: (kind, template) => groups.set(kind, template.group) });
@@ -114,16 +118,16 @@ test('every supplied GLB keeps its native scale and authored materials; the TV f
   }
   // Tables, desks and chairs are separate staging pieces: no template carries a chair inside it.
   assert.deepEqual([...groups.keys()].sort(), Object.keys(TOUR_FURNITURE_SPECS).filter(kind => !planOnly(kind)).sort());
-  for (const kind of ['mwDiningTable', 'swDiningTable', 'swDesk']) assert.equal(groups.get(kind).children.length, 1, kind);
+  for (const kind of ['mwDiningTable', 'swDiningTable', 'swDesk', 'opDiningTable', 'opPiano']) assert.equal(groups.get(kind).children.length, 1, kind);
   assert.equal(groups.get('mwTvConsole').children.length, 2);
 });
 
-test('a table or desk set lands as its table and chairs, each inside the set footprint and facing the table', () => {
-  assert.deepEqual(Object.keys(TOUR_PIECES).sort(), ['mwDiningSet', 'mwLoftBed', 'swDeskSet', 'swDiningSet']);
+test('a table, desk or piano set lands as its table and chairs, each inside the set footprint and facing the table', () => {
+  assert.deepEqual(Object.keys(TOUR_PIECES).sort(), ['mwDiningSet', 'mwLoftBed', 'opDiningSet', 'opPianoSet', 'swDeskSet', 'swDiningSet']);
   for (const [set, pieces] of Object.entries(TOUR_PIECES)) {
     const spec = TOUR_FURNITURE_SPECS[set], [[table], ...chairs] = pieces;
     assert.ok(TOUR_FURNITURE_SPECS[table].table, `${set}: ${table} lets chairs pull up`);
-    assert.equal(chairs.length, { mwDiningSet: 6, swDiningSet: 4, swDeskSet: 1, mwLoftBed: 1 }[set]);
+    assert.equal(chairs.length, { mwDiningSet: 6, swDiningSet: 4, swDeskSet: 1, mwLoftBed: 1, opDiningSet: 4, opPianoSet: 1 }[set]);
     for (const [kind, x, z] of pieces) {
       const piece = TOUR_FURNITURE_SPECS[kind];
       assert.equal(piece.set, spec.set);
@@ -162,6 +166,8 @@ test('small_ variants made from the supplied GLBs keep their edited sizes', asyn
   assert.deepEqual(await size('stone-walnut', 'small_black_wardrobe.glb'), [2.508, 2.012, 0.612, 0]);
   assert.deepEqual(await size('mountain-white', 'small_pendant_lamp.glb'), [0.38, 1, 0.38, 1.6]);
   assert.deepEqual(await size('stone-walnut', 'small_black_frame.glb'), [0.52, 0.72, 0.03, 0]);
+  // The bamboo shade 86 cm over the 74 cm olive-piano table, its canopy on the 2.6 m ceiling.
+  assert.deepEqual(await size('olive-piano', 'small_wood_pendant.glb'), [0.45, 1, 0.45, 1.6]);
 });
 
 test('a 집들이 swaps styling props for its own models and never disposes their shared meshes', async () => {
@@ -194,7 +200,12 @@ test('a 집들이 swaps styling props for its own models and never disposes thei
   assert.deepEqual([side.userData.furnitureInfo.kind, side.children[1].userData.furnitureInfo.kind], ['mwSideTable', 'tableLamp']);
   assert.equal(tourProp('stone-walnut', 'nightLamp').userData.furnitureInfo.title, TOUR_FURNITURE_SPECS.swNightstand.title);
   assert.equal(tourProp('stone-walnut', 'wallShelf').userData.furnitureInfo.kind, 'swShelf');
-  assert.equal(tourProp('olive-piano', 'sideLamp'), null);
+  // olive-piano: the bamboo pendant hangs over its table; black frames on every wall.
+  assert.ok(Math.abs(new Box3().setFromObject(tourProp('olive-piano', 'pendant')).min.y - 1.6) < 0.005);
+  assert.match(art('olive-piano', 'piano', 0.7).name, /opFrame/);
+  assert.deepEqual(tourProp('olive-piano', 'sideLamp').children.map(c => c.userData.furnitureInfo?.kind ?? null), [null, 'tableLamp']);
+  assert.equal(tourProp('olive-piano', 'nightLamp').userData.furnitureInfo.kind, 'opNightstand');
+  assert.equal(tourProp('olive-piano', 'wallShelf'), null);
   assert.equal(tourProp(null, 'nightLamp'), null);
   // Building and clearing the props leaves the template geometry usable, and the group is never batched.
   const model = new Group(), dressing = createDressing();
@@ -218,7 +229,7 @@ test('the expanded plan uses every piece of each set; the basic plan never swaps
     const expanded = planFor(tour, 'expanded');
     assert.deepEqual([...new Set(expanded.placements.filter(p => TOUR_FURNITURE_SPECS[p.kind]).map(p => p.kind))].sort(), kindsOf(tour), tour);
     const basic = planFor(tour, 'basic');
-    const dining = tour === 'mountain-white' ? 'mwDiningSet' : 'swDiningSet';
+    const dining = { 'mountain-white': 'mwDiningSet', 'stone-walnut': 'swDiningSet', 'olive-piano': 'opDiningSet' }[tour];
     assert.ok(basic.skipped.some(p => p.kind === dining), `${tour}: the basic kitchen is too small for the set's table`);
     assert.ok(!basic.placements.some(p => /^dining[246]$/.test(p.kind)), tour);
   }
@@ -259,5 +270,26 @@ test('the mountain-white loft bed stands with its back on the west wall in the c
     assert.equal(chair.kind, 'mwChair');
     // Under the bed, facing the desk on the wall side.
     assert.ok(chair.x > bed.x && chair.x < bed.x + bed.depth / 2 && Math.abs(Math.sin(chair.angle) + 1) < 1e-9, variant);
+  }
+});
+
+test('olive-piano: three bookcases fill the shelving wall, the lounge chair faces the sofa across the table, the stool sits at the piano', () => {
+  for (const variant of ['expanded', 'basic']) {
+    const { placements } = planFor('olive-piano', variant);
+    const living = placements.filter(p => p.room === 'Living front');
+    assert.equal(living.filter(p => p.kind === 'opBookcase').length, 3, variant);
+    const [sofa, table, chair] = ['opSofa', 'opCoffeeTable', 'opLoungeChair'].map(kind => living.find(p => p.kind === kind));
+    // The sofa faces west, the chair east, the table between them.
+    assert.ok(Math.abs(sofa.angle - 3 * Math.PI / 2) < 1e-9 && Math.abs(chair.angle - Math.PI / 2) < 1e-9, variant);
+    const gap = (table.x - table.depth / 2) - (chair.x + chair.depth / 2);
+    assert.ok(gap > 0.25 && gap < 0.45, `${variant}: ${gap} m between the chair and the table`);
+    assert.ok(sofa.x - sofa.depth / 2 - (table.x + table.depth / 2) < 0.4, `${variant}: the table sits close to the sofa`);
+    // Only the living room's chair moves; the piano room keeps its chair against the west wall.
+    const corner = placements.find(p => p.kind === 'opLoungeChair' && p.room === 'Bedroom center');
+    const piano = placements.find(p => p.kind === 'opPianoSet');
+    assert.ok(corner && Math.abs(corner.x - piano.x) < 0.35, variant);
+    const [keys, stool] = expandPlacement(piano, 'added-test');
+    assert.deepEqual([keys.kind, stool.kind], ['opPiano', 'opStool']);
+    assert.ok(stool.x > keys.x, `${variant}: the stool stands in front of the keyboard`);
   }
 });

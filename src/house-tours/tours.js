@@ -77,7 +77,7 @@ const RAW = [
     ],
   },
   {
-    id: 'olive-piano', by: BY.tyson, concept: 'music-library', palette: 'oat-oak', lighting: 'day',
+    id: 'olive-piano', by: BY.tyson, concept: 'music-library', palette: 'gray-olive', lighting: 'day',
     home: { type: 'apartment', pyeong: 24, rooms: 2 }, popularity: 88, published: '2026-10-18',
     title: '올리브 소파 옆 업라이트 피아노, 음악이 흐르는 24평',
     summary: '회색 벽에 올리브 소파와 검은 가구로 차분하게 맞추고, 창가에는 업라이트 피아노를 두었어요. 식탁은 거실 끝에 붙여 하나의 큰 공간처럼 써요.',

@@ -15,6 +15,7 @@ Each variant reads one supplied GLB and writes a resized or re-tinted copy besid
   small_black_wardrobe     black_wardrobe.glb with the two open doors closed, laminate darkened to charcoal
   small_pendant_lamp       pendant_lamp.glb with the 150 cm cord shortened for a 2.6 m ceiling
   small_black_frame        oak_frame.glb in black-stained wood
+  small_wood_pendant       wood_pendant.glb (olive-piano) with the 160 cm cord shortened for a 2.6 m ceiling
 
 Blender axes: X = glTF X (width), -Y = glTF Z (depth), Z = glTF Y (height).
 """
@@ -272,10 +273,10 @@ def small_black_wardrobe():
     export(ROOT / 'stone-walnut' / 'small_black_wardrobe.glb')
 
 
-def small_pendant_lamp(shade_bottom=1.6):
-    """pendant_lamp.glb with the cord shortened so the canopy meets a 2.6 m ceiling."""
-    objects = load(ROOT / 'mountain-white' / 'pendant_lamp.glb')
-    cord = next(o for o in objects if o.name.startswith('Suspension_cord'))
+def shorten_pendant_cord(source, target, shade_bottom=1.6):
+    """A pendant modeled standing on the floor, its cord shortened so the canopy meets a 2.6 m ceiling."""
+    objects = load(source)
+    cord = next(o for o in objects if o.name.lower().startswith('suspension_cord'))
     clo, chi = bounds([cord])
     lo, hi = bounds(objects)
     excess = (hi.z - lo.z) - (CEILING - shade_bottom)
@@ -290,7 +291,16 @@ def small_pendant_lamp(shade_bottom=1.6):
         else:                                       # shade, housing and socket
             map_vertices([o], lambda co: co + np.array([0, 0, lift]))
     recenter(objects, keep_height=True)
-    export(ROOT / 'mountain-white' / 'small_pendant_lamp.glb')
+    export(target)
+
+
+def small_pendant_lamp():
+    shorten_pendant_cord(ROOT / 'mountain-white' / 'pendant_lamp.glb', ROOT / 'mountain-white' / 'small_pendant_lamp.glb')
+
+
+def small_wood_pendant():
+    """The bamboo shade over the olive-piano dining table, 86 cm above its 74 cm top."""
+    shorten_pendant_cord(ROOT / 'olive-piano' / 'wood_pendant.glb', ROOT / 'olive-piano' / 'small_wood_pendant.glb')
 
 
 def small_black_frame():
@@ -304,7 +314,7 @@ def small_black_frame():
 
 
 VARIANTS = {f.__name__: f for f in (small_rug, small_black_side_table, small_white_nightstand, small_dark_brown_bed, small_black_pendant,
-                                     small_oak_bed, small_black_wardrobe, small_pendant_lamp, small_black_frame)}
+                                     small_oak_bed, small_black_wardrobe, small_pendant_lamp, small_black_frame, small_wood_pendant)}
 
 if __name__ == '__main__':
     args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []

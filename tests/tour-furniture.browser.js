@@ -4,6 +4,7 @@ import { TOUR_FURNITURE_SPECS, TOUR_PIECES } from '../src/concepts/tour-furnitur
 // Staging holds the table and chairs of a set as separate pieces, never the set itself.
 const kindsOf = (set) => Object.keys(TOUR_FURNITURE_SPECS).filter(kind => TOUR_FURNITURE_SPECS[kind].set === set && !(TOUR_PIECES[kind] && TOUR_PIECES[kind][0][0] !== kind)).sort();
 const setKinds = (page) => page.evaluate((specs) => [...new Set(window.__studio.inspect().items.filter(p => !p.deleted && specs[p.kind]).map(p => p.kind))].sort(), TOUR_FURNITURE_SPECS);
+const PREFIX = { 'mountain-white': 'mw', 'stone-walnut': 'sw', 'olive-piano': 'op' };
 const surfaces = (page) => page.evaluate(() => ({ finish: document.getElementById('finish').value, lighting: document.getElementById('lighting').value }));
 
 test('each 집들이 furniture set renders with its textures, walls and floor, stays scoped to its tour, and survives saved-layout restore', async ({ page }, testInfo) => {
@@ -21,7 +22,7 @@ test('each 집들이 furniture set renders with its textures, walls and floor, s
   await page.waitForFunction(() => (window.__tours && window.__studio) || document.documentElement.dataset.entryState === 'error', null, { timeout: 90000 });
   expect(await page.evaluate(() => document.documentElement.dataset.entryState), consoleErrors.join('\n')).not.toBe('error');
 
-  for (const [tour, palette, finish] of [['mountain-white', 'white-oak', 'oak'], ['stone-walnut', 'stone-walnut', 'walnut']]) {
+  for (const [tour, palette, finish] of [['mountain-white', 'white-oak', 'oak'], ['stone-walnut', 'stone-walnut', 'walnut'], ['olive-piano', 'gray-olive', 'oak']]) {
     await page.evaluate((id) => window.__tours.startTour(id), tour);
     const walk = await page.evaluate(() => window.__walkthrough.getState());
     expect(walk.standing).toBe(true);
@@ -33,7 +34,8 @@ test('each 집들이 furniture set renders with its textures, walls and floor, s
     expect(await setKinds(page)).toEqual(kindsOf(tour));
     expect(await page.evaluate(() => window.__concepts.state().applied)).toMatchObject({ palette, tour });
     await expect.poll(() => surfaces(page).then(s => s.finish)).toBe(finish);
-    const bounds = await page.evaluate((set) => window.__walkthrough.inspectStagedFurniture().filter(p => p.kind.startsWith(set)), tour === 'mountain-white' ? 'mw' : 'sw');
+    const bounds = await page.evaluate((set) => window.__walkthrough.inspectStagedFurniture().filter(p => p.kind.startsWith(set)), PREFIX[tour]);
+    expect(bounds.length).toBeGreaterThan(0);
     expect(bounds.every(p => p.max[0] - p.min[0] < 4 && p.max[2] - p.min[2] < 4)).toBe(true);
     const textured = await page.evaluate((specs) => window.__surfaceMaterials.getActive().staging.items.filter(p => !p.deleted && specs[p.kind]).filter(item => {
       let decoded = false;
@@ -47,7 +49,7 @@ test('each 집들이 furniture set renders with its textures, walls and floor, s
   }
   expect((await page.evaluate(() => window.__walkthrough.inspectInterior())).materials.some(name => name.startsWith('TVR_'))).toBe(false);
 
-  // Applied to 우리 집, the set survives a reload and a saved layout; another 집들이 uses the kit.
+  // Applied to 우리 집, the set survives a reload and a saved layout; another 집들이 brings only its own set.
   await page.evaluate(() => window.__tours.applyToHome('stone-walnut', 'expanded'));
   expect((await page.evaluate(() => window.__concepts.state())).applied.tour).toBe('stone-walnut');
   await page.reload();
@@ -55,7 +57,7 @@ test('each 집들이 furniture set renders with its textures, walls and floor, s
   await expect.poll(() => setKinds(page)).toEqual(kindsOf('stone-walnut'));
   await page.evaluate(() => document.getElementById('save-layout').click());
   await page.evaluate(() => window.__tours.applyToHome('olive-piano', 'expanded'));
-  expect(await setKinds(page)).toEqual([]);
+  expect(await setKinds(page)).toEqual(kindsOf('olive-piano'));
   await page.evaluate(() => document.getElementById('restore-layout').click());
   await expect.poll(() => setKinds(page)).toEqual(kindsOf('stone-walnut'));
   await page.evaluate(() => window.__tours.applyToHome('mountain-white', 'expanded'));
