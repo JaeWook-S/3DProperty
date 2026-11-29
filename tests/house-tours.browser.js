@@ -169,8 +169,9 @@ test('the detail page explains what changes in 우리 집 before applying', asyn
   await page.screenshot({ path: testInfo.outputPath('detail.png') });
   await page.locator('#tour-apply-open').click();
   await expect(page.locator('#tour-apply')).toBeVisible();
-  const excluded = page.locator('.tp-change-room li.s-excluded', { hasText: '라운지 체어' });
-  await expect(excluded).toContainText('방이 작아져 놓을 자리가 없어요');
+  // The olive-piano set's 105 cm round table does not fit the basic kitchen (its lounge chairs do).
+  const excluded = page.locator('.tp-change-room li.s-excluded', { hasText: '블랙 원형 식탁' });
+  await expect(excluded).toContainText('다른 가구·문과 겹치지 않는 자리가 없어요');
   await expect(page.locator('.tp-change-room', { hasText: '피아노 방' })).toContainText('세로 3.08m → 2.59m');
   await expect(page.locator('#tour-apply .pl-excluded')).toHaveCount(await page.locator('#tour-apply li.s-excluded').count());
   await page.screenshot({ path: testInfo.outputPath('sheet.png') });

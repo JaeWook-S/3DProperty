@@ -66,7 +66,7 @@ test('each 집들이 furniture set renders with its textures, walls and floor, s
   // A restored 집들이 reuses set GLBs (as its own kinds) next to the kit furniture it keeps.
   await page.evaluate(() => window.__tours.applyToHome('pink-small', 'expanded'));
   expect(await setKinds(page)).toEqual(kindsOf('pink-small'));
-  expect(await page.evaluate(() => window.__studio.inspect().items.some(p => !p.deleted && p.kind === 'dresser'))).toBe(true);
+  expect(await page.evaluate(() => window.__studio.inspect().items.some(p => !p.deleted && p.kind === 'vanityDresser'))).toBe(true); // the kit dresser set's table
   expect(await page.evaluate(() => window.__surfaceMaterials.getActive().staging.items.find(p => p.kind === 'psSofa').group.userData.productKind)).toBe('mwSofa');
   expect(errors).toEqual([]);
 });
