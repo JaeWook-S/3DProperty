@@ -7,7 +7,7 @@ import { conceptForTour } from '../concepts/tour-furniture-spec.js';
 import { VARIANTS, resolveVariant } from '../walkthrough/variants.js';
 import { navigationRooms } from '../walkthrough/minimap-geometry.js';
 import { corners } from '../walkthrough/layout.js';
-import { HOMES, readHome, saveHome } from '../walkthrough/my-home.js';
+import { HOMES, readHome } from '../walkthrough/my-home.js';
 import { LOCATION } from '../walkthrough/location.js';
 import { element, svg, icon, picture, photo } from './ui.js';
 import { createHome } from './home.js';
@@ -37,6 +37,9 @@ const THEME_PLAN = 'expanded';
 // 우리 집이 테마를 아직 지원하지 않는 평면(168C)이면 집들이는 지금처럼 112A 확장형에서 보여 준다.
 // TODO(집들이 168C 지원): PLANS에 168C를 넣으면 이 대체는 필요 없어진다.
 const themeHome = (home) => (Object.hasOwn(PLANS, home) ? home : THEME_PLAN);
+// The plan picked here (기본형/확장형) is only where the theme is shown and applied: 우리 집 stays
+// 168C 확장형 (my-home.js) whatever plan a 집들이 is applied to.
+const keptHome = () => `, 우리 집(${HOMES[readHome()].unit})은 그대로예요`;
 const UNIT_BOUNDS = [-0.2, -0.2, 13.8, 10.3];
 const params = () => new URLSearchParams(location.search);
 const conceptOf = (tour) => conceptForTour(CONCEPTS.find((c) => c.id === tour.concept), tour.id);
@@ -119,7 +122,6 @@ function rank(list, sort) {
 export function createHouseTours(hooks, concepts) {
   const filters = () => Object.fromEntries(TAG_GROUPS.map((g) => [g.id, null]));
   const state = { view: null, tourId: null, filters: filters(), sort: 'popular', onlySimilar: false, openFilter: null, focus: null, home: themeHome(readHome()), session: null, busy: false };
-  document.addEventListener('cortex:home', (event) => { state.home = themeHome(event.detail ?? readHome()); });
 
   // --- header: 우리 집 · 새로운 집 찾기 · 집들이 -----------------------------------------------
   const navTours = element('button', { type: 'button', id: 'nav-tours', onclick: () => show('gallery'), text: '집들이' });
@@ -160,7 +162,7 @@ export function createHouseTours(hooks, concepts) {
       element('span', { class: 'tp-home-label', text: label }),
       element('div', { class: 'tp-seg' }, Object.keys(PLANS).map((key) => element('button', {
         type: 'button', role: 'radio', 'aria-checked': String(state.home === key), 'data-home': key,
-        onclick: () => { state.home = key; saveHome(key); onPick(); }, text: planShort(key) }))));
+        onclick: () => { state.home = key; onPick(); }, text: planShort(key) }))));
   }
   const myHomeLine = () => `${HOMES[state.home].label} ${homeLine({ ...MY_HOME })}`;
 
@@ -499,7 +501,7 @@ export function createHouseTours(hooks, concepts) {
   }
 
   // --- applying to the viewer's home --------------------------------------------------
-  // Opens the plan, applies the theme and saves the plan as 우리 집; `done(before)` gets the
+  // Opens the plan and applies the theme there; 우리 집 stays 168C. `done(before)` gets the
   // layout from before for 되돌리기.
   async function applyTheme({ concept, palette, plan, tour = null }, done) {
     if (state.busy) return;
@@ -512,25 +514,25 @@ export function createHouseTours(hooks, concepts) {
       const before = concepts.snapshot();
       hooks.setMode('overview');
       if(!concepts.apply(concept, palette, { tour }))return;
-      saveHome(plan);
       done(before);
     } finally { state.busy = false; }
   }
+  const appliedTitle = (plan, again = '') => `${PLANS[plan]}에 ${again}적용했어요`;
   function applyToHome(tour, home) {
     return applyTheme({ concept: tour.concept, palette: tour.palette, plan: home, tour: tour.id }, (before) => {
       const fit = fitFor(tour, home);
       const changed = fit.counts.replaced + fit.counts.excluded;
       count(tour.id, 'applies');
-      showToast(`우리 집(${planShort(home)})에 적용했어요`,
-        `${conceptOf(tour).short} ${changed ? `${changed}개 바뀜 ` : ''}${fit.counts.moved ? `${fit.counts.moved}개 자리 맞춤` : '배치 그대로'}`, before);
+      showToast(appliedTitle(home),
+        `${conceptOf(tour).short} ${changed ? `${changed}개 바뀜 ` : ''}${fit.counts.moved ? `${fit.counts.moved}개 자리 맞춤` : '배치 그대로'}${keptHome()}`, before);
     });
   }
   // 최근 적용한 테마 → 다시 적용, with the colors it had.
   function reapply(entry) {
     return applyTheme(entry, (before) => {
       const tour = entry.tour && tourById(entry.tour);
-      showToast(`우리 집(${planShort(entry.plan)})에 다시 적용했어요`,
-        `${tour ? tour.title : CONCEPTS.find((c) => c.id === entry.concept).title} ${PALETTES[entry.palette].name}`, before);
+      showToast(appliedTitle(entry.plan, '다시 '),
+        `${tour ? tour.title : CONCEPTS.find((c) => c.id === entry.concept).title} ${PALETTES[entry.palette].name}${keptHome()}`, before);
     });
   }
   let toastTimer;

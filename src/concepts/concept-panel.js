@@ -245,13 +245,12 @@ export function createConceptStudio(hooks) {
     render();
   }
 
+  // The applied theme is not kept in the address bar: a reload or a reopened browser comes back
+  // to the first screen and 우리 집 (168C), not to the 112A plan a theme was applied to. A link
+  // that names a concept (?concept=…&palette=…) still opens it once.
   function writeURL() {
-    const url = new URL(location.href), applied = appliedHere();
-    if (applied) {
-      url.searchParams.set('concept', applied.concept); url.searchParams.set('palette', applied.palette);
-      if (applied.tour) url.searchParams.set('conceptTour', applied.tour); else url.searchParams.delete('conceptTour');
-    }
-    else { url.searchParams.delete('concept'); url.searchParams.delete('palette'); url.searchParams.delete('conceptTour'); }
+    const url = new URL(location.href);
+    url.searchParams.delete('concept'); url.searchParams.delete('palette'); url.searchParams.delete('conceptTour');
     history.replaceState(null, '', url);
   }
 

@@ -198,7 +198,6 @@ export function createHome({ hooks, concepts, tours }) {
   render();
   // Personal parts (우리 집, what fits it, popularity) change while away: refresh on return.
   new MutationObserver(() => { if (!hero.hidden) render(); }).observe(hero, { attributes: true, attributeFilter: ['hidden'] });
-  document.addEventListener('cortex:home', render);
 
   // --- header search: 집들이 and complexes --------------------------------------------------
   const searchInput = element('input', { id: 'header-search', type: 'search', placeholder: '집들이, 단지 검색', autocomplete: 'off', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'header-search-results', 'aria-label': '집들이, 단지 검색' });

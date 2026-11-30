@@ -75,7 +75,8 @@ test('three tabs and a whole-unit place; the concept tab ranks by household and 
   await expect(page.locator('body')).toHaveAttribute('data-finish-state', 'ready', { timeout: 60000 });
   await expect.poll(async () => (await page.evaluate(() => window.__concepts.colors())).fabric).toBe('#34435c');
   await expect(card.locator('.concept-card-palette-name')).toHaveText('월넛 & 네이비');
-  expect(new URL(page.url()).searchParams.get('palette')).toBe('walnut-navy');
+  expect((await page.evaluate(() => window.__concepts.state())).applied.palette).toBe('walnut-navy');
+  expect(new URL(page.url()).searchParams.has('palette')).toBe(false); // a reload comes back to 우리 집
 
   // Details open only on request; the tab always returns to the list.
   await card.locator('.concept-more').click();

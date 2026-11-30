@@ -155,9 +155,10 @@ test('one tag per group from each dropdown, homes like 우리 집, and three ord
   expect(similar.sort()).toEqual(['golden-dog', 'gray-orange', 'green-marble', 'hotel-condo', 'mountain-white', 'olive-piano', 'pink-nursery', 'river-view']);
   await expect(page.locator('#tours-page .tp-card[data-tour=pink-nursery] .tp-similar')).toHaveText('같은 조건: 아파트, 30평대, 방 3');
   await expect(page.locator('#tours-page .tp-card[data-tour=mountain-white] .tp-similar')).toHaveText('같은 조건: 아파트, 30평대, 방 3');
-  // The plan of 우리 집 is remembered for the preview and applying.
+  // The plan picked here is where the theme is previewed and applied; 우리 집 stays 168C.
   await page.locator('.tp-head [data-home=basic]').click();
-  expect(await page.evaluate(() => localStorage.getItem('cortex-my-home'))).toBe('basic');
+  expect(await page.evaluate(() => window.__tours.state().home)).toBe('basic');
+  await expect(page.locator('.home-mine .hm-name')).toHaveText('아크로리버파크 168C 확장형');
   await page.screenshot({ path: testInfo.outputPath('gallery-basic.png') });
 });
 
