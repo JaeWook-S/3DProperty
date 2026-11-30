@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';import {readFileSync,writeFileSync} from 'node:fs';
-const cases=JSON.parse(readFileSync(new URL('../tools/blender/specs/acro168c-details-v2-circulation.json',import.meta.url)));
+const cases=JSON.parse(readFileSync(new URL('../tools/blender/specs/acro168c-vr-kitchen-v2-circulation.json',import.meta.url)));
 for(const variant of ['basic','expanded'])test(`168C ${variant}: doors, kitchen and all room routes at 50cm body width`,async({page},testInfo)=>{
  test.setTimeout(360000);await page.setViewportSize({width:800,height:600});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  // Candidate validation works before activation, and becomes a no-op afterward.

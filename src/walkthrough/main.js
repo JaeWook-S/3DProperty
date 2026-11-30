@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { createDoors, collisionTree, combinedWorld } from './doors.js';
 import { createEntryCommonArea } from './entry-common-area.js';
+import { createInteriorMirrors } from './interior-mirrors.js';
 import { batchStaticMeshes } from './static-batches.js';
 import { createBakedLighting, lightingModelId } from './baked-lighting.js';
 import { setupAppearance, refineMaterials, LIGHTING } from './appearance.js';
@@ -292,6 +293,7 @@ async function boot() {
       object.receiveShadow = true;
     });
     refineMaterials(model, renderer);
+    const mirrors = createInteriorMirrors(model, definition.info);
     const staging = stagingAssets(model, definition.info);
     const doors = createDoors(model, definition.doors);
     const collides = (object) => {
@@ -345,7 +347,7 @@ async function boot() {
       const a=architectureWorld.capsuleIntersect(body), b=staging.capsuleIntersect(body);
       return b && (!a || b.depth>a.depth) ? b : a;
     } };
-    const result = { key, model, doors, pickMeshes, definition, meshCount, catalogFurniture, staging, batching, bakedLighting,
+    const result = { key, model, doors, pickMeshes, definition, meshCount, catalogFurniture, staging, batching, bakedLighting, mirrors,
       world, doorById: new Map(doors.map((d) => [d.definition.id, d])), interiorEdited: false };
     // Interior structure edits mutate the model between an unbatched restore
     // and a fresh batch, then rebuild collision and picking from the result.
@@ -400,7 +402,7 @@ async function boot() {
       active = next; selected.variant = key;
       if (next.definition.structureOnly) selected.finish = 'original';
       $('finish').value = selected.finish;
-      scene.add(active.model); appearance.setModel(active.definition.info); appearance.invalidateShadows();
+      scene.add(active.model); scene.userData.interiorMirrors=active.mirrors; appearance.setModel(active.definition.info); appearance.invalidateShadows();
       position.copy(spawn); camera.position.copy(position); camera.rotation.set(0, Math.PI, 0);
       if (params.get('view') === 'living' && key === 'expanded') showLivingFurniture();
       ready = true; needsRender = true;
@@ -587,7 +589,7 @@ async function boot() {
         furnitureInfo: furnitureInfo.inspect(), furnitureTarget: furnitureInfo.target(),
         furnitureHover: furnitureHover.inspect(),
         standing: active ? canStand(walkingWorld(), position, eyeHeight, bodyRadius) : false,
-        bakedLighting:active?.bakedLighting.inspect(), loadingStage, variant: active?.key, finish: active?.model.userData.finish, lighting: appearance.lighting,
+        bakedLighting:active?.bakedLighting.inspect(), mirrors:active?.mirrors.inspect(), loadingStage, variant: active?.key, finish: active?.model.userData.finish, lighting: appearance.lighting,
         quality: appearance.quality, resolution: appearance.resolution,
         renderStats: appearance.stats, interiorLighting:appearance.interiorLighting, renderPreview:renderPreview?.inspect(), batching: active && {sourceMeshes:active.batching.sourceMeshes,drawMeshes:active.batching.drawMeshes,savedDraws:active.batching.savedDraws},
         doors: walkingDoors().map((d) => d.getState()), commonArea:commonArea?.inspect()??null, triangles: renderer.info.render.triangles,

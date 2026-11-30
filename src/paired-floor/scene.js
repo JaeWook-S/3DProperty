@@ -16,7 +16,7 @@ import { floorSlabs, pointOnFloor, staticCollisionMesh, transformPoint } from '.
 export const modelSources = {
   '168c': {
     basic: {info: new URL('../../assets/models/acro-river-park/168c/archisketch-details-v2/basic/model-info.json', import.meta.url).href, glb: new URL('../../assets/models/acro-river-park/168c/archisketch-details-v2/basic/acro168c-basic.glb', import.meta.url).href},
-    expanded: {info: new URL('../../assets/models/acro-river-park/168c/archisketch-metric-v1/expanded/model-info.json', import.meta.url).href, glb: new URL('../../assets/models/acro-river-park/168c/archisketch-metric-v1/expanded/acro168c-expanded.glb', import.meta.url).href},
+    expanded: {info: new URL('../../assets/models/acro-river-park/168c/archisketch-vr-kitchen-v2/expanded/model-info.json', import.meta.url).href, glb: new URL('../../assets/models/acro-river-park/168c/archisketch-vr-kitchen-v2/expanded/acro168c-expanded.glb', import.meta.url).href},
   },
   '211a': {
     basic: {info: new URL('../../assets/models/acro-river-park/211a/archisketch-structure-v1/basic/model-info.json', import.meta.url).href, glb: new URL('../../assets/models/acro-river-park/211a/archisketch-structure-v1/basic/acro211a-basic-archisketch.glb', import.meta.url).href},

@@ -289,7 +289,7 @@ test('답에 쓰는 가구 이름에서 카탈로그 치수를 뗀다', async ()
 // ---------------------------------------------------------------- 실제 평면 데이터
 const planInfo = (path) => { const src = JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')); return { rooms: src.rooms.map((r) => ({ ...r, name_ko: r.name })), openings: src.openings }; };
 const PLANS = {
-  '168C 확장형': '../assets/models/acro-river-park/168c/archisketch-metric-v1/expanded/model-info.json',
+  '168C 확장형': '../assets/models/acro-river-park/168c/archisketch-vr-kitchen-v2/expanded/model-info.json',
   '112A 확장형': '../assets/models/acro-river-park/112a/archisketch-metric-v1/expanded/model-info.json',
 };
 

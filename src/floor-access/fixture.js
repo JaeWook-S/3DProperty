@@ -1,6 +1,6 @@
-import source from '../../assets/models/acro-river-park/168c/archisketch-metric-v1/expanded/model-info.json' with {type:'json'};
+import source from '../../assets/models/acro-river-park/168c/archisketch-vr-kitchen-v2/expanded/model-info.json' with {type:'json'};
 
-export const UNIT_MODEL_URL = new URL('../../assets/models/acro-river-park/168c/archisketch-metric-v1/expanded/acro168c-expanded.glb', import.meta.url).href;
+export const UNIT_MODEL_URL = new URL('../../assets/models/acro-river-park/168c/archisketch-vr-kitchen-v2/expanded/acro168c-expanded.glb', import.meta.url).href;
 export const UNIT_SOURCE = source;
 export const DEFAULTS = Object.freeze({hallWidth:4.8,hallDepth:6,carWidth:1.6,carDepth:2.1,carHeight:2.3,doorWidth:.9,doorHeight:2.1,clearance:.02,doorOpen:true});
 export const LIMITS = Object.freeze({hallWidth:[3,8],hallDepth:[5,10],carWidth:[1,3],carDepth:[1,2.5],carHeight:[1.8,3],doorWidth:[.5,2.8],doorHeight:[1.6,2.8],clearance:[0,.15]});

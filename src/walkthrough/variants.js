@@ -1,5 +1,5 @@
 import archisketchBasic from '../../assets/models/acro-river-park/168c/archisketch-details-v2/basic/model-info.json';
-import archisketchExpanded from '../../assets/models/acro-river-park/168c/archisketch-metric-v1/expanded/model-info.json';
+import archisketchExpanded from '../../assets/models/acro-river-park/168c/archisketch-vr-kitchen-v2/expanded/model-info.json';
 import archisketch112Basic from '../../assets/models/acro-river-park/112a/archisketch-metric-v1/basic/model-info.json';
 import archisketch112Expanded from '../../assets/models/acro-river-park/112a/archisketch-metric-v1/expanded/model-info.json';
 import { archisketchWebData, bindArchisketchModel } from './archisketch-model.js';
@@ -27,7 +27,7 @@ const definitions = {
   '168c-expanded-archisketch': {
     label: '확장형', unitType: '168C', ...archisketchWebData(archisketchExpanded),
     prepareModel: bindArchisketchModel, structureOnly: false, coordinateBased: true,
-    url: new URL('../../assets/models/acro-river-park/168c/archisketch-metric-v1/expanded/acro168c-expanded.glb', import.meta.url).href,
+    url: new URL('../../assets/models/acro-river-park/168c/archisketch-vr-kitchen-v2/expanded/acro168c-expanded.glb', import.meta.url).href,
     note: archisketchNote,
   },
 };

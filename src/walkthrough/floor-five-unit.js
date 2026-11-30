@@ -11,7 +11,7 @@ export const FIVE_UNIT_LAYOUT = layout;
 export const FIVE_UNIT_MODEL_SOURCES = {
   '168c': {
     basic: {glb: new URL('../../assets/models/acro-river-park/168c/archisketch-details-v2/basic/acro168c-basic.glb', import.meta.url).href},
-    expanded: {glb: new URL('../../assets/models/acro-river-park/168c/archisketch-metric-v1/expanded/acro168c-expanded.glb', import.meta.url).href},
+    expanded: {glb: new URL('../../assets/models/acro-river-park/168c/archisketch-vr-kitchen-v2/expanded/acro168c-expanded.glb', import.meta.url).href},
   },
   '211a': {
     basic: {glb: new URL('../../assets/models/acro-river-park/211a/archisketch-structure-v1/basic/acro211a-basic-archisketch.glb', import.meta.url).href},

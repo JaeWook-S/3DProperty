@@ -209,7 +209,7 @@
       "sourceGlbSha256": "d9f31a482095a6b4b98177978f9e269f9dc3bb38ad8c194166407e7905b94dce",
       "sourceBlendSha256": "cc636e6dd2dbf4a4802c87747315e3a256500c0f1de99a15e7b0846e9ba82ad2",
       "bindings": "168c-expanded/bindings.json",
-      "atlas": "168c-expanded/indirect-4096-rgbm.png",
+      "atlas": "indirect-seam-v3-rgbm.png",
       "range": 8,
       "samples": 4096,
       "lightingPreset": "day",
@@ -235,13 +235,20 @@
       "sha256": {
         "bindings": "c70c38bd9af0e470378bd61b68f008a92256e14732931c1c5f50a57d7b7c0637",
         "uv1": "afd8f55a10bcda2207679adb8b668188fdde07ad5b20ead1fb06c037bf83c890",
-        "atlas": "cf55de35231565615ba50e2325778579467c232893240b4c8b3bada17b53bb4c"
+        "atlas": "3909bbc7b8095250c8db72da13d72ec493c1c9ecd5ca20748118791c2ede77c7"
       },
       "bytes": {
         "bindings": 57492,
         "uv1": 298368,
-        "atlas": 2266536
-      }
+        "atlas": 869432
+      },
+      "sourceAtlasSha256": "cf55de35231565615ba50e2325778579467c232893240b4c8b3bada17b53bb4c",
+      "postprocess": "chart-aware-indirect-clean-v2",
+      "conditioning": "same-signed-plane upper thin-chart irradiance extension with subpixel chart padding; CPU 2026-11-18; original bake preserved",
+      "compatibleGlbSha256": [
+        "70e3cc01b52497c2323d8dee3788fa1e7b2934d04c71a62d6aaa52245e4480a1"
+      ],
+      "compatibilityBasis": "Original 134 architecture receiver primitives, indices, UV and mesh bytes unchanged; moved kitchen fixtures are not receivers. Indirect fixture occlusion remains an approximation."
     },
     "168d-basic": {
       "schemaVersion": 1,

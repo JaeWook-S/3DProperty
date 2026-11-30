@@ -121,6 +121,7 @@ export function setupAppearance(renderer, scene, camera) {
   return {
     render(dt) {
       const start=performance.now();renderer.info.reset();
+      scene.userData.interiorMirrors?.update(camera,mode,quality);
       if(renderer.shadowMap.needsUpdate)stats.shadowUpdates++;
       const restoreContext = scene.userData.contextAppearance?.(renderer);
       try {
