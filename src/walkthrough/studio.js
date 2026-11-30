@@ -622,6 +622,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   const cortexBtn=document.createElement('button');cortexBtn.id='mode-cortex';cortexBtn.type='button';cortexBtn.textContent='Cortex AI';
   cortexBtn.onclick=()=>{if(!current())return;if(mode!=='interior')setMode('interior');cortex.toggle();cortexBtn.classList.toggle('selected',cortex.isOpen());};
   ui.querySelector('.mode-switch')?.append(cortexBtn);
+  cortex.chat.panel.querySelector('.cortex-ai-close')?.addEventListener('click',()=>cortexBtn.classList.remove('selected'));
   extensions.push({onMode:(m)=>{if(m!=='interior'){cortex.close();cortexBtn.classList.remove('selected');}}});
   refreshRooms();syncModelUI();setMode(initialMode==='overview'?'overview':'complex');ready=true;
   if(serviceSelection.room)chooseRoom(serviceSelection.room);

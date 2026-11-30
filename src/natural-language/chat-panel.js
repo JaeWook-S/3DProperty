@@ -8,6 +8,7 @@ import { normalizeCommand } from './command-format.js';
 const tidy = (t) => String(t ?? '').trim().replace(/[.!?~\s]+$/g, '').replace(/\s+/g, ' ');
 export const isYes = (t) => /^(응|어|네|예|넹|넵|ㅇㅇ|ㅇㅋ|ok|okay|오케이|좋아|좋아요|좋네|좋다|그래|그래요|이걸로|그걸로|이대로)( 해| 해줘| 해 줘| 해주세요| 해 주세요| 할게| 하자)?$/i.test(tidy(t)) || /^(적용|확정)/.test(tidy(t));
 export const isNo = (t) => /^(아니|아니요|아뇨|ㄴㄴ|싫어|별로|별로야|별로네|됐어|그만|안 할래|안할래)$/.test(tidy(t)) || /^(취소|원래대로|되돌려)/.test(tidy(t));
+const CANCEL = /^(취소|아니|아니요|아뇨|ㄴㄴ|됐어|그만)$/;
 const ORDINALS = { 첫: 1, 한: 1, 두: 2, 둘: 2, 세: 3, 셋: 3, 네: 4, 넷: 4, 다섯: 5 };
 // "1", "2번", "두 번째", "긴 거" -> 후보 위치(0부터). 못 읽으면 -1.
 export function parseChoice(text, candidates) {
@@ -64,8 +65,8 @@ function ensureStyle() {
 .nl-send{border:0;background:#315744;color:#fff;border-radius:8px;padding:9px 14px;font:inherit;cursor:pointer}
 .nl-send:disabled{opacity:.6;cursor:default}
 .nl-actions{display:flex;gap:6px;align-self:flex-start;list-style:none}
-.nl-action{border:1px solid #315744;background:#fff;color:#315744;border-radius:8px;padding:5px 14px;font:inherit;font-size:13px;cursor:pointer}
-.nl-action.primary{background:#315744;color:#fff}
+.nl-action{flex:none;white-space:nowrap;border:1px solid #315744;background:#fff;color:#315744;border-radius:8px;padding:5px 14px;font:inherit;font-size:13px;cursor:pointer}
+.nl-action.nl-primary{background:#315744;color:#fff}
 `;
   document.head.append(style);
 }
@@ -88,7 +89,7 @@ export function createChatPanel({ mount, provider, api, getContext, storageKey =
   panel.hidden = true;
   panel.innerHTML = `
     <header class="cortex-ai-head">
-      <strong>Cortex AI</strong><span class="cortex-ai-beta">베타</span>
+      <strong>Cortex AI</strong>${provider?.name === 'mock' ? '<span class="cortex-ai-beta" title="실제 AI 모델 대신 정해진 규칙으로 알아듣는 연습용 모델로 동작 중이에요">연습 모드</span>' : '<span class="cortex-ai-beta">베타</span>'}
       <button class="cortex-ai-clear" type="button" aria-label="대화 지우기" title="대화 지우기">지우기</button>
       <button class="cortex-ai-close" type="button" aria-label="닫기">×</button>
     </header>
@@ -105,8 +106,8 @@ export function createChatPanel({ mount, provider, api, getContext, storageKey =
   const EXAMPLES = [
     { label: '옮기기', items: ['소파를 거실 중앙으로', '소파를 식탁 옆으로', '소파를 창가로'] },
     { label: '돌리기', items: ['소파를 90도 돌려줘'] },
-    { label: '놓기 · 빼기', items: ['거실에 식탁 놔줘', '의자 빼줘'] },
-    { label: '마감 바꾸기', items: ['거실 벽을 밝은 회색으로', '거실 바닥을 오크로 미리 보여줘'] },
+    { label: '놓기 · 빼기', items: ['거실에 의자 놔줘', '의자 빼줘'] },
+    { label: '마감 바꾸기', items: ['거실 벽을 세이지 그린으로', '거실 바닥을 오크로 미리 보여줘'] },
     { label: '벽 허물기', items: ['침실 1과 침실 2 사이 벽 허물어줘'] },
     { label: '견적 · 개수', items: ['견적 얼마야?', '소파 몇 개야?'] },
     { label: '되돌리기', items: ['방금 거 되돌려', '다시 실행해줘'] },
@@ -161,7 +162,7 @@ export function createChatPanel({ mount, provider, api, getContext, storageKey =
     for (const [i, b] of buttons.entries()) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `nl-action${i === 0 ? ' primary' : ''}`;
+      btn.className = `nl-action${i === 0 ? ' nl-primary' : ''}`;
       btn.textContent = b.label;
       btn.addEventListener('click', () => send(b.say));
       li.append(btn);
@@ -201,7 +202,7 @@ export function createChatPanel({ mount, provider, api, getContext, storageKey =
     if (result.applied) {
       // 다음 턴에 "그거/돌려줘"로 이어 말할 수 있게 직전 대상을 갱신한다.
       if (result.targetId) { const it = (context.furniture ?? []).find((f) => f.id === result.targetId); if (it) lastTarget = { id: it.id, title: it.title }; }
-      say('ai', `적용했어요 (${mode}): ${result.steps.map((s) => s.label ?? s.op).join(', ')}`);
+      say('ai', `적용했어요: ${result.steps.map((s) => s.label ?? s.op).join(', ')}`);
       return;
     }
     if (result.ambiguous?.length) {
@@ -240,7 +241,13 @@ export function createChatPanel({ mount, provider, api, getContext, storageKey =
     input.value = '';
     input.disabled = true;
     try {
-      if (pending && await answerPending(text)) return;
+      const waiting = pending;
+      if (waiting && await answerPending(text)) return;
+      // 짧은 "취소", "아니"는 편집 명령으로 넘기지 않는다(넘기면 직전 편집이 말없이 되돌려진다).
+      if (CANCEL.test(tidy(text))) {
+        say('ai', waiting ? '알겠어요. 아무것도 바꾸지 않았어요.' : '지금 취소할 미리보기나 질문이 없어요. 방금 바꾼 걸 되돌리려면 "되돌려"라고 말해 주세요.');
+        return;
+      }
       const context = { ...getContext(), lastTarget };
       const { commands, reply, mode } = await provider.propose(text, context);
       if (!commands?.length) {

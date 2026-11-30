@@ -28,6 +28,21 @@ function roomsIn(text, context) {
     .sort((a, b) => a.at - b.at).map((h) => h.name);
 }
 
+// 문장에 나온 마감을 카탈로그에서 고른다. 그 면(벽/바닥)에 쓸 수 있는 것만 보고,
+// 이름 낱말("강마루 · 내추럴 오크"의 강마루, 내추럴, 오크)이 문장에 가장 많이 나온 것을 고른다.
+// 색 이름은 카탈로그 표기로 바꿔 찾는다(밝은 회색 -> 라이트 그레이).
+const COLOR_WORDS = [['밝은', '라이트'], ['회색', '그레이'], ['흰색', '화이트'], ['하얀', '화이트'], ['초록', '그린'], ['녹색', '그린'], ['파란', '블루'], ['남색', '네이비'], ['나무', '오크']];
+function finishIn(text, scope, context) {
+  const usable = (context.finishes ?? []).filter((f) => !f.surfaces || f.surfaces.includes(scope));
+  const said = `${text} ${COLOR_WORDS.reduce((t, [ko, label]) => t.replaceAll(ko, ` ${label} `), text)}`;
+  let best = null;
+  for (const f of usable) {
+    const score = String(f.label).split(/[·\s]+/).filter((w) => w.length >= 2 && said.includes(w)).reduce((n, w) => n + w.length, 0);
+    if (score > (best?.score ?? 0)) best = { label: f.label, score };
+  }
+  return { label: best?.label ?? null, examples: usable.slice(0, 3).map((f) => f.label) };
+}
+
 export function createMockProvider() {
   return {
     name: 'mock',
@@ -61,9 +76,10 @@ export function createMockProvider() {
         commands.push({ op: 'remove_furniture', target: firstTarget(text, context) });
       } else if (/(놔|놓아|추가|넣어)/.test(text)) {
         commands.push({ op: 'add_furniture', kind: firstTarget(text, context) });
-      } else if (/(벽|바닥)/.test(text) && /(색|마감|바꿔|벽지|타일|미리|어때|대 ?봐)/.test(text)) {
+      } else if (/(벽|바닥)/.test(text) && (/(색|마감|바꿔|벽지|타일|미리|어때|대 ?봐)/.test(text) || finishIn(text, /바닥/.test(text) ? 'floor' : 'wall', context).label)) {
         const scope = /바닥/.test(text) ? 'floor' : 'wall';
-        const finish = (context.finishes ?? [])[0]?.label ?? '';
+        const { label: finish, examples } = finishIn(text, scope, context);
+        if (!finish) return { commands: [], reply: `어떤 마감으로 바꿀지 알려주세요. ${scope === 'wall' ? '벽' : '바닥'}에는 예를 들어 ${examples.join(', ')} 등을 쓸 수 있어요.`, mode: 'mock', raw: text };
         const room = roomsIn(text, context)[0];
         commands.push({ op: /미리|어때|대 ?봐/.test(text) ? 'preview_finish' : 'set_finish', scope, finish, ...(room ? { room } : {}) });
       } else if (/(옮겨|이동|로 가|쪽으로|중앙|가운데|옆|창가|창문)/.test(text)) {

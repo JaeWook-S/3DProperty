@@ -6,6 +6,7 @@ import { runCommands, confirmPreview, cancelPreview } from '../src/natural-langu
 import { isYes, isNo, parseChoice } from '../src/natural-language/chat-panel.js';
 import { createMockProvider } from '../src/natural-language/providers/model-mock.js';
 import { interiorWallSegments } from '../src/interior/wall-plan.js';
+import { FINISHES } from '../src/interior/finish-catalog.js';
 
 // 테스트용 가짜 집과 가짜 편집 API. interior.api와 같은 모양만 흉내 낸다.
 function makeScene() {
@@ -263,6 +264,26 @@ test('가짜 모델: 창가, 미리보기, 벽 허물기 문장', async () => {
   assert.deepEqual((await mock.propose('소파를 창가로', context)).commands[0].anchor, { type: 'window' });
   assert.equal((await mock.propose('침실 3 벽을 밝은 회색으로 미리 보여줘', context)).commands[0].op, 'preview_finish');
   assert.deepEqual((await mock.propose('침실 1과 침실 2 사이 벽 허물어줘', context)).commands[0].rooms, ['침실 1', '침실 2']);
+});
+
+test('가짜 모델: 문장에 나온 마감을 그 면에 쓸 수 있는 것 중에서 고른다', async () => {
+  const mock = createMockProvider();
+  const context = { rooms: [{ id: 'living', name: '거실' }], furniture: [], finishes: FINISHES.map((f) => ({ id: f.id, label: f.name, surfaces: f.surfaces })) };
+  const finishOf = async (text) => (await mock.propose(text, context)).commands[0]?.finish;
+  assert.equal(await finishOf('거실 바닥을 오크로 미리 보여줘'), '강마루 · 내추럴 오크');
+  assert.equal(await finishOf('거실 벽을 세이지 그린으로'), '실크 · 세이지 그린');
+  assert.equal(await finishOf('거실 벽을 마이크로시멘트로 하면 어때?'), '마이크로시멘트 · 라이트 그레이');
+  assert.equal(await finishOf('거실 벽을 밝은 회색으로'), '마이크로시멘트 · 라이트 그레이');
+  const unknown = await mock.propose('거실 바닥을 예쁘게 바꿔줘', context);
+  assert.equal(unknown.commands.length, 0);
+  assert.match(unknown.reply, /바닥에는 예를 들어/);
+});
+
+test('답에 쓰는 가구 이름에서 카탈로그 치수를 뗀다', async () => {
+  const { api, context } = makeScene();
+  context.furniture[0].title = '소파 279 × 117cm';
+  const r = await runCommands([{ op: 'rotate_furniture', target: '소파' }], { api, context });
+  assert.equal(r.steps[0].label, '소파 회전');
 });
 
 // ---------------------------------------------------------------- 실제 평면 데이터

@@ -18,6 +18,8 @@ export const OPS = ['move_furniture', 'rotate_furniture', 'add_furniture', 'remo
 export const INFO_OPS = new Set(['query_estimate', 'query_count']);
 // 미리보기 동작(기록 없이 화면에만 보여 준다). 적용/취소는 대화창이 받는다.
 export const PREVIEW_OPS = new Set(['preview_finish']);
+// 답에 쓰는 가구 이름. 카탈로그 이름 끝의 치수("소파 279 × 117cm")는 뗀다(인테리어 패널과 같은 규칙).
+export const plainTitle = (title) => String(title ?? '').replace(/\s*\d+\s*×\s*\d+\s*cm$/, '');
 
 // 한국어 낱말 → 가구 종류/이름에서 찾을 키워드
 const ALIASES = {
@@ -68,7 +70,7 @@ export function resolveTarget(ref, context, roomRef) {
   const roomName = (id) => (context.rooms ?? []).find((r) => r.id === id)?.name ?? null;
   return {
     error: `"${ref}"가 ${matches.length}개 있어요. 번호로 골라 주세요.`,
-    ambiguous: matches.map((m) => ({ id: m.id, title: roomName(m.room) && !m.title.includes(roomName(m.room)) ? `${m.title} (${roomName(m.room)})` : m.title, room: m.room })),
+    ambiguous: matches.map((m) => ({ id: m.id, title: roomName(m.room) && !m.title.includes(roomName(m.room)) ? `${plainTitle(m.title)} (${roomName(m.room)})` : plainTitle(m.title), room: m.room })),
   };
 }
 
@@ -101,7 +103,7 @@ export function resolveKind(kind, context) {
       alias.some((a) => kk.includes(lower(a)) || t.includes(lower(a)));
   });
   if (!hit) return { error: `"${kind}" 종류의 가구를 찾지 못했어요.` };
-  return { kind: hit.kind, title: hit.title };
+  return { kind: hit.kind, title: plainTitle(hit.title) };
 }
 
 // 마감 범위에 해당하는 표면(face) 키들을 모은다.
@@ -320,20 +322,20 @@ export function interpret(command, context) {
     else if (command.anchor) { const a = resolveAnchor(command.anchor, t.item, context); if (a.error) return { ok: false, error: a.error }; x = a.to.x; z = a.to.z; note = a.note ?? null; turn = Boolean(a.turn); }
     else return { ok: false, error: '옮길 위치(미터 좌표)나 기준점(방 중심, 소파 옆, 창가 등)이 필요해요.' };
     return { ok: true, action: { op, id: t.id, x: +x.toFixed(3), z: +z.toFixed(3), ...(turn ? { turn: true } : {}) },
-      label: note ? `${t.item.title} ${note}로 이동${turn ? ' (창과 나란히 돌림)' : ''}` : `${t.item.title} 이동` };
+      label: note ? `${plainTitle(t.item.title)} ${note}로 이동${turn ? ' (창과 나란히 돌림)' : ''}` : `${plainTitle(t.item.title)} 이동` };
   }
 
   if (op === 'rotate_furniture') {
     const t = resolveTarget(command.target, context, command.room);
     if (t.error) return { ok: false, error: t.error, ambiguous: t.ambiguous };
     const deg = isNumber(command.deg) ? command.deg : 90;
-    return { ok: true, action: { op, id: t.id, deg }, label: `${t.item.title} 회전` };
+    return { ok: true, action: { op, id: t.id, deg }, label: `${plainTitle(t.item.title)} 회전` };
   }
 
   if (op === 'remove_furniture') {
     const t = resolveTarget(command.target, context, command.room);
     if (t.error) return { ok: false, error: t.error, ambiguous: t.ambiguous };
-    return { ok: true, action: { op, id: t.id }, label: `${t.item.title} 빼기` };
+    return { ok: true, action: { op, id: t.id }, label: `${plainTitle(t.item.title)} 빼기` };
   }
 
   if (op === 'add_furniture') {
@@ -369,7 +371,7 @@ export function interpret(command, context) {
     const ref = command.kind ?? command.target ?? command.furniture;
     const items = context.furniture ?? [];
     const matched = ref ? items.filter((i) => textMatches(i, ref)) : items;
-    const name = ref ? (matched[0]?.title ?? String(ref)) : '가구';
+    const name = ref ? plainTitle(matched[0]?.title ?? String(ref)) : '가구';
     return { ok: true, action: { op, text: ref ? `지금 ${name} ${matched.length}개 있어요.` : `지금 가구가 ${matched.length}개 있어요.` }, label: '개수 조회' };
   }
 
