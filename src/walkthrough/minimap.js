@@ -39,7 +39,7 @@ export function createMinimap() {
 
   function rebuild(active) {
     activeKey = active.key; host.dataset.variant = active.key;
-    host.querySelector('#minimap-variant').textContent = `${active.definition.unitType} · ${active.definition.label}`;
+    host.querySelector('#minimap-variant').textContent = `${active.definition.unitType} ${active.definition.label}`;
     rooms = navigationPlaces(active.definition.info);
     plan.setAttribute('viewBox',planBounds(rooms).join(' ')); plan.replaceChildren(); roomNodes = new Map();
     for (const room of rooms) {
@@ -83,7 +83,7 @@ export function createMinimap() {
     const id = room?.id || '';
     if (currentRoomId !== id) {
       roomNodes.get(currentRoomId)?.classList.remove('current'); roomNodes.get(id)?.classList.add('current');
-      currentRoomId = id; host.dataset.room = id; label.textContent = room?.name_ko || '복도 · 연결 공간';
+      currentRoomId = id; host.dataset.room = id; label.textContent = room?.name_ko || '복도 연결 공간';
     }
     if (collapsed) return;
     const pose = [position.x,position.z,yaw,horizontalFov].join(':');

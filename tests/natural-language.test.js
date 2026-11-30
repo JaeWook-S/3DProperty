@@ -270,10 +270,10 @@ test('가짜 모델: 문장에 나온 마감을 그 면에 쓸 수 있는 것 �
   const mock = createMockProvider();
   const context = { rooms: [{ id: 'living', name: '거실' }], furniture: [], finishes: FINISHES.map((f) => ({ id: f.id, label: f.name, surfaces: f.surfaces })) };
   const finishOf = async (text) => (await mock.propose(text, context)).commands[0]?.finish;
-  assert.equal(await finishOf('거실 바닥을 오크로 미리 보여줘'), '강마루 · 내추럴 오크');
-  assert.equal(await finishOf('거실 벽을 세이지 그린으로'), '실크 · 세이지 그린');
-  assert.equal(await finishOf('거실 벽을 마이크로시멘트로 하면 어때?'), '마이크로시멘트 · 라이트 그레이');
-  assert.equal(await finishOf('거실 벽을 밝은 회색으로'), '마이크로시멘트 · 라이트 그레이');
+  assert.equal(await finishOf('거실 바닥을 오크로 미리 보여줘'), '강마루 내추럴 오크');
+  assert.equal(await finishOf('거실 벽을 세이지 그린으로'), '실크 세이지 그린');
+  assert.equal(await finishOf('거실 벽을 마이크로시멘트로 하면 어때?'), '마이크로시멘트 라이트 그레이');
+  assert.equal(await finishOf('거실 벽을 밝은 회색으로'), '마이크로시멘트 라이트 그레이');
   const unknown = await mock.propose('거실 바닥을 예쁘게 바꿔줘', context);
   assert.equal(unknown.commands.length, 0);
   assert.match(unknown.reply, /바닥에는 예를 들어/);

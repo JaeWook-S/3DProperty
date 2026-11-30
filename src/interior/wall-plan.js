@@ -9,7 +9,7 @@ export const PARTITION_TYPES = Object.freeze({
   drywall: { label: '경량 가벽', detail: '스터드 + 석고보드 2겹', thickness: 0.1, height: null, priceCode: 'PT-DRYWALL' },
   block: { label: '조적 벽', detail: '시멘트 벽돌 0.5B + 미장', thickness: 0.12, height: null, priceCode: 'PT-BLOCK' },
   glass: { label: '유리 파티션', detail: '강화유리 10T + 블랙 프레임', thickness: 0.05, height: null, priceCode: 'PT-GLASS' },
-  half: { label: '반벽', detail: '높이 1.2m · 상부 원목 캡', thickness: 0.12, height: 1.2, priceCode: 'PT-HALF' },
+  half: { label: '반벽', detail: '높이 1.2m 상부 원목 캡', thickness: 0.12, height: 1.2, priceCode: 'PT-HALF' },
 });
 export const DOOR_OPENING = Object.freeze({ width: 0.9, height: 2.1 });
 

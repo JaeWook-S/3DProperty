@@ -34,8 +34,7 @@ test.describe('phone', () => {
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('/?studio=0&test=1&quality=light');
     await ready(page);
-    await expect(page.locator('.touch-help')).toBeVisible();
-    await expect(page.locator('.controls-help:not(.touch-help)')).toBeHidden();
+    await expect(page.locator('.controls-help')).toHaveCount(0);
     await expect(page.locator('#touch-walk')).toBeHidden();
     const initial = await state(page);
 
@@ -44,7 +43,7 @@ test.describe('phone', () => {
     expect((await state(page)).locked).toBe(false);
     await expect(page.locator('body')).toHaveClass(/touch-walking/);
     for (const selector of ['#panel', '#pause', '.topbar', '#interaction']) await expect(page.locator(selector)).toBeHidden();
-    await expect(page.locator('.touch-hint')).toBeVisible();
+    await expect(page.locator('.touch-hint')).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath('phone-touch-walk.png') });
 
     const touch = await fingers(page);
@@ -53,7 +52,6 @@ test.describe('phone', () => {
     await touch.down([stick.x, stick.y]);
     await touch.move([stick.x, stick.y - 30]);
     await touch.move([stick.x, stick.y - 80]);
-    await expect(page.locator('.touch-hint')).toBeHidden();
     await expect.poll(async () => (await state(page)).touchInput).toEqual([1, 0]);
     await expect.poll(async () => (await state(page)).position[2], { timeout: 15000 }).toBeGreaterThan(initial.position[2] + 0.15);
     await page.screenshot({ path: testInfo.outputPath('phone-stick-forward.png') });
@@ -228,11 +226,11 @@ test.describe('tablet', () => {
     await page.locator('#hero-building').tap();
     await page.locator('#open-unit').tap();
     await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'overview');
-    await expect(page.locator('#orbit-help')).toHaveText('드래그 회전 · 두 손가락 확대');
+    await expect(page.locator('#orbit-help')).toHaveCount(0);
     await page.locator('#studio-room').selectOption('Living front');
     await page.locator('#room-walk').tap();
     await expect.poll(async () => (await state(page)).touchWalking).toBe(true);
-    await expect(page.locator('#studio-description')).toContainText('왼쪽 아래 방향키');
+    await expect(page.locator('#touch-walk')).toBeVisible();
     await expect(page.locator('.studio-header')).toBeHidden();
     await expect(page.locator('#back-plan')).toBeHidden();
     expect(await page.locator('#viewport').boundingBox()).toEqual({ x: 0, y: 0, width: 1180, height: 820 });
@@ -261,8 +259,7 @@ test.describe('desktop', () => {
   test('a mouse keeps Pointer Lock walking; ?input=touch opens the touch controls with a mouse', async ({ page }) => {
     await page.goto('/?studio=0&test=1&quality=light');
     await ready(page);
-    await expect(page.locator('.controls-help:not(.touch-help)')).toBeVisible();
-    await expect(page.locator('.touch-help')).toBeHidden();
+    await expect(page.locator('.controls-help')).toHaveCount(0);
     await page.locator('#start').click();
     // Whether headless Chromium grants the lock varies by platform; the touch layer must stay off either way.
     await page.waitForTimeout(500);

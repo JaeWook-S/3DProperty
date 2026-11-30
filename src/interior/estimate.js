@@ -42,7 +42,7 @@ function line(table, code, qty, extra = {}) {
   const materialAmount = round10(qty * (1 + loss) * material), expenseAmount = round10(qty * item.expense);
   let laborAmount = round10(qty * item.labor), amount = materialAmount + laborAmount + expenseAmount, note = extra.note ?? '';
   // A minimum charge is a labour call-out: the shortfall is booked as labour.
-  if (item.minimum && amount < item.minimum) { laborAmount += item.minimum - amount; amount = item.minimum; note = [note, `최소 ${item.minimum.toLocaleString('ko-KR')}원 적용`].filter(Boolean).join(' · '); }
+  if (item.minimum && amount < item.minimum) { laborAmount += item.minimum - amount; amount = item.minimum; note = [note, `최소 ${item.minimum.toLocaleString('ko-KR')}원 적용`].filter(Boolean).join(', '); }
   const packs = item.pack ? Math.ceil(qty * (1 + loss) / item.pack.size) : null;
   return { code, trade: item.trade, name: extra.name ?? item.name, spec: extra.spec ?? item.spec, unit: item.unit, qty: fixed(qty, item.unit === 'm²' || item.unit === 'm' || item.unit === 'm³' ? 2 : 0),
     loss, packs: packs ? `${packs}${item.pack.label}` : null, material, labor: item.labor, expense: item.expense,
@@ -80,7 +80,7 @@ export function buildEstimate({ db, overrides, structure = { demolition: [], par
     add(line(table, 'RP-STRUCT', 1, { note: '내력벽은 철거할 수 없어요' }));
     warnings.push('벽 철거 전 구조 확인이 필요해요. 공동주택의 내력벽은 철거할 수 없고, 비내력벽도 관리주체 신고 대상일 수 있어요.');
     if (wet.length) warnings.push('욕실과 맞닿은 벽을 철거하면 방수층 보강과 배관 확인이 필요해요.');
-    if (demo.some(d => d.caution === 'balcony')) warnings.push('발코니 경계 벽·창호 철거는 확장 공사로, 단열·결로 대책과 행위 허가 확인이 필요해요.');
+    if (demo.some(d => d.caution === 'balcony')) warnings.push('발코니 경계 벽, 창호 철거는 확장 공사로, 단열, 결로 대책과 행위 허가 확인이 필요해요.');
   }
 
   // 가벽 -----------------------------------------------------------------------------
@@ -89,7 +89,7 @@ export function buildEstimate({ db, overrides, structure = { demolition: [], par
     const own = parts.filter(p => p.type === type);
     if (!own.length) continue;
     const area = own.reduce((s, p) => s + p.area, 0), length = own.reduce((s, p) => s + p.length, 0);
-    add(line(table, PARTITION_TYPES[type].priceCode, area, { note: `${own.length}개 · 길이 ${length.toFixed(2)}m${own.some(p => p.movedFrom) ? ' · 옮긴 벽 포함' : ''}` }));
+    add(line(table, PARTITION_TYPES[type].priceCode, area, { note: `${own.length}개 길이 ${length.toFixed(2)}m${own.some(p => p.movedFrom) ? ' 옮긴 벽 포함' : ''}` }));
   }
   const finishable = parts.filter(p => p.type !== 'glass');
   add(line(table, 'PT-FINISH', finishable.reduce((s, p) => s + p.area * 2, 0), { note: '양면 면적' }));
@@ -112,7 +112,7 @@ export function buildEstimate({ db, overrides, structure = { demolition: [], par
   for (const [code, area] of removal) add(line(table, code, area, { note: code === 'TL-OVERLAY' ? '기존 타일 위 덧방 시공' : '' }));
   for (const { code, finish, area, places: where } of byCode.values()) {
     const product = productMaterial(db, overrides, finish.id);
-    add(line(table, code, area, { name: `${table.get(code).name}`, spec: `${finish.name} · ${finish.detail}`, note: places(where), material: product?.material, overridden: product?.overridden }));
+    add(line(table, code, area, { name: `${table.get(code).name}`, spec: `${finish.name} ${finish.detail}`, note: places(where), material: product?.material, overridden: product?.overridden }));
   }
 
   // 공통 + 최소 인건비 -------------------------------------------------------------

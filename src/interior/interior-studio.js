@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { wallSectionPath } from '../walkthrough/wall-slice.js';
 import { hingedSegment } from '../walkthrough/minimap-geometry.js';
-import priceDB from './data/price-db.json';
+import sourcePrices from './data/price-db.json';
+import { displayText } from '../display-text.js';
 import { FINISH_CATEGORIES, FINISHES, finishById, finishPriceCode, finishesFor } from './finish-catalog.js';
 import { createFinishLibrary } from './finish-materials.js';
 import { createFinishEditor } from './finish-editor.js';
@@ -16,16 +17,22 @@ import { quoteCSV, quoteHTML } from './quote-document.js';
 import { facePlanSegment } from './surface-faces.js';
 import './interior.css';
 
+const priceDB = {
+  ...sourcePrices,
+  rates: { ...sourcePrices.rates, overheadLabel: displayText(sourcePrices.rates.overheadLabel) },
+  trades: Object.fromEntries(Object.entries(sourcePrices.trades).map(([code, trade]) =>
+    [code, { ...trade, label: displayText(trade.label) }])),
+  items: sourcePrices.items.map(item => ({ ...item, name: displayText(item.name), spec: displayText(item.spec) })),
+};
 const NS = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs = {}, text) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); if (text != null) n.textContent = text; return n; };
 const el = (tag, attrs = {}, ...children) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === 'class') n.className = v; else if (k === 'text') n.textContent = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else if (v !== false && v != null) n.setAttribute(k, v === true ? '' : v); } n.append(...children.filter(c => c != null)); return n; };
 const area = polygon => Math.abs(polygon.reduce((s, [x, z], i) => { const [x2, z2] = polygon[(i + 1) % polygon.length]; return s + x * z2 - x2 * z; }, 0)) / 2;
 const m2 = n => `${n.toFixed(1)}m²`;
 const TOOL_TITLES = { select: '선택 (V)', demolish: '벽 허물기 (D)', build: '평면에서 끌어 가벽 세우기 (W)', move: '평면에서 벽을 잡고 끌어 옮기기 (M)' };
-const TAB_TITLES = { structure: '벽을 허물고, 세우고, 옮겨 보세요.', finish: '벽지·타일·바닥을 대보세요.', furniture: '가구를 놓고 끌어서 옮겨 보세요.', estimate: '바꾼 만큼 바로 견적이 나와요.' };
 // Korean object particle: 을 after a final consonant, 를 otherwise.
 const eul = word => { const c = String(word).trim().slice(-1).charCodeAt(0) - 0xac00; return `${word}${c >= 0 && c <= 11171 && c % 28 ? '을' : '를'}`; };
-const productName = (product, fallback) => String(product?.name || fallback || '가구').replace(/^임시\s*상품\s*·\s*/, '');
+const productName = (product, fallback) => product?.name || fallback || '가구';
 const ICONS = {
   select: '<path d="M5 3l12 7-5 1.6L9.6 17z"/>',
   demolish: '<path d="M4 6h16M9 6V4h6v2M6 6l1 14h10l1-14"/><path d="M10 10l4 6M14 10l-4 6"/>',
@@ -109,24 +116,24 @@ export function createInteriorStudio(hooks) {
       <ul id="ix-fn-list" class="ix-list"></ul>
     </section>
     <section class="ix-pane" data-pane="estimate" hidden>
-      <div class="ix-total-card"><span>예상 비용 · 부가세 포함</span><strong id="ix-total">0원</strong><small id="ix-split"></small>
+      <div class="ix-total-card"><span>예상 비용 부가세 포함</span><strong id="ix-total">0원</strong><small id="ix-split"></small>
         <div id="ix-trade-bar" class="ix-trade-bar" aria-hidden="true"></div><ul id="ix-trade-legend" class="ix-legend"></ul><p id="ix-days"></p></div>
-      <div class="ix-estimate-actions"><button id="ix-quote-open" type="button" class="studio-primary">견적서 보기 · 인쇄</button>
+      <div class="ix-estimate-actions"><button id="ix-quote-open" type="button" class="studio-primary">견적서 보기 인쇄</button>
         <div class="ix-row"><button id="ix-quote-save" type="button">견적 저장</button><button id="ix-quote-csv" type="button">CSV 내려받기</button><button id="ix-prices" type="button">단가표</button></div></div>
       <label class="ix-field ix-inline" id="ix-tile-row" hidden>기존 타일 위 시공<select id="ix-tile-method"><option value="overlay">덧방</option><option value="remove">철거 후 시공</option></select></label>
       <details class="ix-details"><summary>세부 내역</summary><div id="ix-lines"></div></details>
       <h3 class="ix-subhead" id="ix-quotes-head" hidden>저장한 견적</h3><ul id="ix-quotes" class="ix-list"></ul>
     </section>
     <p id="ix-status" role="status" aria-live="polite"></p>`;
-  hooks.ui.querySelector('#studio-description').after(panel);
+  hooks.ui.querySelector('#studio-title').after(panel);
   const $ = sel => panel.querySelector(sel);
 
   const viewbar = el('div', { id: 'ix-viewbar', hidden: true, role: 'toolbar', 'aria-label': '3D 보기' });
   viewbar.innerHTML = `<div class="ix-segmented ix-segmented-dark" role="radiogroup" aria-label="시점">
       <button type="button" role="radio" data-view="dollhouse" aria-checked="true">돌하우스</button><button type="button" role="radio" data-view="top" aria-checked="false">평면</button><button type="button" role="radio" data-view="inside" aria-checked="false">실내 시점</button></div>
     <button type="button" id="ix-low" aria-pressed="false">벽 낮게</button>
-    <button type="button" id="ix-render" aria-pressed="false" title="빛의 반사와 그림자를 경로 추적으로 계산해요">✦ 사실적 렌더</button>
-    <button type="button" id="ix-walk" title="지금 꾸민 집 안을 직접 걸어 다녀 보세요">걸어보기 →</button>`;
+    <button type="button" id="ix-render" aria-pressed="false" title="경로 추적 렌더링">사실적 렌더</button>
+    <button type="button" id="ix-walk">걸어보기</button>`;
   hooks.ui.append(viewbar);
   const paintChip = el('div', { id: 'ix-paint-chip', hidden: true, role: 'status' });
   hooks.ui.append(paintChip);
@@ -134,20 +141,20 @@ export function createInteriorStudio(hooks) {
   hooks.ui.append(tooltip);
 
   const quoteDialog = el('dialog', { id: 'ix-quote-dialog', 'aria-labelledby': 'ix-quote-title' });
-  quoteDialog.innerHTML = `<header><div><span class="ix-eyebrow">QUOTE</span><h2 id="ix-quote-title">인테리어 견적서</h2></div>
+  quoteDialog.innerHTML = `<header><div><h2 id="ix-quote-title">인테리어 견적서</h2></div>
     <label>받는 분<input id="ix-customer" type="text" maxlength="30" placeholder="고객 이름"></label>
-    <div class="ix-row"><button id="ix-print" type="button" class="studio-primary">인쇄 · PDF 저장</button><button id="ix-quote-close" type="button">닫기</button></div></header>
+    <div class="ix-row"><button id="ix-print" type="button" class="studio-primary">인쇄 PDF 저장</button><button id="ix-quote-close" type="button">닫기</button></div></header>
     <iframe id="ix-quote-frame" title="견적서 미리보기"></iframe>`;
   document.body.append(quoteDialog);
   const priceDialog = el('dialog', { id: 'ix-price-dialog', 'aria-labelledby': 'ix-price-title' });
-  priceDialog.innerHTML = `<header><div><span class="ix-eyebrow">PRICE DB</span><h2 id="ix-price-title">견적 단가표</h2><p>샘플 단가 · 원(VAT 별도) · 수정값은 이 브라우저에 저장</p></div>
+  priceDialog.innerHTML = `<header><div><h2 id="ix-price-title">견적 단가표</h2><p>샘플 단가 원(VAT 별도) 수정값은 이 브라우저에 저장</p></div>
     <div class="ix-row"><input id="ix-price-search" type="search" placeholder="항목 검색"><button id="ix-price-reset" type="button">모두 기본값</button><button id="ix-price-close" type="button">닫기</button></div></header>
     <div class="ix-price-table" id="ix-price-table"></div>`;
   document.body.append(priceDialog);
 
   // 3D hover/selection ghosts (structure tab).
   const ghostMaterial = color => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.28, depthWrite: false, depthTest: true });
-  const ghosts = { hover: new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), ghostMaterial(0x2f9e7f)), select: new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), ghostMaterial(0xd27a3a)), draft: new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), ghostMaterial(0x2b6cb0)) };
+  const ghosts = { hover: new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), ghostMaterial(0x64615f)), select: new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), ghostMaterial(0xd27a3a)), draft: new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), ghostMaterial(0x2b6cb0)) };
   for (const g of Object.values(ghosts)) { g.visible = false; g.renderOrder = 10; g.userData = { surfaceOverride: true, noBatch: true, collisionDisabled: true, surfaceHighlight: true }; }
   function placeGhost(ghost, rect, color) {
     if (!rect) { ghost.visible = false; return; }
@@ -208,7 +215,7 @@ export function createInteriorStudio(hooks) {
       const moved = s.partitions.find(p => p.movedFrom === seg.id);
       applyStructure({ ...s, removed: s.removed.filter(id => id !== seg.id), partitions: s.partitions.filter(p => p.movedFrom !== seg.id) }, { message: `${seg.roomNames.join(' ↔ ')} 벽을 ${moved ? '원래 위치로 되돌렸어요' : '복구했어요'}.` });
     } else {
-      applyStructure({ ...s, removed: [...s.removed, seg.id] }, { message: `${seg.roomNames.join(' ↔ ')} 벽 ${seg.length.toFixed(2)}m를 허물었어요.${seg.openings.length ? ` 벽 안의 ${seg.openings.length}개 문·창도 함께 철거돼요.` : ''}` });
+      applyStructure({ ...s, removed: [...s.removed, seg.id] }, { message: `${seg.roomNames.join(' ↔ ')} 벽 ${seg.length.toFixed(2)}m를 허물었어요.${seg.openings.length ? ` 벽 안의 ${seg.openings.length}개 문, 창도 함께 철거돼요.` : ''}` });
       selected = { type: 'segment', id: seg.id };
     }
     renderStructurePanel();
@@ -274,17 +281,17 @@ export function createInteriorStudio(hooks) {
     if (target?.type === 'segment') {
       const { seg } = target, removed = isRemoved(seg.id), moved = structure().partitions.find(p => p.movedFrom === seg.id);
       card.append(el('span', { class: 'ix-eyebrow', text: removed ? (moved ? '옮긴 벽' : '철거 예정 벽') : '기존 내부 벽' }), el('strong', { text: `${seg.roomNames.join(' ↔ ')}` }),
-        el('p', { text: `길이 ${seg.length.toFixed(2)}m · 두께 ${Math.round(seg.thickness * 1000)}mm · 높이 ${ceiling().toFixed(2)}m${seg.openings.length ? ` · 문·창 ${seg.openings.length}개` : ''}` }));
+        el('p', { text: `길이 ${seg.length.toFixed(2)}m 두께 ${Math.round(seg.thickness * 1000)}mm 높이 ${ceiling().toFixed(2)}m${seg.openings.length ? ` 문, 창 ${seg.openings.length}개` : ''}` }));
       if (seg.caution === 'wet') card.append(el('p', { class: 'ix-caution', text: '욕실과 맞닿은 벽이에요. 철거 시 방수층 보강과 배관 확인이 필요해요.' }));
-      if (seg.caution === 'balcony') card.append(el('p', { class: 'ix-caution', text: '발코니 경계 벽이에요. 철거는 발코니 확장 공사로 단열·결로 대책이 필요해요.' }));
+      if (seg.caution === 'balcony') card.append(el('p', { class: 'ix-caution', text: '발코니 경계 벽이에요. 철거는 발코니 확장 공사로 단열, 결로 대책이 필요해요.' }));
       const row = el('div', { class: 'ix-row' });
       row.append(el('button', { type: 'button', class: removed ? '' : 'ix-danger', text: removed ? '되돌리기' : '이 벽 허물기', onclick: () => toggleDemolish(seg) }));
       if (!removed) row.append(el('button', { type: 'button', text: '옮기기', onclick: () => { setTool('move'); status('2D 평면에서 이 벽을 잡고 끌어 옮기세요.'); } }));
       card.append(row);
     } else if (target?.type === 'partition') {
       const { p } = target, { length } = partitionFrame(p), t = PARTITION_TYPES[p.type];
-      card.append(el('span', { class: 'ix-eyebrow', text: p.movedFrom ? '옮긴 벽' : '새로 세운 벽' }), el('strong', { text: `${t.label} · ${length.toFixed(2)}m` }),
-        el('p', { text: `${t.detail} · 두께 ${Math.round((p.thickness ?? t.thickness) * 1000)}mm${p.door ? ' · 문 개구부 900mm' : ''}` }));
+      card.append(el('span', { class: 'ix-eyebrow', text: p.movedFrom ? '옮긴 벽' : '새로 세운 벽' }), el('strong', { text: `${t.label} ${length.toFixed(2)}m` }),
+        el('p', { text: `${t.detail} 두께 ${Math.round((p.thickness ?? t.thickness) * 1000)}mm${p.door ? ' 문 개구부 900mm' : ''}` }));
       const types = el('div', { class: 'ix-mini-types' });
       for (const [id, def] of Object.entries(PARTITION_TYPES)) types.append(el('button', { type: 'button', 'aria-pressed': String(p.type === id), text: def.label, onclick: () => updatePartition(p.id, { type: id, thickness: p.movedFrom ? p.thickness : def.thickness, height: def.height }, `${def.label}으로 바꿨어요.`) }));
       card.append(types);
@@ -297,9 +304,9 @@ export function createInteriorStudio(hooks) {
     $('#ix-structure-count').textContent = s.removed.length + s.partitions.length ? `${s.removed.length + s.partitions.length}` : '';
     for (const id of s.removed) {
       const seg = segments().find(x => x.id === id); if (!seg || s.partitions.some(p => p.movedFrom === id)) continue;
-      list.append(listItem('철거', `${seg.roomNames.join(' ↔ ')} · ${seg.length.toFixed(2)}m`, () => { selected = { type: 'segment', id }; renderStructurePanel(); renderPlan(); syncGhosts(); }, () => toggleDemolish(seg), 'demolish'));
+      list.append(listItem('철거', `${seg.roomNames.join(' ↔ ')} ${seg.length.toFixed(2)}m`, () => { selected = { type: 'segment', id }; renderStructurePanel(); renderPlan(); syncGhosts(); }, () => toggleDemolish(seg), 'demolish'));
     }
-    for (const p of s.partitions) list.append(listItem(p.movedFrom ? '이동' : '신설', `${PARTITION_TYPES[p.type].label} · ${partitionFrame(p).length.toFixed(2)}m${p.door ? ' · 문' : ''}`, () => { selected = { type: 'partition', id: p.id }; renderStructurePanel(); renderPlan(); syncGhosts(); }, () => removePartition(p.id), p.movedFrom ? 'move' : 'build'));
+    for (const p of s.partitions) list.append(listItem(p.movedFrom ? '이동' : '신설', `${PARTITION_TYPES[p.type].label} ${partitionFrame(p).length.toFixed(2)}m${p.door ? ' 문' : ''}`, () => { selected = { type: 'partition', id: p.id }; renderStructurePanel(); renderPlan(); syncGhosts(); }, () => removePartition(p.id), p.movedFrom ? 'move' : 'build'));
     $('#ix-structure-list').previousElementSibling.hidden = !list.children.length;
   }
   function listItem(tag, text, onSelect, onRemove, kind) {
@@ -339,11 +346,11 @@ export function createInteriorStudio(hooks) {
     for (const b of panel.querySelectorAll('[data-scope]')) b.setAttribute('aria-checked', String(b.dataset.scope === finishScope));
     const faces = finishRoom ? finishes.roomFaces(finishRoom, 'wall').sort((a, b) => b.area - a.area) : [];
     const chips = $('#ix-faces'); chips.replaceChildren(); chips.hidden = finishScope !== 'face';
-    for (const f of faces) chips.append(el('button', { type: 'button', 'aria-pressed': String(f.key === selectedFace), title: `${f.label} · ${m2(f.area)}`, text: `${f.label} ${m2(f.area)}`, onclick: () => chooseFace(f.key),
+    for (const f of faces) chips.append(el('button', { type: 'button', 'aria-pressed': String(f.key === selectedFace), title: `${f.label} ${m2(f.area)}`, text: `${f.label} ${m2(f.area)}`, onclick: () => chooseFace(f.key),
       onmouseenter: () => finishes.setHighlight([f.key]), onmouseleave: () => finishes.setHighlight(targetKeys()) }));
     const keys = targetKeys(), total = keys.reduce((s, k) => s + (finishes.face(k)?.area ?? 0), 0), room = rooms().find(r => r.id === finishRoom);
     $('#ix-target-label').textContent = !finishRoom || !keys.length ? ''
-      : `${finishScope === 'floor' ? '바닥' : finishScope === 'walls' ? `벽 ${keys.length}면` : finishes.face(keys[0]).label} · ${m2(total)}`;
+      : `${finishScope === 'floor' ? '바닥' : finishScope === 'walls' ? `벽 ${keys.length}면` : finishes.face(keys[0]).label} ${m2(total)}`;
     void room;
     finishes.setHighlight(keys);
     // Category chips follow the surface: floors never list wallpaper.
@@ -357,7 +364,7 @@ export function createInteriorStudio(hooks) {
     for (const q of applied) { const k = `${q.roomId}|${q.finishId}|${q.surface}`; if (!grouped.has(k)) grouped.set(k, { ...q, keys: [], area: 0, count: 0 }); const g = grouped.get(k); g.keys.push(q.key); g.area += q.area; g.count++; }
     for (const g of grouped.values()) {
       const f = finishById(g.finishId);
-      list.append(listItem(g.surface === 'floor' ? '바닥' : '벽', `${g.roomName} ${g.surface === 'floor' ? '' : `${g.count}면 `}· ${f.name} · ${m2(g.area)}`, () => { chooseRoom(g.roomId); finishScope = g.surface === 'floor' ? 'floor' : 'walls'; renderFinishPanel(); }, () => { record(); finishes.clear(g.keys); status('원래 마감으로 되돌렸어요.'); }, 'finish'));
+      list.append(listItem(g.surface === 'floor' ? '바닥' : '벽', `${g.roomName} ${g.surface === 'floor' ? '' : `${g.count}면 `},  ${f.name} ${m2(g.area)}`, () => { chooseRoom(g.roomId); finishScope = g.surface === 'floor' ? 'floor' : 'walls'; renderFinishPanel(); }, () => { record(); finishes.clear(g.keys); status('원래 마감으로 되돌렸어요.'); }, 'finish'));
     }
     $('#ix-finish-head').hidden = !list.children.length;
     $('#ix-rotate').disabled = !keys.some(k => finishes.assignment(k));
@@ -394,12 +401,12 @@ export function createInteriorStudio(hooks) {
     if (!f.surfaces.includes(targetSurface())) { status(`${f.surfaces.includes('floor') ? '바닥' : '벽'} 전용 재질이에요.`, 'error'); return; }
     record();
     const count = finishes.apply(keys, finishId);
-    library.load(finishId).then(() => status(`${f.name} · ${count}면 적용`)).catch(() => status('재질 이미지를 만들지 못해 단색으로 표시하고 있어요.', 'error'));
+    library.load(finishId).then(() => status(`${f.name} ${count}면 적용`)).catch(() => status('재질 이미지를 만들지 못해 단색으로 표시하고 있어요.', 'error'));
     renderFinishPanel();
   }
   function syncPaintChip() {
     paintChip.hidden = !active || !armed || tab !== 'finish';
-    if (armed) paintChip.innerHTML = `<span class="ix-dot" style="background:${finishById(armed).recipe.color}"></span><b>${finishById(armed).name}</b> 칠하기 · 벽이나 바닥을 누르세요 <button type="button" aria-label="칠하기 끄기">Esc</button>`;
+    if (armed) paintChip.innerHTML = `<span class="ix-dot" style="background:${finishById(armed).recipe.color}"></span><b>${finishById(armed).name}</b> 칠하기 벽이나 바닥을 누르세요 <button type="button" aria-label="칠하기 끄기">Esc</button>`;
     paintChip.querySelector('button')?.addEventListener('click', () => { armed = null; finishes.clearPreview(); syncPaintChip(); renderGrid(); });
   }
 
@@ -412,7 +419,7 @@ export function createInteriorStudio(hooks) {
   const fnItem = id => fnItems().find(i => i.id === id) ?? null;
   const productOf = item => resolveFurnitureProduct(productConfig, item);
   const roomName = id => { const r = rooms().find(x => x.id === id); return r?.name_ko ?? r?.name ?? ''; };
-  const FN_CATEGORIES = [['all', '전체'], ['seat', '소파·의자'], ['table', '테이블'], ['bed', '침대'], ['storage', '수납'], ['desk', '책상'], ['decor', '러그·소품']];
+  const FN_CATEGORIES = [['all', '전체'], ['seat', '소파, 의자'], ['table', '테이블'], ['bed', '침대'], ['storage', '수납'], ['desk', '책상'], ['decor', '러그, 소품']];
   const fnCategoryOf = def => { const k = `${def.kind} ${def.title}`; return /bed|crib|king|single|침대/i.test(k) ? 'bed' : /desk|책상/i.test(k) && !/kids/i.test(k) ? 'desk' : /coffee|dining|table|테이블|식탁/i.test(k) ? 'table' : /sofa|loveseat|armchair|chair|stool|소파|의자|체어/i.test(k) ? 'seat' : /shelf|wardrobe|console|sideboard|dresser|cabinet|책장|옷장|수납/i.test(k) ? 'storage' : 'decor'; };
   let fnCategory = 'all';
   // Kit thumbnails render one per frame so the tab opens instantly.
@@ -466,7 +473,7 @@ export function createInteriorStudio(hooks) {
     for (const def of kinds.filter(d => fnCategory === 'all' || fnCategoryOf(d) === fnCategory)) {
       const product = productOf({ id: def.catalogId ?? def.kind, kind: def.kind, title: def.title, group: def.group });
       const size = def.width ? `${Math.round(def.width * 100)}×${Math.round(def.depth * 100)}cm` : '';
-      const card = el('button', { type: 'button', class: 'ix-card-material ix-card-furniture', 'data-kind': def.kind, title: `${def.title}${size ? ` · ${size}` : ''} 놓기`, onclick: () => addFurniture(def.kind) });
+      const card = el('button', { type: 'button', class: 'ix-card-material ix-card-furniture', 'data-kind': def.kind, title: `${def.title}${size ? ` ${size}` : ''} 놓기`, onclick: () => addFurniture(def.kind) });
       const img = el('span', { class: 'ix-thumb ix-fn-thumb' });
       fnThumb(def, img);
       card.append(img, el('strong', { text: def.title.replace(/\s\d+\s*×\s*\d+cm$/, '') }), el('em', { text: product.price == null ? '가격 확인' : won(product.price) }));
@@ -489,7 +496,7 @@ export function createInteriorStudio(hooks) {
     if (item) {
       const product = productOf(item), warnings = api.warnings(item.id);
       card.append(el('span', { class: 'ix-eyebrow', text: roomName(api.roomOf(item)) }), el('strong', { text: item.title }),
-        el('p', { text: `${Math.round(item.width * 100)} × ${Math.round(item.depth * 100)} cm · ${product.price == null ? '가격 확인' : won(product.price)}` }));
+        el('p', { text: `${Math.round(item.width * 100)} × ${Math.round(item.depth * 100)} cm ${product.price == null ? '가격 확인' : won(product.price)}` }));
       if (warnings.length) card.append(el('p', { class: 'ix-caution', text: warnings[0].replace(/\s*\([^)]*\)\s*$/, '') }));
       card.append(el('div', { class: 'ix-row' }, el('button', { type: 'button', text: '↻ 회전', onclick: () => rotateFurniture() }), el('button', { type: 'button', class: 'ix-danger', text: '빼기', onclick: () => removeFurniture() })));
     }
@@ -525,7 +532,7 @@ export function createInteriorStudio(hooks) {
     const t = estimate.totals, grand = t.grand;
     $('#ix-total-chip').textContent = grand ? manwon(grand) : '';
     $('#ix-total').textContent = won(grand);
-    $('#ix-split').textContent = t.total && t.furniture ? `공사 ${manwon(t.total)} · 가구 ${manwon(t.furniture)}` : '';
+    $('#ix-split').textContent = t.total && t.furniture ? `공사 ${manwon(t.total)} 가구 ${manwon(t.furniture)}` : '';
     $('#ix-days').textContent = estimate.days ? `공사 기간 약 ${Math.ceil(estimate.days)}일` : '';
     const bar = $('#ix-trade-bar'); bar.replaceChildren(); const legend = $('#ix-trade-legend'); legend.replaceChildren();
     const parts = [...estimate.trades, ...(t.furniture ? [{ id: 'furniture', label: '가구', amount: t.furniture }] : [])], sum = parts.reduce((a, x) => a + x.amount, 0) || 1;
@@ -556,7 +563,7 @@ export function createInteriorStudio(hooks) {
     const where = sel.building && sel.unit ? `아크로 리버파크 ${sel.building}동 ${sel.unit}호` : `체험 평면 ${def.unitType} ${def.label}`;
     const s = structures.quantities(current()), f = finishes.quantities();
     const goods = furnitureQuantities().length;
-    const scope = [s.demolition.length && `벽 철거 ${s.demolition.length}곳`, goods && `가구 ${goods}점`, s.partitions.length && `벽 신설·이동 ${s.partitions.length}곳`, f.some(x => x.surface === 'wall') && `벽 마감 ${m2(f.filter(x => x.surface === 'wall').reduce((a, x) => a + x.area, 0))}`, f.some(x => x.surface === 'floor') && `바닥 ${m2(f.filter(x => x.surface === 'floor').reduce((a, x) => a + x.area, 0))}`].filter(Boolean).join(' · ');
+    const scope = [s.demolition.length && `벽 철거 ${s.demolition.length}곳`, goods && `가구 ${goods}점`, s.partitions.length && `벽 신설, 이동 ${s.partitions.length}곳`, f.some(x => x.surface === 'wall') && `벽 마감 ${m2(f.filter(x => x.surface === 'wall').reduce((a, x) => a + x.area, 0))}`, f.some(x => x.surface === 'floor') && `바닥 ${m2(f.filter(x => x.surface === 'floor').reduce((a, x) => a + x.area, 0))}`].filter(Boolean).join(', ');
     return { project: `${where} 인테리어`, scope: scope || '변경 없음', customer: $customer.value.trim() };
   }
   const $customer = quoteDialog.querySelector('#ix-customer');
@@ -591,7 +598,7 @@ export function createInteriorStudio(hooks) {
     for (const q of quotes.slice(0, 12)) {
       const li = el('li', { class: 'ix-item ix-item-quote' });
       const d = new Date(q.createdAt);
-      li.append(el('button', { type: 'button', class: 'ix-item-main', onclick: () => openQuote(q) }, el('span', { class: 'ix-tag', text: `${d.getMonth() + 1}/${d.getDate()}` }), el('span', { text: `${q.meta.number} · ${won(q.estimate.totals.grand ?? q.estimate.totals.total)}` })),
+      li.append(el('button', { type: 'button', class: 'ix-item-main', onclick: () => openQuote(q) }, el('span', { class: 'ix-tag', text: `${d.getMonth() + 1}/${d.getDate()}` }), el('span', { text: `${q.meta.number} ${won(q.estimate.totals.grand ?? q.estimate.totals.total)}` })),
         el('button', { type: 'button', class: 'ix-item-load', title: '이 견적의 디자인 불러오기', 'aria-label': '디자인 불러오기', text: '↺', onclick: () => { record(); restoreState(q.design); tileMethod = q.tileMethod ?? 'overlay'; status(`${q.meta.number}의 디자인을 불러왔어요.`); } }),
         el('button', { type: 'button', class: 'ix-item-remove', 'aria-label': '견적 삭제', text: '×', onclick: async () => { await store.deleteQuote(q.id); renderQuotes(); } }));
       list.append(li);
@@ -606,7 +613,7 @@ export function createInteriorStudio(hooks) {
   function renderPrices() {
     const q = priceDialog.querySelector('#ix-price-search').value.trim();
     const host = priceDialog.querySelector('#ix-price-table'); host.replaceChildren();
-    const table = el('table'), head = el('thead'); head.innerHTML = '<tr><th>공종</th><th>코드</th><th>항목 · 규격</th><th>단위</th><th>재료비</th><th>노무비</th><th>경비</th><th>합계</th><th></th></tr>';
+    const table = el('table'), head = el('thead'); head.innerHTML = '<tr><th>공종</th><th>코드</th><th>항목 규격</th><th>단위</th><th>재료비</th><th>노무비</th><th>경비</th><th>합계</th><th></th></tr>';
     const body = el('tbody'), match = (...texts) => !q || texts.some(t => String(t ?? '').toLowerCase().includes(q.toLowerCase()));
     const refresh = () => { scheduleEstimate(); renderGrid(); renderStructurePanel(); if (tab === 'furniture') renderFurniturePanel(); };
     const section = text => body.append(el('tr', { class: 'section' }, el('th', { colspan: '9', text })));
@@ -638,15 +645,15 @@ export function createInteriorStudio(hooks) {
         fields: [['material', item.material], ['labor', item.labor], ['expense', item.expense]], total: v => v.material + v.labor + v.expense });
     }
     const products = FINISHES.filter(f => priceDB.products?.[f.id] && match(f.name, f.detail, f.id));
-    if (products.length) section('마감재 제품 · 재료비만 (노무비·경비는 시공 단가)');
+    if (products.length) section('마감재 제품 재료비만 (노무비, 경비는 시공 단가)');
     for (const f of products) {
       const code = finishPriceCode(f, f.surfaces[0]), item = priceDB.items.find(i => i.code === code);
-      row({ code: f.id, trade: FINISH_CATEGORIES.find(c => c.id === f.category)?.label ?? '', name: f.name, spec: `${f.detail} · ${code}`, unit: 'm²',
+      row({ code: f.id, trade: FINISH_CATEGORIES.find(c => c.id === f.category)?.label ?? '', name: f.name, spec: `${f.detail} ${code}`, unit: 'm²',
         fields: [['material', priceDB.products[f.id].material]], total: v => v.material + (item?.labor ?? 0) + (item?.expense ?? 0) });
     }
     const goods = (fnApi()?.kinds() ?? []).map(def => ({ def, product: productOf({ id: def.catalogId ?? def.kind, kind: def.kind, title: def.title, group: def.group }) }))
       .filter(({ def, product }, i, all) => product.price != null && all.findIndex(x => x.product.key === product.key) === i && match(def.title, product.key));
-    if (goods.length) section('가구 · 예시 가격 (부가세 포함)');
+    if (goods.length) section('가구 예시 가격 (부가세 포함)');
     for (const { def, product } of goods) {
       const code = `FN:${product.key}`;
       row({ code, trade: '가구', name: def.title, spec: productName(product, def.title), unit: '개', fields: [['price', product.price]], total: v => v.price });
@@ -715,7 +722,7 @@ export function createInteriorStudio(hooks) {
       g.append(svg('polygon', { points: poly.map(p => p.join(',')).join(' '), style: fill ? `fill:${fill};fill-opacity:.55` : '' }));
       const [x1, z1, x2, z2] = r.bounds_m, a = area(poly);
       const cx = r.representative_point_m?.[0] ?? (x1 + x2) / 2, cz = r.representative_point_m?.[1] ?? (z1 + z2) / 2;
-      if (a > 1.2) { g.append(svg('text', { x: cx, y: cz - 0.05, 'text-anchor': 'middle', class: 'ix-room-name' }, r.name_ko ?? r.name)); g.append(svg('text', { x: cx, y: cz + 0.19, 'text-anchor': 'middle', class: 'ix-room-area' }, `${a.toFixed(1)}m² · ${(a / 3.3058).toFixed(1)}평`)); }
+      if (a > 1.2) { g.append(svg('text', { x: cx, y: cz - 0.05, 'text-anchor': 'middle', class: 'ix-room-name' }, r.name_ko ?? r.name)); g.append(svg('text', { x: cx, y: cz + 0.19, 'text-anchor': 'middle', class: 'ix-room-area' }, `${a.toFixed(1)}m² ${(a / 3.3058).toFixed(1)}평`)); }
       g.addEventListener('click', () => { if (tab === 'finish') { chooseRoom(r.id); if (finishScope === 'face') finishScope = 'walls'; renderFinishPanel(); } });
       plan.append(g);
     }
@@ -879,7 +886,7 @@ export function createInteriorStudio(hooks) {
       if (t.type === 'segment') { const seg = segments().find(s => s.id === t.id); return seg && !isRemoved(seg.id) ? segmentRect(seg) : null; }
       const p = structure().partitions.find(x => x.id === t.id); return p ? partitionRect(p) : null;
     };
-    placeGhost(ghosts.hover, showStructure && hover && !(selected && hover.id === selected.id) ? rectFor(hover) : null, tool === 'demolish' ? 0xc0573a : 0x2f9e7f);
+    placeGhost(ghosts.hover, showStructure && hover && !(selected && hover.id === selected.id) ? rectFor(hover) : null, tool === 'demolish' ? 0xc0573a : 0x64615f);
     placeGhost(ghosts.select, showStructure ? rectFor(selected) : null, 0xd27a3a);
     let draftRect = null;
     if (showStructure && draft?.kind === 'build' && draft.b) draftRect = partitionRect({ type: partitionType, a: draft.a, b: draft.b, thickness: PARTITION_TYPES[partitionType].thickness });
@@ -889,7 +896,7 @@ export function createInteriorStudio(hooks) {
   }
   // Furniture selection outline (3D) and hover outline.
   const outline = (color, opacity) => { const o = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthTest: false })); o.renderOrder = 12; o.visible = false; o.userData = { surfaceOverride: true, noBatch: true, collisionDisabled: true, surfaceHighlight: true }; return o; };
-  const fnBoxes = { select: outline(0x1f8f6c, 1), hover: outline(0x7fc3a9, 0.7) };
+  const fnBoxes = { select: outline(0x54514c, 1), hover: outline(0xa6a39d, 0.7) };
   function syncFurnitureGhost() {
     if (!bound) return;
     const place = (box, item) => {
@@ -949,21 +956,21 @@ export function createInteriorStudio(hooks) {
         const hit = pickStructure(e), next = hit && hit.type !== 'none' ? hit : null;
         if (next?.id !== hover?.id) { hover = next; syncGhosts(); renderPlan(); }
         const seg = next?.type === 'segment' ? segments().find(s => s.id === next.id) : null, part = next?.type === 'partition' ? structure().partitions.find(p => p.id === next.id) : null;
-        showTooltip(seg ? `${seg.roomNames.join(' ↔ ')} · ${seg.length.toFixed(2)}m${tool === 'demolish' ? ' · 눌러서 허물기' : ''}` : part ? `${PARTITION_TYPES[part.type].label} · ${partitionFrame(part).length.toFixed(2)}m` : '', e.clientX, e.clientY);
+        showTooltip(seg ? `${seg.roomNames.join(' ↔ ')} ${seg.length.toFixed(2)}m${tool === 'demolish' ? ' 눌러서 허물기' : ''}` : part ? `${PARTITION_TYPES[part.type].label} ${partitionFrame(part).length.toFixed(2)}m` : '', e.clientX, e.clientY);
         renderer.domElement.style.cursor = next ? 'pointer' : '';
       } else if (tab === 'furniture') {
         const id = pickFurniture(e);
         if (id !== fnHover) { fnHover = id; syncFurnitureGhost(); renderPlan(); }
         renderer.domElement.style.cursor = id ? 'grab' : '';
         const item = id ? fnItem(id) : null;
-        showTooltip(item ? `${item.title} · 끌어서 옮기기` : '', e.clientX, e.clientY);
+        showTooltip(item ? `${item.title} 끌어서 옮기기` : '', e.clientX, e.clientY);
       } else if (tab === 'finish') {
         const hit = finishes.pick(camera, ndc(e), renderer.clippingPlanes);
         renderer.domElement.style.cursor = hit?.key ? (armed ? 'copy' : 'pointer') : '';
         if (armed && hit?.key) { const face = finishes.face(hit.key), f = finishById(armed); if (f.surfaces.includes(face.kind)) finishes.setPreview([hit.key], armed); }
         else if (armed) finishes.clearPreview();
         const face = hit?.key ? finishes.face(hit.key) : null;
-        showTooltip(face ? `${face.roomName} ${face.label} · ${m2(face.area)}${finishes.assignment(face.key) ? ` · ${finishById(finishes.assignment(face.key).finishId).name}` : ''}` : '', e.clientX, e.clientY);
+        showTooltip(face ? `${face.roomName} ${face.label} ${m2(face.area)}${finishes.assignment(face.key) ? ` ${finishById(finishes.assignment(face.key).finishId).name}` : ''}` : '', e.clientX, e.clientY);
       }
     });
   });
@@ -990,13 +997,13 @@ export function createInteriorStudio(hooks) {
       const hit = finishes.pick(camera, ndc(event), renderer.clippingPlanes);
       if (!hit) { status('벽이나 바닥을 눌러 주세요. 빈 공간은 선택할 수 없어요.'); return; }
       if (!hit.key) {
-        const reasons = { ceiling: '천장 마감은 아직 바꿀 수 없어요. 벽이나 바닥을 선택해 주세요.', opening_frame: '문·창틀은 마감 대상이 아니에요. 옆의 벽면을 눌러 주세요.', door_leaf: '문짝은 마감 대상이 아니에요. 옆의 벽면을 눌러 주세요.', glass: '유리는 마감 대상이 아니에요.', furniture: '가구가 벽을 가리고 있어요. 화면을 돌리거나 평면에서 공간을 골라 주세요.', kitchen_fixture: '주방 가구는 마감 대상이 아니에요. 화면을 돌려 벽을 눌러 주세요.', storage_fixture: '붙박이장은 마감 대상이 아니에요. 화면을 돌려 벽을 눌러 주세요.', bathroom_fixture: '욕실 기구는 마감 대상이 아니에요. 주변 벽이나 바닥을 눌러 주세요.' };
+        const reasons = { ceiling: '천장 마감은 아직 바꿀 수 없어요. 벽이나 바닥을 선택해 주세요.', opening_frame: '문, 창틀은 마감 대상이 아니에요. 옆의 벽면을 눌러 주세요.', door_leaf: '문짝은 마감 대상이 아니에요. 옆의 벽면을 눌러 주세요.', glass: '유리는 마감 대상이 아니에요.', furniture: '가구가 벽을 가리고 있어요. 화면을 돌리거나 평면에서 공간을 골라 주세요.', kitchen_fixture: '주방 가구는 마감 대상이 아니에요. 화면을 돌려 벽을 눌러 주세요.', storage_fixture: '붙박이장은 마감 대상이 아니에요. 화면을 돌려 벽을 눌러 주세요.', bathroom_fixture: '욕실 기구는 마감 대상이 아니에요. 주변 벽이나 바닥을 눌러 주세요.' };
         status(reasons[hit.blocked] ?? (hit.object?.userData.stagingId || hit.object?.parent?.userData?.stagingId ? reasons.furniture : '이 부분은 마감을 바꿀 수 없어요. 벽 한 면이나 바닥을 눌러 주세요.'), 'error'); return;
       }
       if (armed) {
         const f = finishById(armed), face = finishes.face(hit.key);
         if (!f.surfaces.includes(face.kind)) { status(`${face.kind === 'floor' ? '벽' : '바닥'} 전용 재질이에요.`, 'error'); return; }
-        record(); finishes.apply([hit.key], armed); chooseFace(hit.key); status(`${face.roomName} ${face.label} · ${f.name}`); return;
+        record(); finishes.apply([hit.key], armed); chooseFace(hit.key); status(`${face.roomName} ${face.label} ${f.name}`); return;
       }
       chooseFace(hit.key);
     }
@@ -1166,7 +1173,6 @@ export function createInteriorStudio(hooks) {
     if (tab === 'estimate') { updateEstimate(); renderQuotes(); }
     syncPaintChip(); renderPlan(); syncGhosts(); syncFurnitureGhost();
     document.body.dataset.interiorTab = tab;
-    hooks.setTitle?.(TAB_TITLES[tab]);
   }
 
   function scopeKey() { return hooks.layoutScope ?? current().key; }

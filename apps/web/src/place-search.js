@@ -1,5 +1,5 @@
-export const ACRO={id:'acro-river-park',name:'아크로리버파크',address:'서울 서초구 신반포로15길 19',lat:37.50544718,lon:126.99321424,ready:true,source:'https://www.acro.co.kr/Posm_main.action?commonMap.CD_BIZ_LND=010366',sourceLabel:'ACRO 공식 소개 · OSM 위치',basis:'준비된 체험 모델 · 실제 동·층·호·타입 대응 미확인'};
-export const INHA={id:'inha-university',name:'인하대학교',address:'인천 미추홀구 인하로 100',lat:37.4501371,lon:126.6537133,kind:'campus',ready:true,source:'https://www.inha.ac.kr/kr/970/subview.do',sourceLabel:'인하대학교 공식 위치 안내',basis:'본캠퍼스 외관 체험 · 실내 준비 중'};
+export const ACRO={id:'acro-river-park',name:'아크로리버파크',address:'서울 서초구 신반포로15길 19',lat:37.50544718,lon:126.99321424,ready:true,source:'https://www.acro.co.kr/Posm_main.action?commonMap.CD_BIZ_LND=010366',sourceLabel:'ACRO 공식 소개 OSM 위치',basis:'준비된 체험 모델 실제 동, 층, 호수, 타입 대응 미확인'};
+export const INHA={id:'inha-university',name:'인하대학교',address:'인천 미추홀구 인하로 100',lat:37.4501371,lon:126.6537133,kind:'campus',ready:true,source:'https://www.inha.ac.kr/kr/970/subview.do',sourceLabel:'인하대학교 공식 위치 안내',basis:'본캠퍼스 외관 체험 실내 준비 중'};
 export const PREPARED_PLACES=Object.freeze([ACRO,INHA]);
 const aliases=new Map([['아크로리버파크',ACRO],['인하대',INHA],['인하대학교',INHA],['인하대본캠퍼스',INHA],['인하대학교본캠퍼스',INHA],['inhauniversity',INHA]]);
 const preparedPlace=query=>aliases.get(query.replaceAll(/\s/g,'').toLowerCase());
@@ -11,7 +11,7 @@ export function photonPlaces(data){
     const name=String(p.name||p.street||p.city||'선택한 위치').slice(0,180),address=[p.city,p.district,p.locality,p.street,p.housenumber].filter(Boolean).join(' ');
     const prepared=preparedPlace(name);
     if(prepared&&Math.hypot(lat-prepared.lat,lon-prepared.lon)<.006){found.set(prepared.id,prepared);continue;}
-    const place={id:`osm:${osmType}:${id}`,name,address:address||p.country||'주소 정보 없음',lat,lon,ready:false,source:`https://www.openstreetmap.org/${osmType}/${id}`,sourceLabel:'OpenStreetMap · Photon 검색',basis:'장소 정보 · 도면/3D 미등록'};found.set(place.id,place);
+    const place={id:`osm:${osmType}:${id}`,name,address:address||p.country||'주소 정보 없음',lat,lon,ready:false,source:`https://www.openstreetmap.org/${osmType}/${id}`,sourceLabel:'OpenStreetMap Photon 검색',basis:'장소 정보 도면/3D 미등록'};found.set(place.id,place);
   }return [...found.values()];
 }
 export function createPlaceSearch(config){

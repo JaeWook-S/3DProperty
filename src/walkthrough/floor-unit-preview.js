@@ -16,7 +16,7 @@ export function previewFloorCounts(building) {
 // A catalog list beside the cutaway, never a spatial arrangement on its floor plate.
 // Only the existing PNG previews are requested here. Models load on explicit navigation.
 export function installFloorUnitPreview({host, serviceBase, onChooseUnit, onChooseFloor, onOpen}) {
-  host.innerHTML = `<div class="floor-units-heading"><p>FLOOR PREVIEW</p><h2 id="floor-units-title">층별 호수 미리보기</h2><span id="floor-units-count" role="status"></span></div><label class="floor-preview-jump" for="floor-preview-jump">미리보기 있는 층 <select id="floor-preview-jump" disabled><option value="">동을 먼저 선택하세요</option></select></label><p class="floor-units-basis">호수순 목록입니다. 실제 배치·방향·확장 여부는 미확인입니다.</p><div id="floor-unit-list" role="list" aria-label="선택층 등록 호수"></div><p id="floor-units-empty">동과 층을 고르면 등록된 호수와 준비된 평면을 볼 수 있어요.</p>`;
+  host.innerHTML = `<div class="floor-units-heading"><p>FLOOR PREVIEW</p><h2 id="floor-units-title">층별 호수 미리보기</h2><span id="floor-units-count" role="status"></span></div><label class="floor-preview-jump" for="floor-preview-jump">미리보기 있는 층 <select id="floor-preview-jump" disabled><option value="">동을 먼저 선택하세요</option></select></label><p class="floor-units-basis">호수순 목록입니다. 실제 배치, 방향, 확장 여부는 미확인입니다.</p><div id="floor-unit-list" role="list" aria-label="선택층 등록 호수"></div><p id="floor-units-empty">동과 층을 고르면 등록된 호수와 준비된 평면을 볼 수 있어요.</p>`;
   const list = host.querySelector('#floor-unit-list'), jump = host.querySelector('#floor-preview-jump');
   let lastKey = '', lastBuilding, lastFloorKey = '';
   jump.onchange = () => { if (jump.value) onChooseFloor(Number(jump.value)); };
@@ -38,7 +38,7 @@ export function installFloorUnitPreview({host, serviceBase, onChooseUnit, onChoo
     if (lastBuilding !== selection.building) {
       lastBuilding = selection.building; jump.replaceChildren();
       const option = document.createElement('option'); option.value = ''; option.textContent = !selection.building ? '동을 먼저 선택하세요' : counts.size ? '표시된 층으로 이동' : '이 동은 실내 준비 중'; jump.append(option);
-      for (const [floor, count] of [...counts].sort((a,b) => a[0]-b[0])) { const o = document.createElement('option'); o.value = floor; o.textContent = `${floor}층 · ${count}호 평면`; jump.append(o); }
+      for (const [floor, count] of [...counts].sort((a,b) => a[0]-b[0])) { const o = document.createElement('option'); o.value = floor; o.textContent = `${floor}층 ${count}호 평면`; jump.append(o); }
       jump.disabled = !counts.size;
     }
     jump.value = counts.has(selection.floor) ? String(selection.floor) : '';
@@ -49,7 +49,7 @@ export function installFloorUnitPreview({host, serviceBase, onChooseUnit, onChoo
     const floorKey = `${selection.building}/${selection.floor}`;
     const scrollTop = floorKey === lastFloorKey ? host.scrollTop : 0; lastFloorKey = floorKey;
     const rows = getFloorUnits(selection.building, selection.floor), ready = rows.filter(row => getUnitModelVariants(row).length);
-    host.querySelector('#floor-units-title').textContent = selection.building && selection.floor ? `${selection.building}동 · ${selection.floor}층` : '층별 호수 미리보기';
+    host.querySelector('#floor-units-title').textContent = selection.building && selection.floor ? `${selection.building}동 ${selection.floor}층` : '층별 호수 미리보기';
     host.querySelector('#floor-units-count').textContent = rows.length ? `${rows.length}호 중 ${ready.length}호 평면 준비` : '';
     const empty = host.querySelector('#floor-units-empty'); empty.hidden = !!rows.length;
     empty.textContent = selection.floor ? '이 층에 등록된 세대가 없습니다. 다른 층을 선택해 주세요.' : '동과 층을 고르면 등록된 호수와 준비된 평면을 볼 수 있어요.';
@@ -57,10 +57,10 @@ export function installFloorUnitPreview({host, serviceBase, onChooseUnit, onChoo
     for (const row of [...rows].sort((a,b) => a.unit.localeCompare(b.unit, 'ko', {numeric:true}))) {
       const allowed = getUnitModelVariants(row), variant = variantForUnit(row, selection.sampleVariant), selected = row.unit === selection.unit;
       const card = document.createElement('article'); card.className = `floor-unit-card${allowed.length ? ' ready' : ' pending'}`; card.role = 'listitem'; card.dataset.unit = row.unit; card.dataset.selected = String(selected);
-      const select = button('', row, 'select', variant); select.className = 'floor-unit-select'; select.setAttribute('aria-pressed', String(selected)); select.setAttribute('aria-label', `${row.unit}호 · ${row.type} · ${allowed.length ? row.modelType+' 평면 선택' : '실내 준비 중'}`);
+      const select = button('', row, 'select', variant); select.className = 'floor-unit-select'; select.setAttribute('aria-pressed', String(selected)); select.setAttribute('aria-label', `${row.unit}호 ${row.type} ${allowed.length ? row.modelType+' 평면 선택' : '실내 준비 중'}`);
       if (allowed.length) {
         const image = document.createElement('img'); image.src = new URL(`previews/${IMAGES[variant]}`, serviceBase).href; image.alt = `${row.modelType} ${variantLabel(variant)} 비교 평면`; image.loading = 'lazy'; image.decoding = 'async'; image.width = 124; image.height = 94;
-        image.onerror = () => { image.hidden = true; const note = document.createElement('small'); note.className = 'floor-preview-error'; note.textContent = '이미지 로딩 실패 · 2D 평면으로 확인'; select.prepend(note); };
+        image.onerror = () => { image.hidden = true; const note = document.createElement('small'); note.className = 'floor-preview-error'; note.textContent = '이미지 로딩 실패 2D 평면으로 확인'; select.prepend(note); };
         select.append(image);
       }
       const caption = document.createElement('span'); caption.className = 'floor-unit-caption';

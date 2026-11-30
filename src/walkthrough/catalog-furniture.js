@@ -10,22 +10,22 @@ export const CATALOG_FURNITURE = Object.freeze([Object.freeze({
   ...chair,
   modelUrl: new URL('../../assets/furniture/cc0/modern-arm-chair-01/model.glb', import.meta.url).href,
   previewUrl: new URL('../../assets/furniture/cc0/modern-arm-chair-01/preview.png', import.meta.url).href,
-  label: '모델 규격 · CC0',
+  label: '모델 규격 CC0',
 }), Object.freeze({
   ...sofa,
   modelUrl: new URL('../../assets/furniture/cc0/sofa-02/model.glb', import.meta.url).href,
   previewUrl: new URL('../../assets/furniture/cc0/sofa-02/preview.png', import.meta.url).href,
-  label: '모델 규격 · CC0',
+  label: '모델 규격 CC0',
 }), Object.freeze({
   ...coffeeTable,
   modelUrl: new URL('../../assets/furniture/cc0/modern-coffee-table-01/model.glb', import.meta.url).href,
   previewUrl: new URL('../../assets/furniture/cc0/modern-coffee-table-01/preview.png', import.meta.url).href,
-  label: '모델 규격 · CC0',
+  label: '모델 규격 CC0',
 }), Object.freeze({
   ...diningChair,
   modelUrl: new URL('../../assets/furniture/cc0/dining-chair-02/model.glb', import.meta.url).href,
   previewUrl: new URL('../../assets/furniture/cc0/dining-chair-02/preview.png', import.meta.url).href,
-  label: '모델 규격 · CC0',
+  label: '모델 규격 CC0',
 })]);
 const cache = new Map();
 const MAX_BYTES = 8 * 1024 * 1024;

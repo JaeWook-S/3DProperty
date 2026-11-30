@@ -7,7 +7,7 @@ async function importAsset(page, asset) {
  await page.locator('#asset-file').setInputFiles({ name: 'diagnostics-check.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(asset)) });
 }
 async function start(page) {
- await page.goto('/'); await page.locator('#furniture-tab').click();
+ await page.goto('/?furniture=1');
 }
 async function expectReview(page, asset, reason) {
  await expect(page.locator('#result')).toHaveAttribute('data-status', 'review');

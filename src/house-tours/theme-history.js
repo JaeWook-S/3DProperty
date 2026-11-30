@@ -50,8 +50,8 @@ export function themeCard(entry, { current = false, onApply }) {
       element('span', { class: 'th-swatches', 'aria-hidden': 'true' }, [fabric, wood, accent].map((color) => element('i', { style: `background:${color}` })))),
     element('div', { class: 'th-body' },
       element('strong', { text: tour ? tour.title : concept.title }),
-      element('small', { text: tour ? `${concept.short} · ${palette.name}` : palette.name }),
-      element('small', { class: 'th-when', text: `${planShort(entry.plan)} · ${ago(entry.at)}` })),
+      element('small', { text: tour ? `${concept.short} ${palette.name}` : palette.name }),
+      element('small', { class: 'th-when', text: `${planShort(entry.plan)} ${ago(entry.at)}` })),
     current ? element('span', { class: 'th-current' }, icon('check', 14), '적용 중')
       : element('button', { type: 'button', class: 'th-apply', 'aria-label': `${tour ? tour.title : concept.title} 다시 적용`, onclick: () => onApply(entry), text: '다시 적용' }));
 }

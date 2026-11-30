@@ -107,7 +107,7 @@ test('112A updates existing links, dimensions, room walkthrough and furnished la
     await page.locator('#studio-model').selectOption(key);
     await expect.poll(async()=>(await state(page)).variant,{timeout:60000}).toBe(key);
     await page.locator('#studio-room').selectOption('bedroom-2');
-    await expect(page.locator('#studio-room-dimensions')).toContainText(`${width.toFixed(3)}m × 깊이 ${depth.toFixed(3)}m · 천장 2.60m`);
+    await expect(page.locator('#studio-room-dimensions')).toContainText(`${width.toFixed(3)}m × 깊이 ${depth.toFixed(3)}m 천장 2.60m`);
     const size=await page.evaluate(()=>window.__walkthrough.inspectRoom('bedroom-2'));
     expect(size[0]).toBeCloseTo(width,5);expect(size[2]).toBeCloseTo(depth,5);
     await page.locator('#nav-plan').click();

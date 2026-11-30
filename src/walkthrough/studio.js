@@ -19,8 +19,8 @@ import { isTouchFirst } from '../mobile/touch-walk-controls.js';
 import { createConceptStudio } from '../concepts/concept-panel.js';
 import { createWindowView } from '../window-view/window-view.js';
 import { createHouseTours } from '../house-tours/house-tours.js';
-import { readHome, saveHome } from './my-home.js';
-import { setupFurnitureImageRegistration } from './furniture-registration.js';
+import { myHomeUrl, readHome } from './my-home.js';
+import { createFurnitureDialog } from './furniture-dialog.js';
 import { fetchGeneratedAssets, generatedKind, installGeneratedTemplate, loadGeneratedModel } from './generated-furniture.js';
 import { CATALOG_FURNITURE, installCatalogTemplate } from './catalog-furniture.js';
 import { createInteriorStudio } from '../interior/interior-studio.js';
@@ -35,32 +35,30 @@ const catalogByKind=new Map(CATALOG_FURNITURE.map(asset=>[asset.kind,asset]));
 // Code-built kit furniture (shared with concepts) is addable on every plan.
 const kitGroups=new Map();
 function ensureKitTemplates(staging){for(const kind of KIT_KINDS){if(staging.templates.has(kind))continue;const spec=FURNITURE[kind];if(!kitGroups.has(kind))kitGroups.set(kind,buildFurniture(kind));staging.addTemplate(kind,{title:spec.title,label:spec.label,group:kitGroups.get(kind),width:spec.w,depth:spec.d,height:spec.h,chair:spec.chair,table:spec.table});}installTourTemplates(staging);}
-const catalogSize=asset=>{const d=asset.dimensions_m;return `모델 규격 · 너비 ${(d.width*100).toFixed(1)} × 깊이 ${(d.depth*100).toFixed(1)} × 높이 ${(d.height*100).toFixed(1)} cm`;};
+const catalogSize=asset=>{const d=asset.dimensions_m;return `모델 규격 너비 ${(d.width*100).toFixed(1)} × 깊이 ${(d.depth*100).toFixed(1)} × 높이 ${(d.height*100).toFixed(1)} cm`;};
 
 const $=id=>document.getElementById(id);
 const NS='http://www.w3.org/2000/svg';
-// Control hints follow the device: on-screen stick and gestures on touch, keys and mouse on PC.
-const HINTS={touch:{walk:'왼쪽 아래 방향키 이동 · 화면을 밀어 시선 · 버튼으로 문 열기',tour:'방향키 이동 · 드래그 시선',orbit:'드래그 회전 · 두 손가락 확대'},pc:{walk:'WASD 이동 · E 문 열기 · Esc 해제',tour:'WASD 이동 · 마우스 시선',orbit:'드래그 회전 · 휠 확대'}};
-const hint=key=>HINTS[isTouchFirst()?'touch':'pc'][key];
 function svg(tag,attrs,text){const n=document.createElementNS(NS,tag);for(const [k,v]of Object.entries(attrs))n.setAttribute(k,v);if(text)n.textContent=text;return n;}
 export function createStudio({scene,camera,renderer,getActive,loadVariant,resize,invalidate,enterRoom,unlock,surfaceEditor=null,settle=()=>true,standAt=()=>false,resume=()=>{},openCommonArea=()=>false,onModeChange=()=>{},initialMode='complex',lighting='day',interiorHooks={}}) {
   document.body.classList.add('studio');
   const ui=document.createElement('section');ui.id='studio-ui';
-  ui.innerHTML=`<header class="studio-header"><a href="?studio=1" class="studio-brand">CORTEX</a><nav aria-label="주요 메뉴"><button id="nav-plan">우리 집</button><button id="nav-complex"><span class="nav-long">새로운 </span>집 찾기</button></nav><div class="mode-switch"><button id="mode-tour">둘러보기</button><button id="mode-edit" hidden>꾸미기</button><button id="mode-interior">인테리어</button></div></header>
-  <aside id="studio-sidebar"><p class="studio-eyebrow" id="studio-step"></p><h1 id="studio-title"></h1><p id="studio-description"></p>
-  <section id="unit-picker"><button id="select-building">동·층 선택 시작</button><div id="unit-options" hidden><label for="studio-variant">동·층과 별개인 체험 평면 선택</label><select id="studio-variant"><option value="expanded">112A · 확장형</option><option value="basic">112A · 기본형</option><option value="168c-expanded">168C · 확장형</option></select><button id="open-unit" class="studio-primary">체험 평면 열기 →</button></div></section>
+  ui.innerHTML=`<header class="studio-header"><a href="?studio=1" class="studio-brand">CORTEX</a><nav class="site-nav" aria-label="주요 메뉴"><button id="nav-plan">우리 집</button><button id="nav-complex"><span class="nav-long">새로운 </span>집 찾기</button></nav><div class="mode-switch"><button id="mode-tour">둘러보기</button><button id="mode-edit" hidden>꾸미기</button><button id="mode-interior">인테리어</button></div></header>
+  <aside id="studio-sidebar"><h1 id="studio-title"></h1>
+  <section id="unit-picker"><button id="select-building">동과 층 선택 시작</button><div id="unit-options" hidden><label for="studio-variant">동, 층과 별개인 체험 평면 선택</label><select id="studio-variant"><option value="expanded">112A 확장형</option><option value="basic">112A 기본형</option><option value="168c-expanded">168C 확장형</option></select><button id="open-unit" class="studio-primary">체험 평면 열기 →</button></div></section>
+  <button id="open-furniture-registration" class="register-furniture-button" type="button" aria-haspopup="dialog" aria-controls="furniture-panel" hidden>가구 등록</button>
   <section id="room-picker" hidden><label for="studio-model">평면 선택</label><select id="studio-model"></select><label for="studio-room">장소 선택</label><select id="studio-room"></select><p id="studio-room-dimensions" class="evidence-note" hidden></p><p id="studio-dimension-note" class="evidence-note" hidden></p><div class="room-actions"><button id="room-walk" class="studio-primary">이곳에서 둘러보기</button><button id="room-edit">이곳 꾸미기</button></div></section>
-  <section id="editor-tools" hidden><div class="editor-row"><label for="add-kind">가구 추가</label><select id="add-kind"></select><button id="add-item">＋ 추가</button></div><section class="furniture-registration" aria-labelledby="furniture-registration-title"><div class="furniture-registration-heading"><div><span>MY FURNITURE</span><strong id="furniture-registration-title">이미지로 새 가구 등록</strong></div><button id="register-furniture" class="register-furniture-button" type="button" aria-controls="furniture-image-file">가구 등록</button></div><input id="furniture-image-file" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" aria-label="등록할 가구 이미지 선택" hidden><figure id="furniture-image-preview" hidden><img alt=""><figcaption><strong id="furniture-image-name"></strong><span id="furniture-image-metadata"></span></figcaption></figure><p id="furniture-image-status" role="status" aria-live="polite"></p></section><label for="selected-item">배치한 가구</label><select id="selected-item"></select><p id="item-size"></p><div class="coordinate-inputs"><label>X (m)<input id="item-x" type="number" step="0.01"></label><label>Z (m)<input id="item-z" type="number" step="0.01"></label></div><div class="editor-row"><button id="apply-position">위치 적용</button><button id="rotate-item">90° 회전</button><button id="remove-item">삭제</button></div><div class="editor-row"><button id="save-layout">배치 저장</button><button id="restore-layout">저장 불러오기</button><button id="reset-layout">초기 배치</button></div></section>
+  <section id="editor-tools" hidden><div class="editor-row"><label for="add-kind">가구 추가</label><select id="add-kind"></select><button id="add-item">＋ 추가</button></div><label for="selected-item">배치한 가구</label><select id="selected-item"></select><p id="item-size"></p><div class="coordinate-inputs"><label>X (m)<input id="item-x" type="number" step="0.01"></label><label>Z (m)<input id="item-z" type="number" step="0.01"></label></div><div class="editor-row"><button id="apply-position">위치 적용</button><button id="rotate-item">90° 회전</button><button id="remove-item">삭제</button></div><div class="editor-row"><button id="save-layout">배치 저장</button><button id="restore-layout">저장 불러오기</button><button id="reset-layout">초기 배치</button></div></section>
 
   <p id="studio-status" role="status" aria-live="polite"></p></aside>
-  <section id="plan-pane" hidden><div class="pane-label"><strong id="plan-title">2D 배치도</strong></div><svg id="layout-plan" role="img" aria-label="공간과 가구 배치도"></svg></section><div id="three-label" class="pane-label"><strong>단지 둘러보기</strong><span id="orbit-help">드래그 회전 · 휠 확대</span></div><button id="back-plan" hidden>← 세대 전체 보기</button><button id="back-interior" hidden>← 인테리어로 돌아가기</button>`;
+  <section id="plan-pane" hidden><div class="pane-label"><strong id="plan-title">2D 배치도</strong></div><svg id="layout-plan" role="img" aria-label="공간과 가구 배치도"></svg></section><div id="three-label" class="pane-label"><strong>단지 둘러보기</strong></div><button id="back-plan" hidden>← 세대 전체 보기</button><button id="back-interior" hidden>← 인테리어로 돌아가기</button>`;
   document.body.append(ui);
   const commonStart=document.createElement('button');commonStart.id='common-area-start';commonStart.hidden=true;
-  commonStart.textContent='현관 밖 둘러보기 · 예시 공용부';
-  commonStart.style.cssText='position:fixed;z-index:31;bottom:76px;right:24px;max-width:calc(100% - 48px);border:1px solid #b5c6bb;background:#fafbf1;padding:12px 18px;border-radius:8px;color:#34583f;pointer-events:auto';
+  commonStart.textContent='현관 밖 둘러보기 예시 공용부';
+  commonStart.style.cssText='position:fixed;z-index:31;bottom:76px;right:24px;max-width:calc(100% - 48px);border:1px solid #d7d5d2;background:#fff;padding:12px 18px;border-radius:8px;color:#292826;pointer-events:auto';
   const commonBadge=document.createElement('p');commonBadge.id='common-area-badge';commonBadge.hidden=true;
-  commonBadge.textContent='예시 공용부 · 실제 동·층 배치 아님 · 층간 이동 없음';
-  commonBadge.style.cssText='position:fixed;z-index:31;pointer-events:none;bottom:126px;right:24px;max-width:calc(100% - 48px);padding:8px 12px;border-radius:7px;background:#fcfcf7ed;color:#34583f;font-size:12px;line-height:1.5';
+  commonBadge.textContent='예시 공용부';
+  commonBadge.style.cssText='position:fixed;z-index:31;pointer-events:none;bottom:126px;right:24px;max-width:calc(100% - 48px);padding:8px 12px;border-radius:7px;background:#fffffff0;color:#292826;font-size:12px;line-height:1.5';
   if(isTouchFirst()){commonStart.style.bottom='160px';commonBadge.style.bottom='210px';}
   else{commonStart.style.top='84px';commonStart.style.bottom='auto';commonStart.style.padding='8px 14px';commonStart.style.fontSize='12px';commonBadge.style.top='120px';commonBadge.style.bottom='auto';commonBadge.style.margin='0';commonBadge.style.padding='2px 8px';commonBadge.style.fontSize='11px';}
   document.body.append(commonStart,commonBadge);
@@ -69,9 +67,9 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     if(!openCommonArea()){status('현관 주변에 안전한 시작 위치를 찾지 못했습니다.');return;}
     const entrance=places().find(p=>p.id==='entrance'||p.name_ko==='현관')??places().find(p=>pointInRoom(p,camera.position.x,camera.position.z));
     if(entrance)chooseRoom(entrance.id);
-    $('studio-title').textContent='현관 · 공용부 둘러보기';
+    $('studio-title').textContent='현관 공용부 둘러보기';
     commonStart.textContent='현관에서 다시 시작';commonBadge.hidden=false;
-    status('현관문으로 나가 복도를 걸어가세요. E 또는 클릭으로 엘리베이터 문을 여닫고, 같은 현관으로 돌아올 수 있어요.');resume();
+    resume();
   };
   const catalogNote=document.createElement('p');catalogNote.id='catalog-add-note';catalogNote.className='evidence-note';catalogNote.hidden=true;
   $('add-kind').closest('.editor-row').after(catalogNote);$('add-kind').setAttribute('aria-describedby',catalogNote.id);
@@ -79,7 +77,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     const asset=catalogByKind.get($('add-kind').value);catalogNote.hidden=true;catalogNote.replaceChildren();
     if(!asset)return;
     catalogNote.append(`${catalogSize(asset)}. 원본 비율로 추가합니다. 제품 실측값은 확인되지 않았습니다. `);
-    const source=document.createElement('a');source.href=asset.source.official_page;source.target='_blank';source.rel='noopener';source.textContent='Poly Haven · CC0 ↗';catalogNote.append(source);
+    const source=document.createElement('a');source.href=asset.source.official_page;source.target='_blank';source.rel='noopener';source.textContent='Poly Haven CC0 ↗';catalogNote.append(source);
   }
   $('add-kind').onchange=updateCatalogNote;
   let furniturePending=false;
@@ -90,23 +88,52 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     $('add-item').textContent=operation==='add'?'불러오는 중…':'＋ 추가';
     $('restore-layout').textContent=operation==='restore'?'불러오는 중…':'저장 불러오기';
   }
-  let measurementToken=null;
-  setupFurnitureImageRegistration({
-    button:$('register-furniture'),input:$('furniture-image-file'),panel:$('furniture-image-preview'),
-    preview:$('furniture-image-preview').querySelector('img'),name:$('furniture-image-name'),
-    metadata:$('furniture-image-metadata'),status:$('furniture-image-status'),
-    onMeasurementStart(){measurementToken=operationToken();},
-    async onMeasurementComplete(job) {
-      const assets=job.result?.generation?.assets || [];
-      if(assets.length&&operationCurrent(measurementToken)) await importGeneratedAssets(assets,true);
-    },
-  });
+  const registrationButton=$('open-furniture-registration');
+  let registrationDialog;
+  function openRegistration(){
+    if(registrationButton.hidden)return;
+    if(!registrationDialog){
+      let token, targetRoom;
+      registrationDialog=createFurnitureDialog({
+        getViewerLink:()=>({viewerBase:myHomeUrl(location.href),variant:readHome()}),
+        onMeasurementStart(){
+          token=operationToken();
+          targetRoom=mode==='interior'?($('ix-fn-room').value||current().definition.info.defaultRoom):roomId;
+        },
+        async onMeasurementComplete(job){
+          const assets=job.result?.generation?.assets||[];
+          if(assets.length&&viewingHome&&operationCurrent(token))await importGeneratedAssets(assets,true,targetRoom);
+        },
+      });
+      registrationDialog.addEventListener('close',()=>{
+        const url=new URL(location.href);
+        url.searchParams.delete('furniture');
+        history.replaceState(history.state,'',url);
+        if(!registrationButton.hidden)registrationButton.focus();
+      });
+    }
+    const url=new URL(location.href);
+    url.searchParams.set('furniture','1');
+    history.replaceState(history.state,'',url);
+    registrationDialog.showModal();
+  }
+  registrationButton.onclick=openRegistration;
+  const initialParams=new URLSearchParams(location.search);
+  let viewingHome=initialParams.get('home')==='mine'&&parent===window&&!initialParams.get('locationId')&&!initialParams.has('embedded');
   let mode='complex',roomId='Living front',placeId=null,selection=null,drag=null,ready=false,fromInterior=false;
   // The room select also offers the first unit screen: the whole 2D plan beside the 3D model.
   const WHOLE='whole';let whole=true;
   let serviceSelection=readSelection(location.href);
   let floor=serviceSelection.floor??1,buildingSelected=false,allowOverlap=true,exteriorEnabled=true;
-  const notifySelection=()=>{serviceSelection={...serviceSelection,sampleVariant:current()?.key??serviceSelection.sampleVariant};const next=writeSelection(location.href,serviceSelection);history.replaceState(null,'',next);if(parent!==window)parent.postMessage({type:'cortex:selection',selection:serviceSelection},new URL(document.referrer||location.href).origin);};
+  const serviceURL = serviceBaseForPage(location.href, import.meta.env.VITE_SERVICE_BASE_URL);
+  const mapURL = () => writeSelection(serviceURL, {...serviceSelection, serviceView: 'map'});
+  const mapLink = document.createElement('a');
+  function notifySelection() {
+    serviceSelection = {...serviceSelection, sampleVariant: current()?.key ?? serviceSelection.sampleVariant};
+    history.replaceState(null, '', writeSelection(location.href, serviceSelection));
+    mapLink.href = mapURL().href;
+    if (parent !== window) parent.postMessage({type: 'cortex:selection', selection: serviceSelection}, new URL(document.referrer || location.href).origin);
+  }
   const assignments=new Map();
   const layoutState=createUnitLayoutState();
   let scopedTarget=null,pendingServiceSelection=null,selectionEpoch=0,selectionRequest=0;
@@ -142,25 +169,25 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   }
   const generatedModels=new Map();
   camera.far=1200;camera.updateProjectionMatrix();
-  $('unit-picker').innerHTML=`<p class="location-address">${LOCATION.address}</p><button id="select-building">동·층 시각화 선택</button><div id="unit-options" hidden><label for="floor-range">층 선택 · <strong id="floor-value">1층</strong></label><div class="floor-adjust"><button id="floor-down" type="button" aria-label="한 층 아래">−</button><input id="floor-range" type="range" min="1" max="${LOCATION.maxFloor}" value="${LOCATION.initialFloor}" step="1" aria-describedby="floor-help"><button id="floor-up" type="button" aria-label="한 층 위">＋</button></div><p id="floor-help">천천히 드래그 · − / ＋로 한 층씩</p><p id="floor-availability"></p><label for="studio-variant">동·층과 별개인 체험 평면 선택</label><select id="studio-variant"><option value="expanded">112A · 확장형</option><option value="basic">112A · 기본형</option><option value="168c-expanded">168C · 확장형</option></select><button id="open-unit" class="studio-primary">체험 평면 열기 →</button></div><details class="studio-source-details"><summary>출처</summary><p class="evidence-note" id="building-evidence"></p><a href="${LOCATION.map}" target="_blank" rel="noopener">지도에서 위치 확인 ↗</a></details>`;
+  $('unit-picker').innerHTML=`<p class="location-address">${LOCATION.address}</p><button id="select-building">동과 층 시각화 선택</button><div id="unit-options" hidden><label for="floor-range">층 선택 <strong id="floor-value">1층</strong></label><div class="floor-adjust"><button id="floor-down" type="button" aria-label="한 층 아래">−</button><input id="floor-range" type="range" min="1" max="${LOCATION.maxFloor}" value="${LOCATION.initialFloor}" step="1"><button id="floor-up" type="button" aria-label="한 층 위">＋</button></div><label for="studio-variant">동, 층과 별개인 체험 평면 선택</label><select id="studio-variant"><option value="expanded">112A 확장형</option><option value="basic">112A 기본형</option><option value="168c-expanded">168C 확장형</option></select><button id="open-unit" class="studio-primary">체험 평면 열기 →</button></div><details class="studio-source-details"><summary>출처</summary><p id="floor-availability"></p><p class="evidence-note" id="building-evidence"></p><a href="${LOCATION.map}" target="_blank" rel="noopener">지도에서 위치 확인 ↗</a></details>`;
 
   const hero=document.createElement('section');hero.id='location-hero';
-  hero.innerHTML=`<img src="${LOCATION.riverside}" alt="ACRO 공식 아크로 리버파크 단지 전경"><div class="location-caption"><p>SEOUL · BANPO</p><h2>아크로 리버파크</h2><p>실제 100–114동 배치에서 공간을 선택하세요.</p><button id="hero-building">동·층 선택 →</button></div><a class="photo-credit" href="${LOCATION.source}" target="_blank" rel="noopener">출처: ACRO 공식 소개 · 특정 동 선택 위치를 뜻하지 않습니다 ↗</a><p id="photo-error" hidden>전경을 불러오지 못했어요. 공식 소개 또는 지도 링크에서 확인해 주세요.</p>`;ui.append(hero);
+  hero.innerHTML=`<img src="${LOCATION.riverside}" alt="ACRO 공식 아크로 리버파크 단지 전경"><div class="location-caption"><h2>아크로 리버파크</h2><button id="hero-building">동과 층 선택 →</button></div><a class="photo-credit" href="${LOCATION.source}" target="_blank" rel="noopener">출처: ACRO 공식 소개 특정 동 선택 위치를 뜻하지 않습니다 ↗</a><p id="photo-error" hidden>전경을 불러오지 못했어요. 공식 소개 또는 지도 링크에서 확인해 주세요.</p>`;ui.append(hero);
   hero.querySelector('img').onerror=()=>{$('photo-error').hidden=false;};
   const rail=document.createElement('div');rail.id='floor-rail';rail.hidden=true;rail.setAttribute('aria-label','층 선택 목록');
   for(let n=LOCATION.maxFloor;n>=1;n--){const b=document.createElement('button');b.textContent=`${n}F`;b.dataset.floor=n;b.onclick=()=>selectFloor(n);rail.append(b);}ui.append(rail);
-  const badge=document.createElement('p');badge.id='exterior-note';badge.hidden=true;badge.textContent='창밖: 아크로 리버파크 공식 참고 사진 · 실제 세대 조망이 아닙니다.';ui.append(badge);
+  const badge=document.createElement('p');badge.id='exterior-note';badge.hidden=true;badge.textContent='창밖: 아크로 리버파크 공식 참고 사진 실제 세대 조망이 아닙니다.';ui.append(badge);
 
   $('room-picker').append($('view-settings'));
   const exteriorControl=document.createElement('label');exteriorControl.className='placement-toggle';exteriorControl.innerHTML='<input id="exterior-enabled" type="checkbox" checked> 창밖 풍경 보기';$('room-picker').append(exteriorControl);
-  const warningControl=document.createElement('div');warningControl.innerHTML='<label class="placement-toggle"><input id="allow-overlap" type="checkbox" checked> 겹침 허용 · 경고로 확인</label><p class="evidence-note">끄면 겹침·경계 이탈·문 개방 간섭을 제한합니다.<br>60cm 여유는 참고 기준이며 통행 가능 판정은 아닙니다.</p><div id="placement-warnings" role="status" aria-live="polite"></div>';$('editor-tools').append(warningControl);
+  const warningControl=document.createElement('div');warningControl.innerHTML='<label class="placement-toggle"><input id="allow-overlap" type="checkbox" checked> 겹침 허용 경고로 확인</label><div id="placement-warnings" role="status" aria-live="polite"></div>';$('editor-tools').append(warningControl);
   const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=false;orbit.maxPolarAngle=Math.PI*.48;orbit.minDistance=2;orbit.maxDistance=90;
   orbit.addEventListener('change',()=>invalidate());
   const clipping=new THREE.Plane(new THREE.Vector3(0,-1,0),1.35);
   const tower=createFloorTower(scene,()=>dirty(true),{lazy:true});let complex=tower.group;
   if(serviceSelection.building)tower.selectBuilding(serviceSelection.building);tower.setFloor(floor);
   const contextBar=document.createElement('section');contextBar.id='context-toolbar';contextBar.hidden=true;
-  contextBar.innerHTML='<div class="context-views" role="group" aria-label="단지 시점"><button data-view="focus">선택 동</button><button data-view="site">단지 전체</button><button data-view="river">강변 방향</button><button data-view="street">도로 방향</button><button id="context-photo">공식 전경</button><button id="context-cutaway" aria-pressed="true" title="외형 기준 층판 · 실제 세대/홀 배치 미확인">위층 숨기기</button></div><p id="context-selection-note"></p><div class="context-credits"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a><details class="studio-source-details"><summary>출처</summary><p>건물 외형은 지도 자료를 바탕으로 표현했으며 외벽·창호·조경은 참고 디자인입니다.</p><a href="https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky" target="_blank" rel="noopener">하늘·반사 · Poly Haven CC0 ↗</a></details></div>';ui.append(contextBar);
+  contextBar.innerHTML='<div class="context-views" role="group" aria-label="단지 시점"><button data-view="focus">선택 동</button><button data-view="site">단지 전체</button><button data-view="river">강변 방향</button><button data-view="street">도로 방향</button><button id="context-photo">공식 전경</button><button id="context-cutaway" aria-pressed="true" title="외형 기준 층판 실제 세대/홀 배치 미확인">위층 숨기기</button></div><div class="context-credits"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a><details class="studio-source-details"><summary>출처</summary><p>건물 외형은 지도 자료를 바탕으로 표현했으며 외벽, 창호, 조경은 참고 디자인입니다.</p><a href="https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky" target="_blank" rel="noopener">하늘과 반사 Poly Haven CC0 ↗</a></details></div>';ui.append(contextBar);
   $('context-cutaway').onclick=()=>{tower.setCutawayEnabled(!tower.cutawayEnabled);$('context-cutaway').setAttribute('aria-pressed',String(tower.cutawayState.active));dirty(true);};
   const buildingSelect=document.createElement('select');buildingSelect.id='context-building';buildingSelect.setAttribute('aria-label','둘러볼 동');
   for(const b of tower.buildings){const o=document.createElement('option');o.value=b.id;o.textContent=b.title;buildingSelect.append(o);}buildingSelect.value=tower.selected.id;
@@ -187,11 +214,11 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     }
     floorCameraFrame=requestAnimationFrame(step);
   }
-  function setContextView(view){stopFloorCamera();contextView=view;tower.setView(view);const pose=tower.viewpoint(view);orbit.maxDistance=550;orbit.target.fromArray(pose.target);camera.position.fromArray(pose.position);orbit.update();contextBar.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));$('context-selection-note').textContent=view==='focus'?`${tower.selected.title}은 선명하게 · 주변 동은 반투명 · 동 번호를 눌러 전환`:'모든 동을 함께 표시 · 동 번호를 눌러 선택';dirty(true);}
+  function setContextView(view){stopFloorCamera();contextView=view;tower.setView(view);const pose=tower.viewpoint(view);orbit.maxDistance=550;orbit.target.fromArray(pose.target);camera.position.fromArray(pose.position);orbit.update();contextBar.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));dirty(true);}
   contextBar.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>setContextView(b.dataset.view));
   $('context-photo').onclick=()=>{photoPanel.hidden=false;};$('close-context-photo').onclick=()=>{photoPanel.hidden=true;};
   photoPanel.addEventListener('keydown',e=>{if(e.key==='Escape'){photoPanel.hidden=true;$('context-photo').focus();}});
-  function chooseBuilding(id){tower.selectBuilding(id);buildingSelect.value=tower.selected.id;selectFloor(floor,{focus:true});status(`${tower.selected.title} · 둘러볼 층을 선택하세요.`);}
+  function chooseBuilding(id){tower.selectBuilding(id);buildingSelect.value=tower.selected.id;selectFloor(floor,{focus:true});}
   buildingSelect.onchange=e=>chooseBuilding(e.target.value);
 
   // Reuse the existing controls and listeners, moving frequent actions next to
@@ -202,7 +229,6 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   $('layout-save-actions').append($('save-layout'),$('restore-layout'),$('reset-layout'));
   $('dock-overlap-placeholder').replaceWith($('allow-overlap'));
   $('dock-warnings').append($('placement-warnings'));
-  const dockHint=document.createElement('span');dockHint.className='dock-warning-hint';dockHint.textContent='문 방향·60cm 여유는 참고 기준';$('dock-warnings').append(dockHint);
   warningControl.remove();
   $('frame-room').onclick=()=>frame(room().bounds_m);
   const originalWalkHost=$('room-walk').parentElement;
@@ -217,10 +243,10 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     notifySelection();
     exterior.setUnit?.(current().definition.coordinateBased?'structure':current().definition.unitType);
     $('studio-model').value=$('studio-variant').value=current().key;
-    $('nav-plan').textContent='우리 집';$('nav-plan').title=(actualUnit()?`${actualUnit().building}동 ${actualUnit().unit}호 · `:'')+variantTitle(current().definition);
+    $('nav-plan').textContent='우리 집';$('nav-plan').title=(actualUnit()?`${actualUnit().building}동 ${actualUnit().unit}호 `:'')+variantTitle(current().definition);
     renderAreaSummary($('unit-area'), current().definition.unitType);
     renderAreaSummary($('studio-area'), current().definition.unitType);
-    $('studio-dimension-note').textContent=(actualUnit()?'동·호수의 타입은 제공 자료 기준입니다. 실제 확장 여부·좌우 반전·내부 시공 상태는 미확인으로 기본형/확장형을 선택해 비교합니다. ':'')+(current().definition.coordinateBased ? current().definition.note : current().definition.unitType==='168C' ? '천장고 2.50m · 일반 문짝 0.80×2.40m. VR을 참고한 마감이며 주방 집기·일부 창호 치수는 임시값입니다.' : '천장고 2.6m · 문 개구부 2.1m 가정. 안방 킹 167×207.5cm · 작은 방은 빈 방/서재. 집기 세부 치수는 가정입니다.');
+    $('studio-dimension-note').textContent=(actualUnit()?'동과 호수의 타입은 제공 자료 기준입니다. 실제 확장 여부, 좌우 반전, 내부 시공 상태는 미확인으로 기본형/확장형을 선택해 비교합니다. ':'')+(current().definition.coordinateBased ? current().definition.note : current().definition.unitType==='168C' ? '천장고 2.50m 일반 문짝 0.80×2.40m. VR을 참고한 마감이며 주방 집기, 일부 창호 치수는 임시값입니다.' : '천장고 2.6m 문 개구부 2.1m 가정. 안방 킹 167×207.5cm 작은 방은 빈 방/서재. 집기 세부 치수는 가정입니다.');
   }
   populateVariantSelect($('studio-model'));populateVariantSelect($('studio-variant'));
   $('studio-model').onchange=async e=>{const value=e.target.value;e.target.disabled=true;try{await loadVariant(value);}finally{e.target.disabled=false;syncModelUI();}};
@@ -238,32 +264,38 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     const host=$('placement-warnings');host.replaceChildren();
     const messages=current().staging.items.filter(i=>!i.deleted).flatMap(i=>warnings(i).map(message=>`${i.title}: ${message}`));
     host.classList.toggle('has-warnings',messages.length>0);
-    const title=document.createElement('strong');title.textContent=messages.length?`배치 확인 필요 · ${messages.length}건`:'배치 경고 없음';host.append(title);
+    const title=document.createElement('strong');title.textContent=messages.length?`배치 확인 필요 ${messages.length}건`:'배치 경고 없음';host.append(title);
     if(messages.length){const list=document.createElement('ul');for(const message of messages){const li=document.createElement('li');li.textContent=message;list.append(li);}host.append(list);}
   }
   function selectFloor(value,{focus=false}={}){
     const previousHeight=tower.floorHeight(tower.selected,floor);
-    floor=Math.max(1,Math.min(tower.selected.floors,Math.round(Number(value))));tower.setFloor(floor);tower.setCutawayEnabled(true);$('context-cutaway').setAttribute('aria-pressed',String(tower.cutawayState.active));$('floor-range').max=tower.selected.floors;$('floor-range').value=floor;$('floor-value').textContent=`${tower.selected.title} · ${floor}층`;$('floor-range').setAttribute('aria-valuetext',`${floor}층`);$('floor-down').disabled=floor===1;$('floor-up').disabled=floor===tower.selected.floors;
-    $('building-evidence').textContent=`${tower.selected.title} · OSM ${tower.selected.floors}층 / ${tower.selected.height_m.toFixed(0)}m · 표시 층간격 약 ${(tower.selected.height_m/tower.selected.floors).toFixed(2)}m${tower.selected.data_warnings?.length?' · 파트 층수 상충 있음':''}`;
+    floor=Math.max(1,Math.min(tower.selected.floors,Math.round(Number(value))));tower.setFloor(floor);tower.setCutawayEnabled(true);$('context-cutaway').setAttribute('aria-pressed',String(tower.cutawayState.active));$('floor-range').max=tower.selected.floors;$('floor-range').value=floor;$('floor-value').textContent=`${tower.selected.title} ${floor}층`;$('floor-range').setAttribute('aria-valuetext',`${floor}층`);$('floor-down').disabled=floor===1;$('floor-up').disabled=floor===tower.selected.floors;
+    $('building-evidence').textContent=`${tower.selected.title} OSM ${tower.selected.floors}층 / ${tower.selected.height_m.toFixed(0)}m 표시 층간격 약 ${(tower.selected.height_m/tower.selected.floors).toFixed(2)}m${tower.selected.data_warnings?.length?' 파트 층수 상충 있음':''}`;
     $('open-unit').disabled=false;$('studio-variant').disabled=false;
-    $('floor-availability').textContent=`${tower.selected.title} ${floor}층의 실제 호·타입은 확인되지 않았습니다. 아래 체험 평면은 이 층의 세대를 뜻하지 않습니다.`;
+    $('floor-availability').textContent=`${tower.selected.title} ${floor}층의 실제 호수와 타입은 확인되지 않았습니다. 아래 체험 평면은 이 층의 세대를 뜻하지 않습니다.`;
     $('open-unit').textContent='선택한 체험 평면 열기 →';
     $('studio-variant').hidden=false;$('unit-options').querySelector('label[for="studio-variant"]').hidden=false;$('unit-area').hidden=false;
     for(const b of rail.children){const n=Number(b.dataset.floor);b.hidden=n>tower.selected.floors;b.textContent=`${n}F`;b.classList.toggle('selected',n===floor);b.classList.remove('demo-floor');b.setAttribute('aria-pressed',String(n===floor));}
     if(buildingSelected){serviceSelection={...serviceSelection,building:tower.selected.id,floor,unit:'',unitType:'unknown',buildingType:'',typeEvidence:'',typeScope:''};notifySelection();}
-    if(mode==='complex'&&buildingSelected){$('three-label').querySelector('strong').textContent=`${tower.selected.title} · ${floor}층 강조`;if(focus)setContextView('focus');else followFloorHeight(tower.floorHeight(tower.selected,floor)-previousHeight);}dirty(true);
+    if(mode==='complex'&&buildingSelected){$('three-label').querySelector('strong').textContent=`${tower.selected.title} ${floor}층 강조`;if(focus)setContextView('focus');else followFloorHeight(tower.floorHeight(tower.selected,floor)-previousHeight);}dirty(true);
   }
   function status(text){$('studio-status').textContent=text;}
   function dirty(shadows=false){invalidate(shadows);}
   function frame(bounds,top=false){const [x1,z1,x2,z2]=bounds,cx=(x1+x2)/2,cz=(z1+z2)/2,span=Math.max(x2-x1,z2-z1);const fit=Math.max(z2-z1,(x2-x1)/camera.aspect)/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)))*1.18;orbit.target.set(cx,.2,cz);camera.up.set(0,1,0);camera.position.set(cx+(top?0:span*.7),top?fit:Math.max(span,fit*.65),cz+(top?.001:span*.8));camera.lookAt(orbit.target);orbit.update();dirty();}
   function setMode(next){
     if(!current())return;
+    if(next==='complex'&&viewingHome){
+      viewingHome=false;
+      const url=new URL(location.href);
+      for(const key of ['home','entry','furniture'])url.searchParams.delete(key);
+      history.replaceState(history.state,'',url);
+    }
     surfaceEditor?.setEditing(false);
     stopFloorCamera();unlock();mode=next;onModeChange(mode);document.body.dataset.studioMode=mode;
     // A saved interior design is what the user expects to see and walk, even before opening the interior tab.
     if(interior&&(mode==='tour'||mode==='overview')&&hooks.savedInterior?.()){try{interior.ensureBound();}catch(error){console.warn('Saved interior not applied:',error);}}
     commonStart.hidden=mode!=='tour';
-    if(mode!=='tour'){commonBadge.hidden=true;commonStart.textContent='현관 밖 둘러보기 · 예시 공용부';}orbit.enabled=mode!=='tour';
+    if(mode!=='tour'){commonBadge.hidden=true;commonStart.textContent='현관 밖 둘러보기 예시 공용부';}orbit.enabled=mode!=='tour';
     if(mode==='overview')whole=true;$('studio-room').value=mode==='overview'?WHOLE:placeId;roomActions();
     camera.far=mode==='complex'?1200:mode==='tour'?350:80;camera.updateProjectionMatrix();
     if(mode==='complex'&&buildingSelected){tower.ensure();complex=tower.group;}
@@ -277,15 +309,15 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     exterior.group.visible=mode==='tour'&&exteriorEnabled;badge.hidden=!exterior.group.visible;
     renderer.clippingPlanes=['overview','edit'].includes(mode)?[clipping]:[];dirty(true);
     $('unit-picker').hidden=mode!=='complex';$('room-picker').hidden=mode==='complex'||mode==='interior';$('editor-tools').hidden=mode!=='edit';
+    if(mode==='interior')ui.querySelector('#interior-panel [data-pane="furniture"]').prepend(registrationButton);
+    else $('room-picker').before(registrationButton);
+    registrationButton.hidden=!viewingHome||current().key!==resolveVariant(readHome())||!['overview','edit','interior'].includes(mode);
     $('plan-pane').hidden=!['overview','edit','interior'].includes(mode);$('back-plan').hidden=mode!=='tour'||fromInterior;$('back-interior').hidden=mode!=='tour'||!fromInterior;if(['overview','complex'].includes(mode))fromInterior=false;
     $('mode-edit').disabled=mode==='complex';$('mode-tour').disabled=mode==='complex';$('mode-interior').disabled=mode==='complex';$('mode-interior').classList.toggle('selected',mode==='interior');
     $('mode-edit').classList.toggle('selected',mode==='edit');$('mode-tour').classList.toggle('selected',mode==='tour');
-    $('studio-step').textContent=mode==='complex'?'새로운 집 찾기':mode==='overview'?'우리 집':mode==='edit'?'꾸미기':mode==='interior'?'인테리어':'둘러보기';
-    $('studio-title').textContent=mode==='complex'?'살아볼 공간을 선택하세요.':mode==='overview'?'우리 집을 한눈에.':mode==='edit'?`${room().name_ko} 꾸미기`:mode==='interior'?'우리 집 인테리어':`${selectedPlace().name_ko} 둘러보기`;
-    $('studio-description').textContent=mode==='complex'?'단지를 둘러보고 체험할 평면을 선택하세요.':mode==='overview'?'평면도나 3D에서 장소를 선택하세요.':mode==='interior'?'벽을 허물고, 세우고, 옮겨 보세요.':mode==='edit'?'왼쪽에서 배치하면 오른쪽 공간에 바로 반영됩니다.':`방을 선택한 뒤 둘러보기를 시작하세요. ${hint('walk')}`;
-    $('three-label').querySelector('strong').textContent=mode==='complex'?(buildingSelected?`${tower.selected.title} · ${floor}층 강조`:'아크로 리버파크'):mode==='overview'?(actualUnit()?`${actualUnit().building}동 ${actualUnit().unit}호 · ${current().definition.unitType} · 확장 여부 선택 보기`:'체험 평면 · 실제 세대 대응 미확인'):mode==='edit'?'실시간 3D':mode==='interior'?'인테리어 3D':'1인칭 둘러보기';
+    $('studio-title').textContent=mode==='complex'?'집 찾기':mode==='overview'?'우리 집':mode==='edit'?`${room().name_ko} 꾸미기`:mode==='interior'?'우리 집 인테리어':`${selectedPlace().name_ko} 둘러보기`;
+    $('three-label').querySelector('strong').textContent=mode==='complex'?(buildingSelected?`${tower.selected.title} ${floor}층 강조`:'아크로 리버파크'):mode==='overview'?(actualUnit()?`${actualUnit().building}동 ${actualUnit().unit}호 ${current().definition.unitType}`:'체험 평면 3D'):mode==='edit'?'실시간 3D':mode==='interior'?'인테리어 3D':'1인칭 둘러보기';
 
-    $('orbit-help').textContent=hint(mode==='tour'?'tour':'orbit');
     requestAnimationFrame(()=>{resize();if(mode==='complex')selectFloor(floor,{focus:true});else if(mode==='overview')frame(unitBounds(),true);else if(mode==='edit')frame(room().bounds_m);dirty();});
     if(mode==='edit'){selection=current().staging.items.find(i=>!i.deleted&&inside(i,room()))?.id||null;}
     renderPlan();refreshItems();showWarnings();status('');
@@ -294,7 +326,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   // With the whole unit selected, name the room the walk/edit buttons will open.
   function roomActions(){
     const r=selectedPlace();
-    $('studio-room-dimensions').textContent=r?`${r.source_room_id?'구역':'방'} 최대 외곽 범위 ${(r.width_m??r.bounds_m[2]-r.bounds_m[0]).toFixed(3)} m × ${(r.depth_m??r.bounds_m[3]-r.bounds_m[1]).toFixed(3)} m · 천장 ${(current().definition.info.ceilingHeight_m??current().definition.info.ceiling_m??2.6).toFixed(2)} m. ${current().definition.coordinateBased?'아키스케치 좌표':'모델 경계'} 기준입니다. 위치별 벽 사이 폭은 달라질 수 있으며, 가구 여유폭이나 실측값을 뜻하지 않습니다.`:'';
+    $('studio-room-dimensions').textContent=r?`${r.source_room_id?'구역':'방'} 최대 외곽 범위 ${(r.width_m??r.bounds_m[2]-r.bounds_m[0]).toFixed(3)} m × ${(r.depth_m??r.bounds_m[3]-r.bounds_m[1]).toFixed(3)} m 천장 ${(current().definition.info.ceilingHeight_m??current().definition.info.ceiling_m??2.6).toFixed(2)} m. ${current().definition.coordinateBased?'아키스케치 좌표':'모델 경계'} 기준입니다. 위치별 벽 사이 폭은 달라질 수 있으며, 가구 여유폭이나 실측값을 뜻하지 않습니다.`:'';
     const all=mode==='overview'&&whole;
     $('room-walk').textContent=all?`${r.name_ko}에서 둘러보기`:'이곳에서 둘러보기';
     $('room-edit').textContent=all?`${r.name_ko} 인테리어`:'이곳 인테리어';
@@ -303,7 +335,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   function refreshRooms(){
     const value=roomId;
     $('studio-room').replaceChildren();
-    const all=document.createElement('option');all.value=WHOLE;all.textContent='전체 보기 · 2D/3D 평면';$('studio-room').append(all);
+    const all=document.createElement('option');all.value=WHOLE;all.textContent='전체 보기 2D/3D 평면';$('studio-room').append(all);
     for(const r of places()){const o=document.createElement('option');o.value=r.id;o.textContent=r.name_ko;$('studio-room').append(o);}
     roomId=rooms().some(r=>r.id===value)?value:(current().definition.info.defaultRoom||rooms()[0].id);
     if(!places().some(p=>p.id===placeId))placeId=places().find(p=>(p.source_room_id||p.id)===roomId)?.id||places()[0].id;
@@ -323,7 +355,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     if(!item()||placementRoom(item()).id!==roomId)selection=host.options[0]?.value||null;
     host.value=selection||'';const selected=item();
     const catalog=selected&&catalogByKind.get(selected.kind);
-    $('item-size').textContent=catalog?`${selected.title} · ${catalogSize(catalog).replace('모델 규격 · ','')}`:selected?`${selected.title} · 외곽 ${(selected.width*100).toFixed(1)} × ${(selected.depth*100).toFixed(1)}cm`:'배치할 가구를 추가해 보세요.';
+    $('item-size').textContent=catalog?`${selected.title} ${catalogSize(catalog).replace('모델 규격 ','')}`:selected?`${selected.title} 외곽 ${(selected.width*100).toFixed(1)} × ${(selected.depth*100).toFixed(1)}cm`:'배치할 가구를 추가해 보세요.';
     $('item-x').value=selected?selected.x.toFixed(2):'';$('item-z').value=selected?selected.z.toFixed(2):'';
     for(const id of ['apply-position','rotate-item','remove-item','item-x','item-z'])$(id).disabled=!selected;
     const old=$('add-kind').value;$('add-kind').replaceChildren();
@@ -337,12 +369,12 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   let interior=null;
   function renderPlan(){
     if(!current()||!room())return;
-    if(mode==='interior'){$('plan-title').textContent='구조 · 2D 평면';interior?.renderPlan();return;}
+    if(mode==='interior'){$('plan-title').textContent='구조 2D 평면';interior?.renderPlan();return;}
     const plan=$('layout-plan'),b=[...(mode==='edit'?room().bounds_m:unitBounds())],pad=.25;
     // Keep freely dragged furniture visible and selectable beyond the room edge.
     if(mode==='edit'&&!drag)for(const i of current().staging.items.filter(i=>!i.deleted&&placementRoom(i).id===roomId))for(const [x,z] of corners(i)){b[0]=Math.min(b[0],x);b[1]=Math.min(b[1],z);b[2]=Math.max(b[2],x);b[3]=Math.max(b[3],z);}
     plan.setAttribute('viewBox',drag?.viewBox||`${b[0]-pad} ${b[1]-pad} ${b[2]-b[0]+2*pad} ${b[3]-b[1]+2*pad}`);plan.replaceChildren();
-    $('plan-title').textContent=mode==='edit'?`${room().name_ko} · 2D 배치도`:'세대 평면 · 장소 선택';
+    $('plan-title').textContent=mode==='edit'?`${room().name_ko} 2D 배치도`:'세대 평면';
     for(const r of mode==='edit'?current().definition.info.rooms:places()){
       if(mode==='edit'&&r.id!==roomId)continue;
       const [x,z,x2,z2]=r.bounds_m;const group=svg('g',{'data-room':r.id,class:`plan-room ${r.kind==='balcony'||r.kind==='open_balcony'?'balcony':''} ${r.id===(mode==='edit'?roomId:placeId)&&!(mode==='overview'&&whole)?'active':''}`});
@@ -412,14 +444,18 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   $('studio-room').onchange=e=>chooseRoom(e.target.value);
   function findHome(query = '') {
     if(parent!==window){parent.postMessage({type:'cortex:show-map'},new URL(document.referrer||location.href).origin);return;}
-    const url=writeSelection(serviceBaseForPage(location.href,import.meta.env.VITE_SERVICE_BASE_URL),{...serviceSelection,serviceView:'map'});
+    const url = mapURL();
     if(query)url.searchParams.set('query',query);
     location.href=url.href;
   }
   async function goHome(){
-    // A selected address keeps its own supported model and layout scope.
-    const home=actualUnit()?current().key:resolveVariant(readHome(current().key));
+    if(parent!==window||serviceSelection.locationId||initialParams.has('embedded')){
+      window.top.location.href=myHomeUrl(location.href).href;
+      return false;
+    }
+    const home=resolveVariant(readHome());
     if(current().key!==home){const loaded=await loadVariant(home);if(!loaded||current().key!==home)return false;refreshRooms();}
+    viewingHome=true;history.replaceState(history.state,'',myHomeUrl(location.href));
     $('studio-variant').value=current().key;setMode('overview');return true;
   }
   ui.querySelector('.studio-brand').onclick=e=>{e.preventDefault();buildingSelected=false;$('unit-options').hidden=true;setMode('complex');};
@@ -480,7 +516,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
       if(![1,2,3].includes(data?.revision)||!Array.isArray(data.items))throw Error();
       await generatedReady;
       if(!operationCurrent(token)||current()!==target)throw Error('평면이 바뀌어 복원하지 않았어요. 원하는 평면에서 다시 불러와 주세요.');
-      if(data.items.some(i=>i?.kind?.startsWith('generated:')&&!target.staging.templates.has(i.kind)))throw Error('생성 가구를 불러오지 못했습니다. 모델이 저장된 서버 API·터널을 확인하세요.');
+      if(data.items.some(i=>i?.kind?.startsWith('generated:')&&!target.staging.templates.has(i.kind)))throw Error('생성 가구를 불러오지 못했습니다. 모델이 저장된 서버 API, 터널을 확인하세요.');
       const catalogKinds=[...new Set(data.items.filter(i=>i?.deleted!==true&&typeof i?.kind==='string'&&i.kind.startsWith('catalog:')).map(i=>i.kind))];
       // Resolve required templates before restoring, so a failed download leaves the current layout intact.
       for(const kind of catalogKinds){catalogLoading=true;status('저장된 CC0 가구를 불러오는 중이에요.');await installCatalogTemplate(target.staging,kind);}
@@ -512,7 +548,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   function installGeneratedTemplates(){
     for(const {asset,group} of generatedModels.values())installGeneratedTemplate(current().staging,asset,group);
   }
-  async function importGeneratedAssets(assets,place=false){
+  async function importGeneratedAssets(assets,place=false,targetRoom=null){
     const token=operationToken(),imported=[];
     for(const asset of assets){
       try{
@@ -521,8 +557,9 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
       }catch(error){status(`측정 결과는 보존했습니다. GLB 연결 실패: ${error.message}`);}
     }
     installGeneratedTemplates();refreshItems();
-    if(place&&!operationCurrent(token)){status('세대가 바뀌어 자동 배치하지 않았어요. 가구 추가 목록에서 선택해 주세요.');return imported;}
+    if(place&&!operationCurrent(token)){status('세대가 바뀌었습니다. 등록한 가구는 가구 추가 목록에서 선택하세요.');return imported;}
     if(place&&imported.length){
+      if(targetRoom&&targetRoom!==roomId)chooseRoom(targetRoom);
       setMode('edit');
       let placed=0;
       const placementErrors=[];
@@ -535,7 +572,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
         placed++;
       }
       refreshItems();renderPlan();showWarnings();dirty(true);
-      status(`테스트 모델 ${placed}개를 배치했어요. 사진 재현/GPT 생성 결과가 아닙니다.${placementErrors.length?` 배치 실패: ${placementErrors.join(' ')}`:''}`);
+      status(`테스트 모델 ${placed}개를 배치했어요. 측정 치수를 사용한 예시 모델입니다.${placementErrors.length?` 배치 실패: ${placementErrors.join(' ')}`:''}`);
     }
     return imported;
   }
@@ -565,7 +602,6 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   syncLayout(current());
   const concepts=createConceptStudio(hooks);
   Object.assign(hooks,{camera,renderer,orbit,getSelection:()=>pendingServiceSelection??serviceSelection,
-    setTitle:text=>{if(mode==='interior')$('studio-description').textContent=text;},
     save:()=>$('save-layout').onclick(),
     savedInterior:()=>{try{const data=JSON.parse(localStorage.getItem(key()));return data?.revision===3?data.interior:null;}catch{return null;}},
     // Interior → walk: start in the room being designed, with a way back.
@@ -603,7 +639,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     },
     ...interiorHooks});
   interior=createInteriorStudio(hooks);interior.bindPlan($('layout-plan'));
-  const openInterior=document.createElement('button');openInterior.id='open-interior';openInterior.type='button';openInterior.textContent='벽·마감재 인테리어 →';openInterior.onclick=()=>setMode('interior');$('view-action-bar').append(openInterior);
+  const openInterior=document.createElement('button');openInterior.id='open-interior';openInterior.type='button';openInterior.textContent='벽, 마감재 인테리어 →';openInterior.onclick=()=>setMode('interior');$('view-action-bar').append(openInterior);
   const extensions=[concepts,createWindowView(hooks),createHouseTours(hooks,concepts.api),interior];
   // Cortex AI: 자연어 편집 패널을 인테리어 모드에 붙이고, 헤더 'Cortex AI' 버튼으로 연다.
   // 좌표는 코드가 계산하므로 방 중심, 허물 수 있는 벽, 창 위치, 가구 크기를 컨텍스트에 싣는다.
@@ -624,12 +660,21 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   ui.querySelector('.mode-switch')?.append(cortexBtn);
   cortex.chat.panel.querySelector('.cortex-ai-close')?.addEventListener('click',()=>cortexBtn.classList.remove('selected'));
   extensions.push({onMode:(m)=>{if(m!=='interior'){cortex.close();cortexBtn.classList.remove('selected');}}});
-  refreshRooms();syncModelUI();setMode(initialMode==='overview'?'overview':'complex');ready=true;
+  refreshRooms();syncModelUI();setMode(viewingHome||initialMode==='overview'?'overview':'complex');ready=true;
+  if(viewingHome&&initialParams.get('furniture')==='1')openRegistration();
   if(serviceSelection.room)chooseRoom(serviceSelection.room);
-  const serviceNav=document.createElement('a');serviceNav.id='service-map-link';serviceNav.textContent='← 지도에서 위치 찾기';
-  const serviceURL=serviceBaseForPage(location.href,import.meta.env.VITE_SERVICE_BASE_URL);
-  serviceNav.href=writeSelection(serviceURL,{...serviceSelection,serviceView:'map'}).href;serviceNav.style.cssText='font-size:12px;margin-left:14px;color:inherit';ui.querySelector('.studio-header nav').prepend(serviceNav);
-  serviceNav.onclick=e=>{if(parent!==window){e.preventDefault();parent.postMessage({type:'cortex:show-map'},new URL(document.referrer||location.href).origin);}else serviceNav.href=writeSelection(serviceURL,{...serviceSelection,serviceView:'map'}).href;};
+  mapLink.id = 'service-map-link';
+  mapLink.href = mapURL().href;
+  mapLink.setAttribute('aria-label', '지도에서 위치 찾기');
+  mapLink.title = '지도에서 위치 찾기';
+  mapLink.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.4"/></svg><span>지도에서 위치 찾기</span>';
+  mapLink.addEventListener('click', event => {
+    if (parent !== window && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      parent.postMessage({type: 'cortex:show-map'}, new URL(document.referrer || location.href).origin);
+    }
+  });
+  ui.querySelector('.studio-header').append(mapLink);
   const parentOrigin=new URL(document.referrer||location.href).origin;
   window.addEventListener('message',async event=>{
     if(parent===window||event.source!==parent||event.origin!==parentOrigin||event.data?.type!=='cortex:selection')return;

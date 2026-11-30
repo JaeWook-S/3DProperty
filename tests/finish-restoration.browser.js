@@ -11,7 +11,6 @@ for (const variant of ['112a-basic-archisketch', '112a-expanded-archisketch']) {
     await page.goto(`/?studio=0&variant=${variant}&test=1&quality=light&finish=original`);
     expect((await modelResponse).ok(), 'active GLB and metadata must use the same UV revision').toBe(true);
     await expect(page.locator('body')).toHaveAttribute('data-load-state', 'ready', { timeout: 90000 });
-    await page.locator('#view-settings summary').click();
     const state = () => page.evaluate(() => window.__walkthrough.getState());
     const initial = await state();
     const interior = await page.evaluate(() => window.__walkthrough.inspectInterior());

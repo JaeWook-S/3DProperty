@@ -9,10 +9,10 @@ export function createRenderPreview({renderer,getActive,onOpen=()=>{},onClose=()
   host.innerHTML='<button id="render-preview-toggle" type="button" aria-haspopup="dialog" aria-controls="render-preview-dialog">완성 렌더 보기</button>';
   renderer.domElement.parentElement.append(host);
   const dialog=document.createElement('dialog');dialog.id='render-preview-dialog';
-  dialog.setAttribute('aria-labelledby','render-preview-title');dialog.setAttribute('aria-describedby','render-preview-note');
-  dialog.innerHTML=`<header><div><span class="render-preview-eyebrow">완성된 이미지 · 4096 SPP</span><h2 id="render-preview-title">168C 확장형 · 거실에서 바라본 주방</h2></div><button class="render-preview-close" type="button" aria-label="렌더 보기 닫기" autofocus>×</button></header>
+  dialog.setAttribute('aria-labelledby','render-preview-title');
+  dialog.innerHTML=`<header><div><h2 id="render-preview-title">168C 확장형 기본 배치 주방</h2></div><button class="render-preview-close" type="button" aria-label="렌더 보기 닫기" autofocus>×</button></header>
     <div class="render-preview-image"><img width="1600" height="1000" alt="168C 확장형 거실에서 주방을 바라본 사전 렌더 이미지" decoding="async" hidden><p role="status">이미지를 불러오는 중…</p><button class="render-preview-retry" type="button" hidden>다시 불러오기</button></div>
-    <footer><p id="render-preview-note">기본 가구·마감으로 미리 만든 고정 시점 이미지입니다. 현재 바꾼 가구·재질이나 시점은 반영되지 않습니다.</p><button class="render-preview-return" type="button">둘러보기로 돌아가기</button></footer>`;
+    <footer><button class="render-preview-return" type="button">둘러보기로 돌아가기</button></footer>`;
   document.body.append(dialog);
   const button=host.querySelector('button'),img=dialog.querySelector('img'),status=dialog.querySelector('[role=status]'),retry=dialog.querySelector('.render-preview-retry');
   let eligible=false,loadState='idle',openedVariant=null,disposed=false;

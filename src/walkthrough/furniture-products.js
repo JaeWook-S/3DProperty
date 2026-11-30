@@ -1,3 +1,4 @@
+import { displayText } from '../display-text.js';
 import { parse } from 'yaml';
 
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -43,10 +44,12 @@ export function resolveFurnitureProduct(config, item) {
   const candidates = [item.id, item.group?.userData.catalog_id, item.kind, item.group?.userData.productKind];
   const key = candidates.find(id => id && Object.hasOwn(config.products, id));
   const product = { ...config.defaults, ...(key ? config.products[key] : {}) };
+  const name = product.placeholder ? product.name?.replace(/^임시 상품\s*[\u00b7,]\s*/, '') : product.name;
   return {
     ...product,
     key: key ?? item.kind ?? item.id,
-    name: product.name || `${item.title} · 임시 상품`,
+    name: displayText(name || item.title),
+    seller: displayText(product.seller),
     url: safeProductUrl(product.url),
     priceLabel: product.price === null ? '판매처에서 가격 확인' : new Intl.NumberFormat('ko-KR', {
       style: 'currency', currency: product.currency,

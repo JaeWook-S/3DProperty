@@ -3,6 +3,7 @@
 // 프레임워크 없이 순수 DOM으로 만든다. 기본은 숨김 상태이고, open/close/toggle로 연다.
 import { runCommands, confirmPreview, cancelPreview } from './command-runner.js';
 import { normalizeCommand } from './command-format.js';
+import { displayText } from '../display-text.js';
 
 // 대기 중인 질문에 대한 짧은 답을 코드가 직접 읽는다(모델을 다시 부르지 않는다).
 const tidy = (t) => String(t ?? '').trim().replace(/[.!?~\s]+$/g, '').replace(/\s+/g, ' ');
@@ -106,10 +107,10 @@ export function createChatPanel({ mount, provider, api, getContext, storageKey =
   const EXAMPLES = [
     { label: '옮기기', items: ['소파를 거실 중앙으로', '소파를 식탁 옆으로', '소파를 창가로'] },
     { label: '돌리기', items: ['소파를 90도 돌려줘'] },
-    { label: '놓기 · 빼기', items: ['거실에 의자 놔줘', '의자 빼줘'] },
+    { label: '놓기 빼기', items: ['거실에 의자 놔줘', '의자 빼줘'] },
     { label: '마감 바꾸기', items: ['거실 벽을 세이지 그린으로', '거실 바닥을 오크로 미리 보여줘'] },
     { label: '벽 허물기', items: ['침실 1과 침실 2 사이 벽 허물어줘'] },
-    { label: '견적 · 개수', items: ['견적 얼마야?', '소파 몇 개야?'] },
+    { label: '견적 개수', items: ['견적 얼마야?', '소파 몇 개야?'] },
     { label: '되돌리기', items: ['방금 거 되돌려', '다시 실행해줘'] },
   ];
 
@@ -117,7 +118,7 @@ export function createChatPanel({ mount, provider, api, getContext, storageKey =
   const renderMsg = (m) => {
     const li = document.createElement('li');
     li.className = `nl-msg nl-${m.who}`;
-    li.textContent = m.text;
+    li.textContent = m.who === 'user' ? m.text : displayText(m.text);
     log.append(li);
   };
   // 대화가 없을 때 보여주는 예시 목록(칩 클릭 시 바로 실행).
@@ -163,7 +164,7 @@ export function createChatPanel({ mount, provider, api, getContext, storageKey =
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `nl-action${i === 0 ? ' nl-primary' : ''}`;
-      btn.textContent = b.label;
+      btn.textContent = displayText(b.label);
       btn.addEventListener('click', () => send(b.say));
       li.append(btn);
     }

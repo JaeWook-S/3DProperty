@@ -2,10 +2,11 @@ import {failEntry} from './entry-state.js';
 import {serviceBaseForPage} from './property/service-endpoints.js';
 // Mingyu's home is the default. Explicit map and site links retain the location service.
 const params=new URLSearchParams(location.search);
-if(params.get('serviceTour')==='1'){
-  if(params.get('locationId')==='inha-university') import('./campus/main.js');
-  else import('./walkthrough/site-tour.js');
-}else if(['map','site'].includes(params.get('serviceView'))&&!params.has('studio')){
+const target=document.documentElement.dataset.entryTarget;
+if(target==='site-tour'||target==='campus'){
+  if(target==='campus') import('./campus/main.js').catch(failEntry);
+  else import('./walkthrough/site-tour.js').catch(failEntry);
+}else if(target==='map-service'){
   const service=serviceBaseForPage(location.href,import.meta.env.VITE_SERVICE_BASE_URL);
   for(const [key,value] of params)if(!['serviceUrl','viewerUrl'].includes(key))service.searchParams.set(key,value);
   location.replace(service.href);

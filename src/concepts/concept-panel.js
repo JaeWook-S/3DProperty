@@ -20,7 +20,6 @@ const $ = (id) => document.getElementById(id);
 const UNIT_BOUNDS = [-0.2, -0.2, 13.8, 10.3];
 const STORAGE_KEY = (variant) => `cortex-concept-v1:${variant}`;
 const LIGHTING_LABELS = { day: '낮', sunset: '해질녘', night: '밤' };
-const FIT_LABELS = { best: '가장 잘 맞아요', good: '함께 고려해 볼 만해요' };
 // Model materials repainted with the palette (names from the GLB): kept furniture fabrics
 // and the plaster walls.
 const MODEL_TINTS = [[/Oatmeal textile/, 'fabric2'], [/Warm greige panels/, 'fabric'], [/Warm ivory plaster/, 'wall']];
@@ -290,33 +289,28 @@ export function createConceptStudio(hooks) {
   }
 
   function renderList() {
-    const variantLabel = (hooks.current().definition.info.variant || variant()) === 'expanded' ? '확장형' : '기본형';
     const header = element('header', { class: 'concept-header' },
       element('div', { class: 'concept-title-row' },
         element('h2', { id: 'concept-heading', tabindex: '-1', text: '우리 가족에 맞춘 배치' }),
-        element('button', { type: 'button', class: 'concept-close', 'aria-label': '컨셉 보기 닫기', onclick: close, text: '✕' })),
-      element('p', { class: 'concept-lede', text: `가족 구성과 분위기를 고르면 112A ${variantLabel}에 맞는 배치와 색감을 추천해요. 둘러보기 중에도 테마를 바꿀 수 있어요.` }));
+        element('button', { type: 'button', class: 'concept-close', 'aria-label': '컨셉 보기 닫기', onclick: close, text: '✕' })));
     const household = element('fieldset', { class: 'concept-field' }, element('legend', { text: '가족 구성' }),
       chips(HOUSEHOLDS, state.household, (id) => { state.household = id; render(); }, { allowNone: true, icon: peopleIcon }));
-    const mood = element('fieldset', { class: 'concept-field' }, element('legend', {}, '좋아하는 분위기 ', element('small', { text: '선택' })),
+    const mood = element('fieldset', { class: 'concept-field' }, element('legend', { text: '분위기' }),
       chips(MOODS, state.mood, (id) => { state.mood = id; render(); }, { allowNone: true }));
-    const hint = state.household ? HOUSEHOLDS.find((h) => h.id === state.household).hint : null;
-    const results = element('ol', { class: 'concept-results', 'aria-label': '추천 컨셉' }, ranked().map((rank) => card(rank)));
+    const results = element('ol', { class: 'concept-results', 'aria-label': '인테리어 테마' }, ranked().map((rank) => card(rank)));
     const count = element('p', { class: 'concept-count' },
-      element('strong', { text: state.household ? `${HOUSEHOLDS.find((h) => h.id === state.household).label} 추천 순` : '전체 컨셉' }),
-      hint ? element('span', { text: ` · ${hint}` }) : null);
+      element('strong', { text: state.household ? `${HOUSEHOLDS.find((h) => h.id === state.household).label} 배치` : '전체 컨셉' }));
     const footer = appliedHere()
       ? element('button', { type: 'button', class: 'concept-reset', onclick: () => { clear(); hooks.status('기본 배치로 되돌렸어요.'); }, text: '기본 배치로 되돌리기' })
       : null;
     listView.replaceChildren(header, household, mood, count, results, footer);
   }
 
-  function card({ concept, fit, needs, palette }) {
+  function card({ concept, needs, palette }) {
     const applied = appliedHere()?.concept === concept.id ? appliedHere() : null;
     concept = conceptForTour(concept, applied?.tour);
     const shown = applied?.palette ?? palette;
     const met = needs.filter((n) => n.ok).length;
-    const badge = fit === 'best' || fit === 'good' ? FIT_LABELS[fit] : null;
     const counts = summarize(plan(concept).placements, concept.keep);
     const facts = [`잠자리 ${counts.sleeps}${counts.infant ? ` + 아기 ${counts.infant}` : ''}`, `책상 ${counts.desks}`, `식탁 ${counts.dining}인`];
     // An applied card keeps its place in the list and offers its colors right there.
@@ -326,16 +320,15 @@ export function createConceptStudio(hooks) {
           type: 'button', role: 'radio', class: 'concept-card-palette', 'aria-checked': String(id === applied.palette), 'aria-label': PALETTES[id].name,
           title: PALETTES[id].name, 'data-palette': id, onclick: () => setPalette(id) }, swatches(id, ['fabric', 'wood', 'accent']))),
         element('span', { class: 'concept-card-palette-name', text: PALETTES[applied.palette].name }))
-      : element('p', { class: 'concept-palette-line' }, swatches(palette), element('span', { text: `추천 색감 · ${PALETTES[palette].name}` }));
+      : element('p', { class: 'concept-palette-line' }, swatches(palette), element('span', { text: PALETTES[palette].name }));
     const actions = applied
       ? element('div', { class: 'concept-card-actions' },
         element('button', { type: 'button', class: 'concept-walk studio-primary', onclick: walk, text: '이 집에서 걸어보기' }),
         element('button', { type: 'button', class: 'concept-more', onclick: () => { state.view = 'detail'; render(); }, text: '자세히' }))
       : element('button', { type: 'button', class: 'concept-apply', 'aria-label': `${concept.title} 적용`, onclick: () => apply(concept.id, palette), text: '이 컨셉 적용' });
-    return element('li', {}, element('article', { class: `concept-card${applied ? ' is-applied' : ''}${fit === 'best' ? ' is-best' : ''}`, 'data-concept': concept.id },
+    return element('li', {}, element('article', { class: `concept-card${applied ? ' is-applied' : ''}`, 'data-concept': concept.id },
       element('div', { class: 'concept-thumb-wrap' }, thumbnail(concept, shown), applied ? element('span', { class: 'concept-applied-tag', text: '적용됨' }) : null),
       element('div', { class: 'concept-card-body' },
-        badge ? element('p', { class: `concept-fit fit-${fit}`, text: badge }) : null,
         element('h3', { text: concept.title }),
         element('p', { class: 'concept-tagline', text: concept.tagline }),
         plan(concept).skipped.length?element('p',{class:'concept-hint',text:'이 평면에서 '+plan(concept).skipped.length+'개 가구는 공간 부족으로 제외했어요.'}):null,
@@ -381,18 +374,17 @@ export function createConceptStudio(hooks) {
       return element('li', {}, element('button', { type: 'button', onclick: () => { hooks.selectRoom(modelRoomId(roomId)); hooks.frame(room.bounds_m, false); } },
         element('strong', { text: concept.rooms[roomId] ?? room?.name_ko ?? roomId }),
         element('span', { class: 'concept-room-name', text: room?.name_ko ?? roomId }),
-        element('span', { class: 'concept-room-items', text: names.join(' · ') || '소품' })));
+        element('span', { class: 'concept-room-items', text: names.join(', ') || '소품' })));
     }));
     detailView.replaceChildren(
       element('button', { type: 'button', class: 'concept-back', onclick: () => { state.view = 'list'; render(); }, text: '← 컨셉 목록' }),
-      element('p', { class: 'studio-eyebrow', text: `${HOUSEHOLDS.filter((h) => concept.households.includes(h.id)).map((h) => h.label).join(', ')} 추천` }),
       element('h2', { id: 'concept-heading', tabindex: '-1', text: concept.title }),
       element('p', { class: 'concept-story', text: concept.story }),
-      element('section', { class: 'concept-section' }, element('h3', { text: '색감 추천' }),
-        element('div', { class: 'concept-palettes', role: 'radiogroup', 'aria-label': '색감' }, concept.palettes.map((id, index) => element('button', {
+      element('section', { class: 'concept-section' }, element('h3', { text: '색감' }),
+        element('div', { class: 'concept-palettes', role: 'radiogroup', 'aria-label': '색감' }, concept.palettes.map(id => element('button', {
           type: 'button', role: 'radio', class: 'concept-palette', 'aria-checked': String(id === applied.palette), onclick: () => setPalette(id) },
           swatches(id), element('span', { class: 'concept-palette-name' }, element('strong', { text: PALETTES[id].name }),
-            element('small', { text: `${MOODS.find((m) => m.id === PALETTES[id].mood).label}${index === 0 ? ' · 추천' : ''}` })),
+            element('small', { text: MOODS.find((m) => m.id === PALETTES[id].mood).label })),
           element('span', { class: 'concept-palette-note', text: PALETTES[id].note })))),
         element('label', { class: 'concept-toggle' }, element('input', { type: 'checkbox', checked: state.matchFloor || undefined,
           onchange: (event) => { state.matchFloor = event.target.checked; setFinish(state.matchFloor ? PALETTES[applied.palette].finish : 'original'); } }),
@@ -400,22 +392,21 @@ export function createConceptStudio(hooks) {
       element('section', { class: 'concept-section' }, element('h3', { text: '시간대' }),
         element('div', { class: 'concept-segment', role: 'group', 'aria-label': '시간대' }, Object.entries(LIGHTING_LABELS).map(([id, label]) =>
           element('button', { type: 'button', 'aria-pressed': String(lighting === id), onclick: () => setLighting(id), text: label })))),
-      element('section', { class: 'concept-section' }, element('h3', { text: '공간별 구성' }), element('p', { class: 'concept-hint', text: '공간을 누르면 3D가 그 방으로 이동해요.' }), roomList),
+      element('section', { class: 'concept-section' }, element('h3', { text: '공간별 구성' }), roomList),
       element('section', { class: 'concept-section' }, element('h3', { text: `${HOUSEHOLDS.find((h) => h.id === household).label} 체크` }),
         element('ul', { class: 'concept-checks' }, needs.map((n) => element('li', { class: n.ok ? 'ok' : 'short' },
-          element('span', { 'aria-hidden': 'true', text: n.ok ? '✓' : '!' }), element('span', { text: `${n.label} · ${n.value}` }))))),
+          element('span', { 'aria-hidden': 'true', text: n.ok ? '✓' : '!' }), element('span', { text: `${n.label} ${n.value}` }))))),
       element('section', { class: 'concept-section' }, element('h3', { text: '배치 점검' }),
         element('ul', { class: 'concept-checks' },
           element('li', { class: hard.length ? 'short' : 'ok' }, element('span', { 'aria-hidden': 'true', text: hard.length ? '!' : '✓' }),
-            element('span', { text: hard.length ? `겹침·경계·문 개방 확인 ${hard.length}건` : '가구 겹침 · 방 경계 · 문 개방 간섭 없음' })),
+            element('span', { text: hard.length ? `겹침, 경계, 문 개방 확인 ${hard.length}건` : '가구 겹침 방 경계 문 개방 간섭 없음' })),
           element('li', { class: close60.length ? 'note' : 'ok' }, element('span', { 'aria-hidden': 'true', text: close60.length ? 'i' : '✓' }),
-            element('span', { text: close60.length ? `60cm 미만 여유 안내 ${close60.length}건${result.placements.some((p) => p.why) ? ` · ${result.placements.find((p) => p.why).why}` : ''}` : '가구 사이 60cm 여유 확보' }))),
+            element('span', { text: close60.length ? `60cm 미만 여유 안내 ${close60.length}건${result.placements.some((p) => p.why) ? ` ${result.placements.find((p) => p.why).why}` : ''}` : '가구 사이 60cm 여유 확보' }))),
         [...result.notes, ...result.skipped.filter((s) => !s.optional).map((s) => `${FURNITURE[s.kind]?.title ?? s.kind}: ${s.reason}`)].map((note) => element('p', { class: 'concept-note', text: note }))),
       element('div', { class: 'concept-actions' },
         element('button', { type: 'button', class: 'studio-primary', onclick: walk, text: '이 집에서 걸어보기' }),
         element('button', { type: 'button', onclick: edit, text: '가구 직접 다듬기' })),
-      element('button', { type: 'button', class: 'concept-reset', onclick: () => { clear(); hooks.status('기본 배치로 되돌렸어요.'); }, text: '기본 배치로 되돌리기' }),
-      element('p', { class: 'evidence-note', text: '가구는 일반적인 시판 규격 크기로 만들었어요. 색감은 화면 표시용이라 실제 제품과 다를 수 있어요.' }));
+      element('button', { type: 'button', class: 'concept-reset', onclick: () => { clear(); hooks.status('기본 배치로 되돌렸어요.'); }, text: '기본 배치로 되돌리기' }));
   }
 
   // Walk from the living room's north-west corner, looking across the rug toward the sofa and windows.
@@ -483,7 +474,6 @@ export function createConceptStudio(hooks) {
 
   const themes = createWalkThemes({
     hooks, concepts: CONCEPTS, palettes: PALETTES, applied: appliedHere,
-    recommended: () => (state.household ? ranked().find((r) => r.fit === 'best')?.concept.id ?? null : null),
     choose: (id) => (id ? apply(id) : clear()),
     choosePalette: setPalette,
   });

@@ -25,7 +25,7 @@ test('reference furnishings, metric rooms, balcony access and calibrated human v
    await page.evaluate(()=>document.exitPointerLock());
  }
  await page.locator('#studio-room').selectOption('Bedroom west');await page.locator('#room-walk').click();await page.evaluate(()=>document.exitPointerLock());
- await page.locator('#view-settings summary').click();
+ await page.locator('#view-settings').click();
  await page.locator('#eye').fill('1.65');await page.locator('#body-width').fill('40');
  let state=await page.evaluate(()=>window.__walkthrough.getState());expect(state.eyeHeight).toBe(1.65);expect(state.bodyRadius).toBe(.2);expect(state.headTop).toBeCloseTo(1.77);
  await page.locator('#fov').fill('80');expect((await page.evaluate(()=>window.__walkthrough.getState())).horizontalFov).toBeCloseTo(80,4);
@@ -36,6 +36,7 @@ test('reference furnishings, metric rooms, balcony access and calibrated human v
  expect(await page.evaluate(()=>window.__walkthrough.inspectRoom('Bedroom center'))).toEqual(dims);
  await page.screenshot({path:info.outputPath('02-personal-view-settings.png')});
  await page.locator('#projection-mode').selectOption('explore');await page.locator('#fov').fill('85');await page.locator('#eye').fill('1.6');await page.locator('#body-width').fill('44');
+ await page.locator('#close-view-settings').click();
  await page.locator('#nav-plan').click();await page.locator('#studio-room').selectOption('Bedroom center');await page.locator('#room-edit').click();
  await expect(page.locator('#selected-item')).toContainText('책상');await expect(page.locator('#selected-item')).toContainText('의자');
  await page.screenshot({path:info.outputPath('03-study-edit.png')});

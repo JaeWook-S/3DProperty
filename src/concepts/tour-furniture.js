@@ -71,20 +71,20 @@ export function tourCatalogKind(kind) {
 // hanging piece at its modeled height instead of standing it on the floor. `title` names the
 // prop on its product card (P); its product is looked up by the part name.
 export const TOUR_PARTS = {
-  mwSideTable: { url: glb('mountain-white', 'small_black_side_table.glb'), title: '화이트 오크 · 블랙 보조 테이블' },
-  mwNightstand: { url: glb('mountain-white', 'small_white_nightstand.glb'), title: '화이트 오크 · 화이트 협탁' },
-  swPendant: { url: glb('stone-walnut', 'small_black_pendant.glb'), keepHeight: true, title: '다크 스톤 · 블랙 펜던트 조명' },
-  mwPendant: { url: glb('mountain-white', 'small_pendant_lamp.glb'), keepHeight: true, title: '화이트 오크 · 블랙 펜던트 조명' },
+  mwSideTable: { url: glb('mountain-white', 'small_black_side_table.glb'), title: '화이트 오크 - 블랙 보조 테이블' },
+  mwNightstand: { url: glb('mountain-white', 'small_white_nightstand.glb'), title: '화이트 오크 - 화이트 협탁' },
+  swPendant: { url: glb('stone-walnut', 'small_black_pendant.glb'), keepHeight: true, title: '다크 스톤 - 블랙 펜던트 조명' },
+  mwPendant: { url: glb('mountain-white', 'small_pendant_lamp.glb'), keepHeight: true, title: '화이트 오크 - 블랙 펜던트 조명' },
   tableLamp: { url: glb('mountain-white', 'small_table_lamp.glb'), title: '화이트 탁상 조명' }, // on every set side table and nightstand
-  mwFrame: { url: glb('mountain-white', 'oak_frame.glb'), title: '화이트 오크 · 오크 액자' },
-  swFrame: { url: glb('stone-walnut', 'small_black_frame.glb'), title: '다크 스톤 · 블랙 액자' },
-  swTriptych: { url: glb('stone-walnut', 'three_picture_frames.glb'), title: '다크 스톤 · 세 폭 액자' },
-  swShelf: { url: glb('stone-walnut', 'wall_shelf.glb'), title: '다크 스톤 · 벽 선반' },
-  opPendant: { url: glb('olive-piano', 'small_wood_pendant.glb'), keepHeight: true, title: '그레이 올리브 · 대나무 펜던트 조명' },
+  mwFrame: { url: glb('mountain-white', 'oak_frame.glb'), title: '화이트 오크 - 오크 액자' },
+  swFrame: { url: glb('stone-walnut', 'small_black_frame.glb'), title: '다크 스톤 - 블랙 액자' },
+  swTriptych: { url: glb('stone-walnut', 'three_picture_frames.glb'), title: '다크 스톤 - 세 폭 액자' },
+  swShelf: { url: glb('stone-walnut', 'wall_shelf.glb'), title: '다크 스톤 - 벽 선반' },
+  opPendant: { url: glb('olive-piano', 'small_wood_pendant.glb'), keepHeight: true, title: '그레이 올리브 - 대나무 펜던트 조명' },
   // Shared with the other sets, named for this one on the product card.
-  opSideTable: { url: glb('mountain-white', 'small_black_side_table.glb'), title: '그레이 올리브 · 블랙 보조 테이블' },
-  opNightstand: { url: glb('mountain-white', 'small_white_nightstand.glb'), title: '그레이 올리브 · 화이트 협탁' },
-  opFrame: { url: glb('stone-walnut', 'small_black_frame.glb'), title: '그레이 올리브 · 블랙 액자' },
+  opSideTable: { url: glb('mountain-white', 'small_black_side_table.glb'), title: '그레이 올리브 - 블랙 보조 테이블' },
+  opNightstand: { url: glb('mountain-white', 'small_white_nightstand.glb'), title: '그레이 올리브 - 화이트 협탁' },
+  opFrame: { url: glb('stone-walnut', 'small_black_frame.glb'), title: '그레이 올리브 - 블랙 액자' },
 };
 const templates = new Map();
 const parts = new Map();
@@ -211,11 +211,11 @@ export function tourProp(tour, kind, prop = {}) {
     placed.userData.furnitureInfo = { kind: 'tableLamp', title: TOUR_PARTS.tableLamp.title };
     group.add(placed);
   }
-  group.name = `Dressing ${kind} · ${name}`;
+  group.name = `Dressing ${kind} - ${name}`;
   group.userData.dressing = kind;
   // A restored 집들이 names the styling it reuses after its own palette.
   const title = TOUR_PARTS[name]?.title ?? TOUR_FURNITURE_SPECS[name]?.title ?? name, label = tourLabel(tour);
-  group.userData.furnitureInfo = { kind: name, title: label && title.includes(' · ') ? `${label} · ${title.split(' · ').pop()}` : title };
+  group.userData.furnitureInfo = { kind: name, title: label && title.includes(' - ') ? `${label} - ${title.split(' - ').pop()}` : title };
   return group;
 }
 

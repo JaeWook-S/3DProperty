@@ -315,8 +315,8 @@ test('restored 집들이 reuse GLBs where their photos match, keep the rest of t
       assert.ok(FEATURED.includes(source.set), `${kind} reuses ${spec.reuses}`);
       assert.deepEqual([spec.w, spec.d, spec.h, spec.baseKind], [source.w, source.d, source.h, source.baseKind]);
       assert.ok(TOUR_PIECES[kind] || TOUR_MODELS[kind] === TOUR_MODELS[spec.reuses], kind);
-      assert.equal(spec.title.split(' · ')[1], source.title.split(' · ').pop());
-      assert.notEqual(spec.title.split(' · ')[0], source.title.split(' · ')[0], kind);
+      assert.equal(spec.title.split(' - ')[1], source.title.split(' - ').pop());
+      assert.notEqual(spec.title.split(' - ')[0], source.title.split(' - ')[0], kind);
     }
     // A GLB that does not fit falls back to the kit piece, so a plan never holds fewer pieces.
     for (const variant of ['expanded', 'basic']) {
@@ -337,9 +337,9 @@ test('restored 집들이 style with the GLB props they reuse, titled for their o
   await loadTourFurniture(loader);
   const side = tourProp('golden-dog', 'sideLamp');
   assert.equal(side.userData.furnitureInfo.kind, 'mwSideTable');
-  assert.equal(side.userData.furnitureInfo.title, '세이지 화이트 · 블랙 보조 테이블');
+  assert.equal(side.userData.furnitureInfo.title, '세이지 화이트 - 블랙 보조 테이블');
   assert.equal(side.children[1].userData.furnitureInfo.title, TOUR_PARTS.tableLamp.title);
-  assert.equal(tourProp('river-view', 'art', { options: { over: 'sofa', w: 1.2 } }).userData.furnitureInfo.title, '월넛 네이비 · 블랙 액자');
+  assert.equal(tourProp('river-view', 'art', { options: { over: 'sofa', w: 1.2 } }).userData.furnitureInfo.title, '월넛 네이비 - 블랙 액자');
   assert.equal(tourProp('cat-gray', 'pendant'), null); // no matching pendant: the kit one stays
   // The featured sets keep their own titles.
   assert.equal(tourProp('mountain-white', 'sideLamp').userData.furnitureInfo.title, TOUR_PARTS.mwSideTable.title);

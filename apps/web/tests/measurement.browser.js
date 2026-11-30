@@ -1,5 +1,4 @@
 import { test, expect } from '@playwright/test';
-import {mockMap} from './map-fixtures.js';
 import { generatedFixture } from '../../../tests/fixtures/generated-asset.js';
 
 const image = {
@@ -10,7 +9,7 @@ const jobId = 'a'.repeat(32);
 
 // These tests supply a simulated API, independent of whether a real GPU is online.
 test.beforeEach(async({page},testInfo)=>{
-  await mockMap(page);
+  await page.route('https://**/*',route=>route.abort());
   if(testInfo.title.startsWith('web-only mode'))return;
   await page.route('**/furniture-registration.js*',async route=>{
     const response=await route.fetch(),source=await response.text();
@@ -40,10 +39,7 @@ test('existing service uploads an image, displays dimensions and retains the JSO
       } });
     }
   });
-  await page.goto('/');
-  await expect(page.locator('#space-panel')).toBeVisible();
-  await expect(page.locator('#furniture-panel')).toBeHidden();
-  await page.locator('#furniture-tab').click();
+  await page.goto('/?furniture=1');
   const chooserWait = page.waitForEvent('filechooser');
   await page.locator('#register-furniture').click();
   await (await chooserWait).setFiles(image);
@@ -68,7 +64,7 @@ test('existing service uploads an image, displays dimensions and retains the JSO
   await expect(page.locator('#result .dimensions')).toContainText('1,200 mm');
   await expect(result).toBeVisible();
   expect(uploads).toHaveLength(1);
-  expect(uploads[0].url()).toBe('http://127.0.0.1:5185/api/furniture/measure');
+  expect(uploads[0].url()).toBe('http://127.0.0.1:5173/api/furniture/measure');
   await page.screenshot({ path: testInfo.outputPath('service-image-measurement.png'), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -84,8 +80,7 @@ test('invalid image and unavailable server remain retryable without affecting JS
     uploads += 1;
     await route.fulfill({ status: 503, json: { detail: '측정 서버에 연결할 수 없습니다.' } });
   });
-  await page.goto('/');
-  await page.locator('#furniture-tab').click();
+  await page.goto('/?furniture=1');
   await page.locator('#furniture-image-file').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('not an image') });
   await expect(page.locator('#furniture-image-status')).toContainText('JPG, PNG, WebP');
   expect(uploads).toBe(0);
@@ -105,8 +100,7 @@ test('no detection and insufficient geometry never display invented dimensions',
       json: { status: 'completed', result: { outcome: objects.length ? 'insufficient_geometry' : 'no_detection', objects } },
     });
   });
-  await page.goto('/');
-  await page.locator('#furniture-tab').click();
+  await page.goto('/?furniture=1');
   await page.locator('#furniture-image-file').setInputFiles(image);
   await expect(page.locator('#image-measurement-result')).toContainText('가구를 찾지 못했습니다.', { timeout: 10000 });
   objects = [{ status: 'insufficient_geometry', label: 'chair', width_m: null, depth_m: null, height_m: null }];
@@ -126,15 +120,14 @@ test('web-only mode keeps the image preview and JSON tools without sending an AP
     expect(body).not.toBe(source);
     await route.fulfill({ response, body });
   });
-  await page.goto('/');
-  await expect(page.locator('#space-panel')).toBeVisible();
-  await expect(page.locator('#map-service')).toBeAttached();
-  await page.locator('#furniture-tab').click();
-  await expect(page.locator('#furniture-image-status')).toContainText('웹 전용 모드');
+  await page.goto('/?furniture=1');
+  await expect(page.locator('#space-panel')).toBeHidden();
+  await expect(page.getByRole('dialog', {name: '가구 등록'})).toBeVisible({timeout:90000});
+  await expect(page.locator('#register-furniture')).toContainText('사진 미리보기');
   await page.locator('#furniture-image-file').setInputFiles(image);
   await expect(page.locator('#furniture-image-preview')).toBeVisible();
   await expect(page.locator('#furniture-image-name')).toHaveText(image.name);
-  await expect(page.locator('#furniture-image-status')).toContainText('서버 전송은 하지 않습니다.');
+  await expect(page.locator('#furniture-image-status')).toContainText('이 기기에서만 사진을 미리 봅니다.');
   await expect(page.locator('#register-furniture')).toBeEnabled();
   await expect(page.locator('#image-measurement-result')).toBeHidden();
   await page.locator('#load-example').click();
@@ -152,7 +145,7 @@ test('measured image shows the generated GLB preview, downloads and 3D placement
       objects: [{ status: 'ok', width_m: .8, depth_m: .6, height_m: .75 }],
       generation: { status: 'completed', provider: 'stub-no-api', assets: [asset], errors: [], message: '테스트 테이블 · GPT 호출 없음' } } } });
   });
-  await page.goto('/'); await page.locator('#furniture-tab').click();
+  await page.goto('/?furniture=1');
   await page.locator('#furniture-image-file').setInputFiles(image);
   await expect(page.locator('.generated-preview')).toHaveAttribute('data-state', 'ready', { timeout: 15000 });
   await expect(page.locator('.generated-preview canvas')).toBeVisible();

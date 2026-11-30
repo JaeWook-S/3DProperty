@@ -43,8 +43,7 @@ body.touch-walking[data-house-tour] #tour-float:not([hidden]){display:flex}
 .tp-wrap{max-width:1136px;margin:0 auto;padding:36px 24px 80px}
 #tours-page h1{margin:0;outline:none;font-size:26px;font-weight:700;letter-spacing:-.8px;line-height:1.3}
 #tours-page h2{margin:0 0 16px;font-size:20px;font-weight:700;letter-spacing:-.5px}
-.tp-lede{margin:6px 0 0;font-size:14px;color:var(--sub)}
-.tp-lede,.td-summary,.td-room>p,.fit-verdict p{text-wrap:pretty}
+.td-summary,.td-room>p,.fit-verdict p{text-wrap:pretty}
 .tp-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px}
 .tp-mine{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .tp-mine>p{margin:0;font-size:13px;color:var(--sub)}
@@ -89,7 +88,6 @@ body.touch-walking[data-house-tour] #tour-float:not([hidden]){display:flex}
 .tp-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 20px}
 .tp-card{display:block;color:inherit;text-decoration:none}
 .tp-cover{position:relative;margin:0;aspect-ratio:4/3;border-radius:6px;overflow:hidden;background:var(--surface)}
-.tp-near{position:absolute;left:10px;top:10px;padding:4px 7px;border-radius:4px;background:var(--brand);color:#fff;font-size:12px;font-weight:700}
 .tp-picture{position:relative;width:100%;height:100%;overflow:hidden;background:linear-gradient(135deg,var(--a,#d6cab6),var(--b,#c69c6d) 62%,var(--c,#8a9a72))}
 .tp-picture img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .4s ease}
 .tp-card:hover .tp-picture img{transform:scale(1.03)}
@@ -98,8 +96,7 @@ body.touch-walking[data-house-tour] #tour-float:not([hidden]){display:flex}
 .tp-meta{margin:0;font-size:13px;color:var(--sub)}
 .tp-similar{margin:4px 0 0;font-size:13px;font-weight:600;color:var(--brand)}
 .tp-empty{padding:64px 16px;border-radius:6px;background:var(--surface);text-align:center}
-.tp-empty strong{font-size:17px}
-.tp-empty p{margin:8px 0 14px;font-size:14px;color:var(--sub)}
+.tp-empty strong{display:block;margin-bottom:14px;font-size:17px}
 .tp-ghost{padding:8px 14px;border:1px solid var(--line-strong);border-radius:6px;background:#fff;color:var(--ink);font-size:14px;font-weight:600;cursor:pointer}
 
 /* --- detail ------------------------------------------------------------------------------- */
@@ -127,7 +124,7 @@ body.touch-walking[data-house-tour] #tour-float:not([hidden]){display:flex}
 .td-photo figcaption{margin-top:14px;font-size:15px;line-height:1.8;color:var(--text);text-wrap:pretty}
 .td-space{display:block;margin-bottom:2px;font-size:13px;font-weight:700;color:var(--brand)}
 .td-theme{padding:28px;border-radius:8px;background:var(--surface)}
-.td-theme-lede{margin:0 0 18px;font-size:15px;line-height:1.75;color:var(--text)}
+.td-theme-meta{margin:0 0 18px;font-size:15px;line-height:1.75;color:var(--text)}
 .td-theme .td-overview-grid{grid-template-columns:1fr 1fr}
 .td-theme .td-overview-grid figure{background:#fff}
 .td-theme-actions{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 28px}

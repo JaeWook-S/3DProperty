@@ -31,8 +31,8 @@ export const TAG_GROUPS = [
     { id: 'classic', label: '클래식' }, { id: 'cozy', label: '포근한' },
   ] },
   { id: 'space', label: '공간', tags: [
-    { id: 'living', label: '거실' }, { id: 'bedroom', label: '침실' }, { id: 'dining', label: '주방·다이닝' },
-    { id: 'kids', label: '아이방' }, { id: 'office', label: '홈오피스' }, { id: 'storage', label: '수납·현관' },
+    { id: 'living', label: '거실' }, { id: 'bedroom', label: '침실' }, { id: 'dining', label: '주방과 다이닝' },
+    { id: 'kids', label: '아이방' }, { id: 'office', label: '홈오피스' }, { id: 'storage', label: '수납과 현관' },
     { id: 'pet', label: '반려동물' },
   ] },
   { id: 'color', label: '컬러', tags: [
@@ -120,7 +120,7 @@ const RAW = [
     home: { type: 'apartment', pyeong: 32, rooms: 3 }, popularity: 91, published: '2026-10-21',
     title: '아기 방은 핑크, 첫째 방은 블루그레이로 나눈 32평 가족 집',
     summary: '방마다 벽 색을 달리해 아이마다 자기 방을 갖게 했어요. 가구는 흰색과 원목으로 통일해 색이 많아도 차분해요.',
-    points: ['아기 방은 연한 핑크 벽과 흰 아기 침대', '첫째 방은 데이베드와 벽 선반 책상', '가구는 흰색·원목으로만 맞추기'],
+    points: ['아기 방은 연한 핑크 벽과 흰 아기 침대', '첫째 방은 데이베드와 벽 선반 책상', '가구는 흰색과 원목으로만 맞추기'],
     tags: { household: ['baby', 'family4'], style: ['cozy', 'natural'], space: ['kids', 'bedroom', 'dining'], color: ['pink', 'white'] },
     photos: [
       unsplash('5_OrHwAeo5Y', 'photo-1734965158037-972d2fbcd869', 'kids', '연한 핑크 벽에 흰 아기 침대와 검은 서랍장을 두었어요. 모빌과 작은 그림으로만 꾸몄어요.'),
@@ -163,7 +163,7 @@ const RAW = [
     home: { type: 'apartment', pyeong: 28, rooms: 2 }, popularity: 79, published: '2026-10-14',
     title: '호텔 같은 침실, 그레이지와 오렌지 쿠션으로 맞춘 28평',
     summary: '침실은 호텔처럼 침대와 협탁만 두고, 둥근 거울과 오렌지 쿠션으로 포인트를 줬어요. 거실은 낮은 소파와 유리 테이블로 가볍게 비웠어요.',
-    points: ['침대·협탁·거울만 둔 호텔식 침실', '그레이지 톤에 오렌지 쿠션 하나', '창가까지 비운 거실'],
+    points: ['침대, 협탁, 거울만 둔 호텔식 침실', '그레이지 톤에 오렌지 쿠션 하나', '창가까지 비운 거실'],
     tags: { household: ['couple'], style: ['modern', 'minimal'], space: ['bedroom', 'living', 'dining', 'office'], color: ['gray', 'brown'] },
     photos: [
       unsplash('i9Lp1hd5M-c', 'photo-1612320583049-eabe3c21bd94', 'bedroom', '패브릭 헤드보드 침대에 둥근 거울과 벽등을 달았어요. 쿠션은 오렌지로 맞췄어요.'),
@@ -192,7 +192,7 @@ const RAW = [
     home: { type: 'villa', pyeong: 15, rooms: 0 }, popularity: 72, published: '2026-10-19',
     title: '하얀 가구에 핑크 한 스푼, 15평 빌라 원룸',
     summary: '가구는 모두 흰색으로 골라 작은 집이 답답하지 않게 했어요. 쿠션과 꽃, 머그컵만 핑크로 맞춰 포인트를 줬어요.',
-    points: ['흰 소파·흰 식탁 의자로 넓어 보이게', '쿠션과 꽃만 핑크로', '침대 옆 작은 라운지 체어'],
+    points: ['흰 소파와 흰 식탁 의자로 넓어 보이게', '쿠션과 꽃만 핑크로', '침대 옆 작은 라운지 체어'],
     tags: { household: ['solo'], style: ['cozy', 'natural'], space: ['living', 'dining', 'bedroom'], color: ['pink', 'white'] },
     photos: [
       unsplash('7MGj75YLNTw', 'photo-1663756915301-2ba688e078cf', 'living', '흰 커튼과 흰 소파, 작은 TV장으로 거실을 가볍게 꾸몄어요.'),
@@ -206,7 +206,7 @@ const RAW = [
     home: { type: 'villa', pyeong: 17, rooms: 0 }, popularity: 69, published: '2026-10-17',
     title: '고양이와 사는 17평, 그레이 의자와 하얀 선반',
     summary: '둥근 흰 식탁에 회색 의자를 두고, 벽에는 얇은 선반을 달아 책과 그림을 올렸어요. 고양이가 올라가도 넘어지지 않는 낮고 무거운 가구를 골랐어요.',
-    points: ['모서리 없는 둥근 식탁', '고양이가 좋아하는 창가 의자', '벽 선반에 책·액자·바구니'],
+    points: ['모서리 없는 둥근 식탁', '고양이가 좋아하는 창가 의자', '벽 선반에 책, 액자, 바구니'],
     tags: { household: ['solo'], style: ['minimal', 'cozy'], space: ['pet', 'dining', 'storage'], color: ['gray', 'white'] },
     photos: [
       unsplash('A44l695RdC8', 'photo-1632489752105-4b2dc7d1c6b6', 'pet', '창가 식탁 의자는 고양이 자리예요. 회색 의자와 흰 식탁이 잘 어울려요.'),
@@ -247,8 +247,8 @@ const RAW = [
     id: 'gray-orange', by: BY.alexey, concept: 'hotel-minimal', palette: 'ivory-charcoal', lighting: 'day',
     home: { type: 'apartment', pyeong: 21, rooms: 1 }, popularity: 74, published: '2026-10-13',
     title: '그레이 톤에 오렌지 한 점, 유리 칸막이로 나눈 21평',
-    summary: '벽·바닥·가구를 모두 회색으로 맞추고 둥근 오렌지 테이블과 파란 화병만 색으로 남겼어요. 침실은 유리 칸막이로 나눠 거실이 더 넓어 보여요.',
-    points: ['회색 톤 위에 오렌지·블루 포인트 하나씩', '유리 칸막이 뒤 침실', '창가에 붙인 작은 책상'],
+    summary: '벽, 바닥, 가구를 모두 회색으로 맞추고 둥근 오렌지 테이블과 파란 화병만 색으로 남겼어요. 침실은 유리 칸막이로 나눠 거실이 더 넓어 보여요.',
+    points: ['회색 톤 위에 오렌지와 블루 포인트 하나씩', '유리 칸막이 뒤 침실', '창가에 붙인 작은 책상'],
     tags: { household: ['solo', 'couple'], style: ['minimal', 'modern'], space: ['living', 'dining', 'bedroom', 'office'], color: ['gray', 'white'] },
     photos: [
       unsplash('G52knRZZO6I', 'photo-1750764611091-93ac9e7d4c92', 'living', '창가에 낮은 소파와 둥근 오렌지 테이블, 흰 라운지 체어를 두었어요.'),
@@ -262,7 +262,7 @@ const RAW = [
     id: 'green-marble', by: BY.alexey, concept: 'wfh-studio', palette: 'charcoal-green', lighting: 'sunset',
     home: { type: 'apartment', pyeong: 23, rooms: 1 }, popularity: 67, published: '2026-10-12',
     title: '콘크리트 벽과 초록 대리석, 차분한 23평',
-    summary: '벽과 수납장을 금속·콘크리트 톤으로 맞추고, 주방 아일랜드만 초록 대리석으로 골랐어요. 침실은 타공 철판 칸막이로 가볍게 나눴어요.',
+    summary: '벽과 수납장을 금속과 콘크리트 톤으로 맞추고, 주방 아일랜드만 초록 대리석으로 골랐어요. 침실은 타공 철판 칸막이로 가볍게 나눴어요.',
     points: ['초록 대리석 아일랜드 하나로 포인트', '타공 철판 칸막이로 나눈 침실', '낮고 넓은 회색 소파'],
     tags: { household: ['couple'], style: ['modern', 'minimal'], space: ['living', 'dining', 'bedroom'], color: ['gray', 'green', 'black'] },
     photos: [
@@ -277,7 +277,7 @@ const RAW = [
     home: { type: 'villa', pyeong: 25, rooms: 2 }, popularity: 62, published: '2026-10-11',
     title: '패턴 타일 바닥에 빨간 의자, 25평 빌라의 지중해 무드',
     summary: '오래된 패턴 타일 바닥을 그대로 살리고, 하얀 벽에 빨간 의자와 그림으로 색을 더했어요. 둥근 거울과 시계 같은 소품은 한쪽 벽에 모아 걸었어요.',
-    points: ['패턴 타일 바닥은 그대로 살리기', '빨간 의자와 빨간 그림으로 색 맞추기', '시계·거울은 한 벽에 모아서'],
+    points: ['패턴 타일 바닥은 그대로 살리기', '빨간 의자와 빨간 그림으로 색 맞추기', '시계와 거울은 한 벽에 모아서'],
     tags: { household: ['couple'], style: ['classic', 'cozy'], space: ['living', 'dining', 'office'], color: ['white', 'red'] },
     photos: [
       unsplash('w1w7sQ8md0I', 'photo-1551806235-a05dd14a54c7', 'living', '패턴 타일 바닥 위에 체크 소파와 빨간 의자를 둔 거실이에요.'),
@@ -298,7 +298,7 @@ export const photoPage = (photo) => photo.page ?? `https://unsplash.com/photos/$
 /** Where a tour's photos come from, for its byline. */
 export const photoSource = (tour) => tour.source ?? 'Unsplash';
 /** "아파트 · 33평 · 방 3"; a home without a separate bedroom (rooms 0) is a 원룸. */
-export const homeLine = (home) => `${HOME_TYPES[home.type]} · ${home.pyeong}평 · ${home.rooms ? `방 ${home.rooms}` : '원룸'}`;
+export const homeLine = (home) => `${HOME_TYPES[home.type]} ${home.pyeong}평 ${home.rooms ? `방 ${home.rooms}` : '원룸'}`;
 
 /**
  * How close a home is to 우리 집: the same 주거형태 counts 2, the same 평수 band 2 (the next

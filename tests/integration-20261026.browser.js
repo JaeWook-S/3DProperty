@@ -128,9 +128,9 @@ test('home find reaches map and actual 112A and 168C households retain 2D and al
    }
   }
   await page.screenshot({path:info.outputPath('actual-168c-interior.png')});
-  await page.locator('#furniture-tab').click();await expect(page.locator('#furniture-image-status')).toHaveAttribute('data-state','offline');
+  await expect(page.locator('#furniture-tab')).toHaveCount(0);await page.goto(new URL('/?furniture=1',page.url()).href);await expect(page.getByRole('dialog',{name:'가구 등록'})).toBeVisible({timeout:90000});await expect(page.locator('#register-furniture')).toContainText('사진 미리보기');
   await page.locator('#furniture-image-file').setInputFiles({name:'offline-chair.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64')});
-  await expect(page.locator('#furniture-image-preview')).toBeVisible();await expect(page.locator('#furniture-image-status')).toContainText('서버 전송은 하지 않습니다');
+  await expect(page.locator('#furniture-image-preview')).toBeVisible();await expect(page.locator('#furniture-image-status')).toContainText('이 기기에서만 사진을 미리 봅니다');
   report.stages.push({stage:'measurement0-local-preview'});
   expect(report.furnitureRequests).toEqual([]);expect(report.errors).toEqual([]);expect(report.httpErrors).toEqual([]);report.passed=true;
  }finally{finish(report,info);}

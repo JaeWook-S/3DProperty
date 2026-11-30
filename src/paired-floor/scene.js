@@ -74,7 +74,7 @@ export function makeCommonArea(layout) {
 
 export function createPairedScene(container, callbacks={}) {
   const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power'});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.setClearColor(0xe5ebe3);
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.setClearColor(0xffffff);
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   container.append(renderer.domElement);
@@ -89,6 +89,7 @@ export function createPairedScene(container, callbacks={}) {
   const orbit=new OrbitControls(planCamera,renderer.domElement);orbit.enableDamping=false;orbit.maxPolarAngle=Math.PI/2-.04;
   const pointer=new PointerLockControls(walkCamera,renderer.domElement);pointer.pointerSpeed=.65;pointer.minPolarAngle=.15;pointer.maxPolarAngle=Math.PI-.15;
   let active=null,mode='overview',busy=false,sequence=0,frame=0,needsRender=true,disposed=false,previousTime=0,viewSpan=25;
+  let awaitingFirstFrame=false;
   const keys=new Set(),position=new THREE.Vector3(0,DEFAULT_EYE_HEIGHT,0),raycaster=new THREE.Raycaster();
   let drag=null,touchMovement=[0,0];
   const mark=()=>{needsRender=true;};const transportView=createTransportView(scene,mark);orbit.addEventListener('change',mark);pointer.addEventListener('change',mark);
@@ -221,7 +222,7 @@ export function createPairedScene(container, callbacks={}) {
     transportView.set(report,fraction);mark();
   }
   async function load(variant,fixture) {
-    const token=++sequence;busy=true;keys.clear();transportView.clear();callbacks.onLoading?.(true);if(document.pointerLockElement)document.exitPointerLock();
+    const token=++sequence;busy=true;awaitingFirstFrame=false;keys.clear();transportView.clear();callbacks.onLoading?.(true);if(document.pointerLockElement)document.exitPointerLock();
     let group=null;
     try {
       const layout=fixture.variants[variant];if(!layout)throw Error('공용층 배치 정의가 없습니다.');
@@ -265,7 +266,7 @@ export function createPairedScene(container, callbacks={}) {
       active={group,units,doors,common,layout,variant,batching,detailStats:details.stats,world:combinedWorld(staticTree,doors),doorById:new Map(doors.map(door=>[door.definition.id,door]))};
       scene.add(group);busy=false;
       const start=nearestSafe(layout.spawns.hall);if(!start)throw Error('공용 홀 시작 위치에 충돌이 있습니다.');
-      place(start,layout.commonArea.elevator.doorCenter);frameAll();callbacks.onReady?.(active);callbacks.onLoading?.(false);return true;
+      place(start,layout.commonArea.elevator.doorCenter);frameAll();callbacks.onReady?.(active);awaitingFirstFrame=true;return true;
     } catch(error) {
       if(token!==sequence)return false;busy=false;callbacks.onError?.(error);throw error;
     }
@@ -285,7 +286,10 @@ export function createPairedScene(container, callbacks={}) {
   renderer.domElement.addEventListener('pointerdown',event=>{if(mode!=='walk'||pointer.isLocked)return;drag={x:event.clientX,y:event.clientY,id:event.pointerId};renderer.domElement.setPointerCapture(event.pointerId);});
   renderer.domElement.addEventListener('pointermove',event=>{if(!drag||drag.id!==event.pointerId)return;walkCamera.rotation.y-=(event.clientX-drag.x)*.004;walkCamera.rotation.x=THREE.MathUtils.clamp(walkCamera.rotation.x-(event.clientY-drag.y)*.004,-1.4,1.4);drag.x=event.clientX;drag.y=event.clientY;mark();});
   renderer.domElement.addEventListener('pointerup',()=>{drag=null;});renderer.domElement.addEventListener('pointercancel',()=>{drag=null;});
-  renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();callbacks.onError?.(Error('3D 화면 연결이 끊겼습니다. 새로고침해 주세요.'));});
+  renderer.domElement.addEventListener('webglcontextlost',event=>{
+    event.preventDefault();sequence++;awaitingFirstFrame=false;
+    callbacks.onError?.(Error('3D 화면 연결이 끊겼습니다. 새로고침해 주세요.'));
+  });
   function animate(time) {
     if(disposed)return;requestAnimationFrame(animate);
     // Door motion already sweeps in <=0.02 progress increments; preserve time
@@ -302,6 +306,7 @@ export function createPairedScene(container, callbacks={}) {
     if(needsRender) {
       for(const unit of active?.units??[])unit.bakedLighting.sync();renderer.render(scene,mode==='overview'?planCamera:walkCamera);needsRender=false;frame++;
       const nearby=pickDoor();callbacks.onFrame?.({position:position.toArray(),door:nearby?.getState()??null,mode});
+      if(awaitingFirstFrame&&!busy){awaitingFirstFrame=false;callbacks.onLoading?.(false);}
     }
   }
   requestAnimationFrame(animate);resize();

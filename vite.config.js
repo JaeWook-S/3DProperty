@@ -1,3 +1,4 @@
+import { entryShell } from './tools/vite/entry-shell.js';
 import { furnitureApiConfig } from './tools/vite/furniture-api.js';
 import { defineConfig, loadEnv } from 'vite';
 export default defineConfig(async ({ mode, command }) => {
@@ -5,6 +6,7 @@ export default defineConfig(async ({ mode, command }) => {
   const furniture = await furnitureApiConfig({ command, env });
   return {
     base: './',
+    plugins: [entryShell()],
     define: furniture.define,
     // Other app builds replace dist directories on the shared NAS filesystem.
     server: {

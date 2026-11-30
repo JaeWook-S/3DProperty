@@ -43,7 +43,7 @@ if (command === 'ssh') {
   const directory = args[args.indexOf('--prefix') + 1];
   const app = directory.endsWith('/apps/web');
   record({ service: app ? 'web' : 'viewer', measurement: process.env.VITE_FURNITURE_MEASUREMENT_ENABLED, target: process.env.FURNITURE_API_TARGET });
-  service(app ? 5185 : 5173, app ? '<button id="space-tab">' : '<div id="viewport">', true);
+  service(app ? 5185 : 5173, app ? '<button id="map-service">' : '<div id="viewport">', true);
 } else if (command === 'curl') {
   const address = args.find(arg => arg.startsWith('http://'));
   const url = new URL(address);

@@ -91,7 +91,7 @@ test('edit view uses the CC0 preview, keeps orbit dragging, and clears cards on 
   await page.locator('#add-item').click(); await expect(page.locator('#add-item')).toBeEnabled();
   await hoverFurniture(page, 'catalog:modern-arm-chair-01');
   await page.locator('#furniture-hover-plus').click();
-  await expect(page.locator('#furniture-hover-name')).toHaveText('임시 상품 · 라운지 체어');
+  await expect(page.locator('#furniture-hover-name')).toHaveText('라운지 체어');
   await expect(page.locator('#furniture-hover-image')).toHaveAttribute('src', /\/modern-arm-chair-01\/preview\.png/);
   await expect.poll(() => page.locator('#furniture-hover-image').evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
   await page.screenshot({ path: info.outputPath('edit-3d-cc0-card.png') });

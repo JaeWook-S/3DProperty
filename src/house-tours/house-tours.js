@@ -26,7 +26,7 @@ const STATS_KEY = 'cortex-tour-stats';
 // Complexes with 3D plans. 새로운 집 찾기 searches this list; more complexes and homes
 // registered by viewers will join it.
 const COMPLEXES = [
-  { id: 'acro-river-park', name: '아크로 리버파크', region: '서울 서초구 반포동', address: LOCATION.address, map: LOCATION.map, units: '112A · 168C 기본형 / 확장형', keywords: ['아크로', 'acro', '리버파크', '반포', '서초', '서울', '한강'] },
+  { id: 'acro-river-park', name: '아크로 리버파크', region: '서울 서초구 반포동', address: LOCATION.address, map: LOCATION.map, units: '112A 168C 기본형 / 확장형', keywords: ['아크로', 'acro', '리버파크', '반포', '서초', '서울', '한강'] },
 ];
 const findComplexes = (text) => {
   const query = text.trim().toLowerCase();
@@ -136,7 +136,7 @@ export function createHouseTours(hooks, concepts) {
   function renderComplexes() {
     const found = findComplexes(search.value);
     results.replaceChildren(...(found.length ? found.map((c) => element('li', {}, element('button', { type: 'button', 'aria-pressed': 'true', onclick: () => hooks.findHome(c.name) },
-      element('strong', { text: c.name }), element('small', { text: `${c.address} · ${c.units}` })),
+      element('strong', { text: c.name }), element('small', { text: `${c.address} ${c.units}` })),
       element('a', { class: 'find-map', href: c.map, target: '_blank', rel: 'noopener', text: '지도에서 위치 보기' })))
       : [element('li', { class: 'find-empty', text: `‘${search.value.trim()}’에 맞는 단지가 없어요.` })]));
   }
@@ -162,7 +162,7 @@ export function createHouseTours(hooks, concepts) {
         type: 'button', role: 'radio', 'aria-checked': String(state.home === key), 'data-home': key,
         onclick: () => { state.home = key; saveHome(key); onPick(); }, text: planShort(key) }))));
   }
-  const myHomeLine = () => `${HOMES[state.home].label} · ${homeLine({ ...MY_HOME })}`;
+  const myHomeLine = () => `${HOMES[state.home].label} ${homeLine({ ...MY_HOME })}`;
 
   function card(tour) {
     const near = similarity(tour.home);
@@ -170,11 +170,10 @@ export function createHouseTours(hooks, concepts) {
       if (!plain(event)) return;
       event.preventDefault(); show('detail', tour.id);
     } },
-    element('figure', { class: 'tp-cover' }, photo(tour.photos[0], tour.title),
-      near.score >= 4 ? element('span', { class: 'tp-near', text: '우리 집과 비슷해요' }) : null),
+    element('figure', { class: 'tp-cover' }, photo(tour.photos[0], tour.title)),
     element('h3', { text: tour.title }),
-    element('p', { class: 'tp-meta', text: `${homeLine(tour.home)} · ${tour.tags.household.map(householdLabel).join(', ')}` }),
-    isSimilar(tour.home) ? element('p', { class: 'tp-similar', text: `같은 조건: ${near.same.join(' · ')}` }) : null));
+    element('p', { class: 'tp-meta', text: `${homeLine(tour.home)} ${tour.tags.household.map(householdLabel).join(', ')}` }),
+    isSimilar(tour.home) ? element('p', { class: 'tp-similar', text: `같은 조건: ${near.same.join(', ')}` }) : null));
   }
 
   // Re-rendering replaces the controls; put focus back on the one that was used.
@@ -222,13 +221,10 @@ export function createHouseTours(hooks, concepts) {
     const picked = Object.entries(state.filters).filter(([, tag]) => tag);
     const empty = element('div', { class: 'tp-empty' },
       element('strong', { text: '조건에 맞는 집들이가 없어요' }),
-      element('p', { text: state.onlySimilar ? '‘우리 집과 비슷한 집’을 끄거나 태그를 하나 줄여 보세요.' : '태그를 하나 줄여 보세요.' }),
       element('button', { type: 'button', class: 'tp-ghost', onclick: () => { clearFilters(); state.onlySimilar = false; renderGallery(); }, text: '조건 모두 지우기' }));
     page.replaceChildren(element('div', { class: 'tp-wrap' },
       element('header', { class: 'tp-head' },
-        element('div', {},
-          element('h1', { id: 'tours-title', tabindex: '-1', text: '집들이' }),
-          element('p', { class: 'tp-lede', text: '다른 집이 꾸민 모습을 보고, 마음에 드는 테마를 우리 집 평면에 맞춰 가져와요.' })),
+        element('h1', { id: 'tours-title', tabindex: '-1', text: '집들이' }),
         element('div', { class: 'tp-mine' }, element('p', {}, '우리 집 ', element('strong', { text: homeLine(MY_HOME) })), homeSwitch(renderGallery))),
       element('div', { class: 'tp-filterbar' },
         TAG_GROUPS.map(filter),
@@ -266,7 +262,7 @@ export function createHouseTours(hooks, concepts) {
     const preview = fit.items.filter((i) => i.status === 'replaced' || i.status === 'excluded').slice(0, 3);
     return element('div', { class: 'fit-card' },
       element('p', { class: 'fit-title', text: '이 테마를 우리 집에' }),
-      element('p', { class: 'fit-lede', text: `${conceptOf(tour).title} · ${PALETTES[tour.palette].name}` }),
+      element('p', { class: 'fit-lede', text: `${conceptOf(tour).title} ${PALETTES[tour.palette].name}` }),
       homeSwitch(() => renderDetail(tour)),
       verdictBox(fit),
       element('ul', { class: 'fit-counts' }, Object.entries(STATUS).map(([key, label]) => element('li', { class: `c-${key}` }, label, element('b', { text: String(fit.counts[key]) })))),
@@ -306,7 +302,7 @@ export function createHouseTours(hooks, concepts) {
         element('article', { class: 'td-main' },
           element('a', { class: 'tp-back', href: '?studio=1&tours=all', onclick: (event) => { if (!plain(event)) return; event.preventDefault(); show('gallery'); } }, icon('left', 16), '집들이'),
           element('h1', { id: 'tours-title', tabindex: '-1', text: tour.title }),
-          element('p', { class: 'td-byline' }, '사진 ', credit, ` · ${photoSource(tour)} · ${dateLabel(tour.published)}`),
+          element('p', { class: 'td-byline' }, '사진 ', credit, ` ${photoSource(tour)} ${dateLabel(tour.published)}`),
           element('div', { class: 'td-info' },
             element('dl', { class: 'td-facts' },
               [['주거형태', HOME_TYPES[tour.home.type]], ['평수', `${tour.home.pyeong}평`], ['방', tour.home.rooms ? `${tour.home.rooms}개` : '원룸'], ['가족', tour.tags.household.map(householdLabel).join(', ')]]
@@ -314,7 +310,7 @@ export function createHouseTours(hooks, concepts) {
             element('p', { class: 'td-keys' },
               element('span', {}, '스타일 ', element('b', { text: tour.tags.style.map((s) => tagLabel('style', s)).join(', ') })),
               element('span', {}, '컬러 ', element('b', { text: tour.tags.color.map((c) => tagLabel('color', c)).join(', ') })),
-              element('span', { class: 'td-near' }, '우리 집과 ', element('b', { text: near.same.length ? `${near.same.join(' · ')} 같아요` : '조건이 달라요' })))),
+              element('span', { class: 'td-near' }, '우리 집과 ', element('b', { text: near.same.length ? `${near.same.join(', ')} 같아요` : '조건이 달라요' })))),
           fitLine(tour),
           element('p', { class: 'td-summary', text: tour.summary }),
           element('section', { class: 'td-points' }, element('h2', { text: '이 집의 포인트' }),
@@ -322,9 +318,9 @@ export function createHouseTours(hooks, concepts) {
           element('section', { class: 'td-photos' }, element('h2', { text: '집 구경' }), photos),
           element('section', { class: 'td-theme', id: 'td-theme' },
             element('h2', { text: '이 테마를 우리 집에' }),
-            element('p', { class: 'td-theme-lede', text: `이 집의 분위기를 ${concept.title} 배치와 ${palette.name} 색감으로 우리 집(${PLANS[state.home]}) 평면에 다시 꾸몄어요. 방 크기가 달라 바뀌는 가구는 오른쪽에서 확인할 수 있어요.` }),
+            element('p', { class: 'td-theme-meta', text: `${concept.title} ${PLANS[state.home]}` }),
             element('div', { class: 'td-overview-grid' },
-              element('figure', {}, picture(tour, `${state.home}-living`, `우리 집 거실에 적용한 모습 (${planShort(state.home)})`), element('figcaption', { text: `우리 집 거실 · ${planShort(state.home)} · CORTEX 3D` })),
+              element('figure', {}, picture(tour, `${state.home}-living`, `우리 집 거실에 적용한 모습 (${planShort(state.home)})`), element('figcaption', { text: `우리 집 거실 ${planShort(state.home)}` })),
               element('figure', {}, picture(tour, `${state.home}-overview`, `우리 집 전체에 적용한 모습 (${planShort(state.home)})`), element('figcaption', { text: '천장을 걷어낸 3D 단면' }))),
             element('div', { class: 'td-theme-actions' },
               element('button', { type: 'button', class: 'btn btn-primary', onclick: () => startTour(tour), text: '우리 집에서 3D로 보기' }),
@@ -332,7 +328,7 @@ export function createHouseTours(hooks, concepts) {
             element('div', { class: 'td-palette' },
               element('div', { class: 'td-swatches' }, ['fabric', 'fabric2', 'wood', 'accent', 'rug', 'white'].map((slot) => element('i', { style: `background:${palette.colors[slot]}` }))),
               element('p', {}, element('strong', { text: palette.name }), ` — ${palette.note}`)),
-            element('figure', { class: 'td-plan' }, planDrawing(tour, state.home, mine.placements, new Map(), `우리 집 평면에 놓은 가구`), element('figcaption', { text: `평면 배치 · ${PLANS[state.home]}` })),
+            element('figure', { class: 'td-plan' }, planDrawing(tour, state.home, mine.placements, new Map(), `우리 집 평면에 놓은 가구`), element('figcaption', { text: `평면 배치 ${PLANS[state.home]}` })),
             element('table', { class: 'td-list' }, element('tbody', {}, list))),
           element('section', { class: 'td-more' }, element('h2', { text: '비슷한 집들이' }), element('ol', { class: 'tp-grid small' }, others))),
         element('aside', { class: 'td-aside' }, fitCard(tour))),
@@ -358,13 +354,13 @@ export function createHouseTours(hooks, concepts) {
     const full = state.home === THEME_PLAN;
     sheet.replaceChildren(element('div', { class: 'tp-sheet-body' },
       element('header', { class: 'tp-sheet-head' },
-        element('div', {}, element('p', { class: 'tp-sheet-label', text: '우리 집에 적용하기' }), element('h2', { id: 'tour-apply-title', text: `${conceptOf(tour).title} · ${PALETTES[tour.palette].name}` })),
+        element('div', {}, element('p', { class: 'tp-sheet-label', text: '우리 집에 적용하기' }), element('h2', { id: 'tour-apply-title', text: `${conceptOf(tour).title} ${PALETTES[tour.palette].name}` })),
         element('button', { type: 'button', class: 'tp-close', 'aria-label': '닫기', onclick: () => sheet.close() }, icon('close', 18))),
       homeSwitch(() => renderSheet(tour)),
       verdictBox(fit),
       element('div', { class: 'tp-compare' },
-        element('figure', {}, planDrawing(tour, THEME_PLAN, fit.from.placements, sourceMarks, '테마 기본 배치'), element('figcaption', { text: `테마 기본 배치 · ${planShort(THEME_PLAN)}` })),
-        element('figure', {}, planDrawing(tour, state.home, fit.to.placements, targetMarks, '우리 집에 맞춘 평면'), element('figcaption', { text: `우리 집 · ${planShort(state.home)}` }))),
+        element('figure', {}, planDrawing(tour, THEME_PLAN, fit.from.placements, sourceMarks, '테마 기본 배치'), element('figcaption', { text: `테마 기본 배치 ${planShort(THEME_PLAN)}` })),
+        element('figure', {}, planDrawing(tour, state.home, fit.to.placements, targetMarks, '우리 집에 맞춘 평면'), element('figcaption', { text: `우리 집 ${planShort(state.home)}` }))),
       element('ul', { class: 'tp-legend', 'aria-label': '평면 표시' },
         element('li', { class: 'l-moved', text: '자리 맞춤' }), element('li', { class: 'l-replaced', text: '바뀜' }), element('li', { class: 'l-excluded', text: '가져갈 수 없음' })),
       groups.length ? element('section', { class: 'tp-changes' }, element('h3', { text: '바뀌는 점' }), groups.map((room) => element('div', { class: 'tp-change-room' },
@@ -493,7 +489,7 @@ export function createHouseTours(hooks, concepts) {
     session.replaceChildren(
       element('span', { class: 'ts-label' }, element('i', { text: '미리보기' }), concept.short),
       element('div', { class: 'ts-rooms' }, rooms),
-      element('button', { type: 'button', class: 'ts-resume', onclick: () => hooks.resume(), title: 'WASD 이동 · 마우스 시선 · Esc로 메뉴 돌아가기', text: '직접 걷기' }),
+      element('button', { type: 'button', class: 'ts-resume', onclick: () => hooks.resume(), title: 'WASD 이동 마우스 시선 Esc로 메뉴 돌아가기', text: '직접 걷기' }),
       element('button', { type: 'button', class: 'ts-apply', onclick: () => openSheet(tour), text: '우리 집에 적용' }),
       element('button', { type: 'button', class: 'ts-exit', onclick: () => endTour(), text: '나가기' }));
     floatBar.replaceChildren(
@@ -526,7 +522,7 @@ export function createHouseTours(hooks, concepts) {
       const changed = fit.counts.replaced + fit.counts.excluded;
       count(tour.id, 'applies');
       showToast(`우리 집(${planShort(home)})에 적용했어요`,
-        `${conceptOf(tour).short} · ${changed ? `${changed}개 바뀜 · ` : ''}${fit.counts.moved ? `${fit.counts.moved}개 자리 맞춤` : '배치 그대로'}`, before);
+        `${conceptOf(tour).short} ${changed ? `${changed}개 바뀜 ` : ''}${fit.counts.moved ? `${fit.counts.moved}개 자리 맞춤` : '배치 그대로'}`, before);
     });
   }
   // 최근 적용한 테마 → 다시 적용, with the colors it had.
@@ -534,7 +530,7 @@ export function createHouseTours(hooks, concepts) {
     return applyTheme(entry, (before) => {
       const tour = entry.tour && tourById(entry.tour);
       showToast(`우리 집(${planShort(entry.plan)})에 다시 적용했어요`,
-        `${tour ? tour.title : CONCEPTS.find((c) => c.id === entry.concept).title} · ${PALETTES[entry.palette].name}`, before);
+        `${tour ? tour.title : CONCEPTS.find((c) => c.id === entry.concept).title} ${PALETTES[entry.palette].name}`, before);
     });
   }
   let toastTimer;

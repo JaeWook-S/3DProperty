@@ -17,11 +17,11 @@ test('107동 1104호 room selection has explicit 3D continuation and no measurem
  test.setTimeout(180000);const glbs=[],errors=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/\.glb(?:\?|$)/.test(r.url()))glbs.push(r.url());});
  await mockMap(page);await page.goto(start);await expect(page.locator('#plan-name')).toContainText('107동 1104호');
- await expect(page.locator('#plan-stage')).toContainText('방 배치를 비교');
+ await expect(page.locator('#plan-room-select')).toBeEnabled();
  await chooseRoom(page,'primary');await checkSelection(page,'primary');await expect(page.locator('#plan-open-3d')).toContainText('안방');
  await page.locator('#service-plan [data-room="living-kitchen-hall"]').focus();await page.keyboard.press('Enter');await checkSelection(page,'living-kitchen-hall');
  await expect(page.locator('#service-plan [data-room="living-kitchen-hall"]')).toBeFocused();
- await page.locator('#sample-variant').selectOption('112a-expanded-archisketch');await expect(page.locator('#plan-name')).toContainText('확장형');
+ const expanded=new URL(page.url());expanded.searchParams.set('sampleVariant','112a-expanded-archisketch');await page.goto(expanded.href);await expect(page.locator('#plan-name')).toContainText('확장형');
  await chooseRoom(page,'primary');await checkSelection(page,'primary');expect(glbs).toEqual([]);
  await page.evaluate(()=>window.__testFontReady);await page.locator('#plan-open-3d').scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('selected-room.png'),fullPage:true});
  await page.locator('#plan-open-3d').click();const interior=page.frameLocator('#service-viewer');

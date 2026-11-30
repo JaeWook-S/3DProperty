@@ -66,6 +66,7 @@ test('every visible label stays wholly within all 63 source rooms across mobile,
       data.rooms.forEach((room,index) => {
         const label = layoutRoomLabel({room,index,pixelsPerMeter:scale,measureText});
         if (label.mode === 'hidden') { assert.equal(label.bounds,null); return; }
+        assert.doesNotMatch(label.text, /[\u00b7\u318d]/u);
         assert.ok(containsLabelBox(room.polygon_m,label.bounds,label.padding),`${variant}/${room.id} at ${viewportWidth}px, zoom ${zoom}`);
         assert.ok(label.fontSize * scale >= 10 - 1e-9);
         if (label.lines.length > 1) wrapped++;

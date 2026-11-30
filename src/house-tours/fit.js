@@ -31,7 +31,7 @@ export function roomChange(from, to) {
   const a = sizeOf(from), b = sizeOf(to), parts = [];
   if (Math.abs(a.x - b.x) > 0.02) parts.push(`가로 ${meters(a.x)} → ${meters(b.x)}`);
   if (Math.abs(a.z - b.z) > 0.02) parts.push(`세로 ${meters(a.z)} → ${meters(b.z)}`);
-  return parts.length ? { text: parts.join(' · '), smaller: b.x * b.z < a.x * a.z - 0.01 } : null;
+  return parts.length ? { text: parts.join(', '), smaller: b.x * b.z < a.x * a.z - 0.01 } : null;
 }
 
 /**
@@ -59,8 +59,8 @@ export function compareFit(concept, source, target) {
       entry.reason = !targetRoom
         ? `우리 집에는 ${josa(name, '이', '가')} 없어요.`
         : change?.smaller
-          ? `${josa(name, '이', '가')} 작아져(${change.text}) 다른 가구·문과 겹치지 않는 자리가 없어요.`
-          : skip?.reason === '이 평면에서는 생략해요.' ? '이 평면에서는 빼도록 정해 둔 가구예요.' : '다른 가구·문과 겹치지 않는 자리가 없어요.';
+          ? `${josa(name, '이', '가')} 작아져(${change.text}) 다른 가구나 문과 겹치지 않는 자리가 없어요.`
+          : skip?.reason === '이 평면에서는 생략해요.' ? '이 평면에서는 빼도록 정해 둔 가구예요.' : '다른 가구나 문과 겹치지 않는 자리가 없어요.';
       entry.short = change?.smaller ? '방이 작아져 놓을 자리가 없어요.' : entry.reason;
       if (decor) { entry.reason += ' 소품이라 빼도 생활에는 지장이 없어요.'; entry.short += ' 소품이라 빼도 괜찮아요.'; }
     } else if (t.kind !== s.kind) {

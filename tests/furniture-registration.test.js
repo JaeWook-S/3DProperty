@@ -78,14 +78,14 @@ test('web-only registration previews the image and never sends it to the server'
   setupFurnitureImageRegistration({ button, input, panel, preview, name, metadata, status, measurementEnabled: false,
     onMeasurementStart: file => starts.push(file.name), onMeasurementComplete: job => completed.push(job),
   });
-  assert.match(status.textContent, /웹 전용 모드/);
+  assert.match(button.textContent, /사진 미리보기/);
   input.files = [imageFile()];
   await input.listeners.change();
   assert.equal(panel.hidden, false);
   assert.equal(name.textContent, 'chair.png');
   assert.match(metadata.textContent, /640 × 480px/);
   assert.match(preview.src, /^blob:/);
-  assert.match(status.textContent, /서버 전송은 하지 않습니다/);
+  assert.match(status.textContent, /이 기기에서만 사진을 미리 봅니다/);
   assert.equal(button.disabled, false);
   assert.equal(uploads, 0);
   assert.deepEqual(starts, ['chair.png']);

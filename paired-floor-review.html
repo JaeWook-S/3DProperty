@@ -1,2 +1,100 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>168C · 211A 공용층 시범</title><meta name="robots" content="noindex,nofollow"></head><body><div id="paired-floor-app"></div><script type="module" src="/src/paired-floor/main.js"></script></body></html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>한 층 보기 | CORTEX</title>
+  <meta name="robots" content="noindex,nofollow">
+  <link rel="stylesheet" href="./src/paired-floor/style.css">
+</head>
+<body data-load-state="loading">
+  <header class="floor-header">
+    <a class="floor-brand" href="./?studio=1" aria-label="CORTEX 홈">CORTEX</a>
+    <nav class="site-nav" aria-label="주요 메뉴">
+      <a id="floor-my-home" href="./?studio=1&amp;home=mine&amp;entry=overview">우리 집</a>
+      <a href="./?serviceView=map">새로운 집 찾기</a>
+      <a href="./?studio=1&amp;tours=all">집들이</a>
+      <a href="" aria-current="page">한 층 보기</a>
+    </nav>
+  </header>
+  <main id="paired-floor-app" class="workspace">
+    <aside inert>
+      <h1>한 층 보기</h1>
+      <p class="floor-address">아크로리버파크 168C / 211A</p>
+      <section class="panel">
+        <h2>평면</h2>
+        <label class="field">유형<select id="variant"><option value="basic">기본형</option><option value="expanded">확장형</option></select></label>
+        <div class="row"><button id="overview" aria-pressed="true">입체 전체</button><button id="top-view" aria-pressed="false">위에서 보기</button></div>
+        <div class="row"><button id="focus-common">복도와 승강기</button><button id="focus-211a">211A 가까이</button></div>
+      </section>
+      <section class="panel transport-panel">
+        <h2>가구 반입 검토</h2>
+        <form id="transport-form">
+          <fieldset class="cargo-dimensions">
+            <legend>포장 포함 치수</legend>
+            <label>가로 (cm)<input id="cargo-width" type="number" min="1" max="2000" step="0.1" value="50" required></label>
+            <label>깊이 (cm)<input id="cargo-depth" type="number" min="1" max="2000" step="0.1" value="50" required></label>
+            <label>높이 (cm)<input id="cargo-height" type="number" min="1" max="1000" step="0.1" value="90" required></label>
+          </fieldset>
+          <div class="row"><label class="field">목적지<select id="cargo-destination"><option value="211a">211A 현관 앞</option><option value="168c">168C 현관 앞</option></select></label><label class="field">면별 여유 (cm)<input id="cargo-clearance" type="number" min="0" max="30" step="0.1" value="2" required></label></div>
+          <label class="field">예시 치수<select id="cargo-preset"><option value="small">작은 가구 50 × 50 × 90</option><option value="turn">회전 여유 확인 80 × 80 × 90</option><option value="large">큰 수납장 110 × 100 × 180</option><option value="tall">높은 수납장 50 × 50 × 212</option><option value="chair">CC0 라운지 체어 82 × 98.7 × 102.3</option><option value="custom">직접 입력</option></select></label>
+          <button id="review-cargo" class="primary" type="submit" disabled>치수로 확인하기</button>
+        </form>
+        <div id="transport-results" aria-live="polite"></div>
+        <details class="cargo-basis"><summary>검토 기준 현재 공간 치수</summary><div id="cargo-space-size"></div><p>공용부는 가정 치수이며 현관 폭은 모델 문틀 사이 간격입니다. 열린 문짝과 문틀의 보수적인 외곽 상자를 경로에 포함합니다. 세운 상태의 외곽 상자와 0°, 90° 자세를 검사합니다. 기울이기, 분해, 사람, 운반장비, 중량은 제외합니다. 현관 개구부와 현관 앞까지의 동선을 나누어 검사하며 세대 안 진입은 아직 판정하지 않습니다.</p><p>예시 가구는 제품 실측값이 아닙니다. 정확한 반입 검토에는 포장 치수와 현장의 문, 복도, 승강기 유효 치수가 필요합니다.</p></details>
+      </section>
+      <section class="panel">
+        <h2>걸어서 둘러보기</h2>
+        <div class="stack">
+          <button class="primary" id="walk-hall">공용 홀에서 시작</button>
+          <div class="row"><button id="walk-211a">211A 실내</button><button id="walk-168c">168C 실내</button></div>
+          <button id="walk-elevator">엘리베이터에서 시작</button>
+        </div>
+        <label class="field room-field">시작 위치<select id="room-place"><option value="">방 선택</option></select></label>
+        <button id="resume" hidden>마우스로 시선 조작 시작</button>
+      </section>
+      <section class="panel">
+        <h2>문 상태</h2>
+        <div class="door-state"><span>211A 현관</span><b id="entry-211a-state">닫힘</b></div>
+        <div class="door-state"><span>168C 현관</span><b id="entry-168c-state">닫힘</b></div>
+        <div class="door-state"><span>엘리베이터</span><b id="elevator-state">닫힘</b></div>
+      </section>
+      <details class="layout-basis">
+        <summary>모델과 배치 기준</summary>
+        <p id="layout-note">세대 내부는 원본 좌표를 사용하며 공용부와 두 세대의 상대 위치는 가정한 배치입니다.</p>
+        <p>모델 단위는 1m입니다. 보행 시 눈높이는 1.60m, 몸통 폭은 0.44m입니다.</p>
+        <p>엘리베이터는 이 층에서 문을 여닫고 들어갈 수 있습니다. 층간 운행, 다른 라인, 계단, 피난 동선은 검토 범위에서 제외합니다.</p>
+      </details>
+    </aside>
+    <div class="viewport-wrap">
+      <div id="viewport" aria-busy="true" aria-label="두 세대와 공용 복도 3D 공간"></div>
+      <div class="view-top"><strong id="view-title">공용층 전체 보기</strong><span id="view-subtitle"></span></div>
+      <div id="crosshair"></div><button id="interaction" hidden></button>
+      <div id="mobile-controls" aria-label="이동 조작">
+        <button class="turn" id="turn-left" aria-label="왼쪽 보기">↶</button><button data-move="1,0" aria-label="앞으로 이동">↑</button><button class="turn" id="turn-right" aria-label="오른쪽 보기">↷</button>
+        <button data-move="0,-1" aria-label="왼쪽 이동">←</button><button data-move="-1,0" aria-label="뒤로 이동">↓</button><button data-move="0,1" aria-label="오른쪽 이동">→</button>
+      </div>
+      <div id="status" role="status"></div><svg id="minimap" aria-label="두 세대와 공용부 위치도"></svg>
+      <div id="loading" class="scene-placeholder" role="status" aria-label="한 층 보기 준비 중">
+        <span class="paired-outline" aria-hidden="true"></span>
+      </div>
+      <div id="floor-load-error" role="alert" hidden>
+        <p id="floor-error-message">한 층 보기를 열지 못했습니다.</p>
+        <a href="">다시 열기</a>
+      </div>
+      <div id="transport-scrubber" hidden><div><strong>가구 운반 경로</strong><button id="hide-cargo" aria-label="가구 경로 표시 닫기">닫기</button></div><p>열린 문짝과 문틀 포함 엘리베이터 → 현관 앞</p><label for="cargo-progress">경로 위치 <output id="cargo-percent">0%</output></label><input id="cargo-progress" type="range" min="0" max="100" value="0" step="1"><p id="cargo-pose-state"></p></div>
+    </div>
+  </main>
+  <script>
+    window.addEventListener('error', event => {
+      if (event.target instanceof HTMLScriptElement && event.target.type === 'module') {
+        document.body.dataset.loadState = 'error';
+        document.getElementById('viewport').setAttribute('aria-busy', 'false');
+        document.getElementById('loading').hidden = true;
+        document.getElementById('floor-load-error').hidden = false;
+      }
+    }, true);
+  </script>
+  <script type="module" src="./src/paired-floor/main.js"></script>
+</body>
+</html>

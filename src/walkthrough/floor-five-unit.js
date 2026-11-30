@@ -129,7 +129,7 @@ export async function loadFiveUnitFloor(variant = 'expanded', {
     const box = visibleMeshBounds(unit.model); boundsByUnit[unit.id] = box;
     (boundsByUnit[unit.type] ??= new THREE.Box3()).union(box); bounds.union(box);
     const center = box.getCenter(new THREE.Vector3()); center.y = box.max.y + .35;
-    const sprite = labelFactory(`${unit.id}호 · ${unit.type.toUpperCase()}`, center);
+    const sprite = labelFactory(`${unit.id}호 ${unit.type.toUpperCase()}`, center);
     if (sprite) {
       sprite.userData.focus = unit.id; sprite.userData.unitType = unit.type;
       root.add(sprite);

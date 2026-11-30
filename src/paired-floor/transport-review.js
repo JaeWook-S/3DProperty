@@ -204,7 +204,7 @@ export function reviewPairedFloorTransport(layoutVariant,input={}) {
   return {valid:true,cargo,clearance,targetUnitId:target.id,environment,openings,elevator,route,
     assumptions:['공용부 치수와 배치는 가정입니다. 실제 건물 실측에 의한 운반 보증이 아닙니다.',
       environment.doorMode==='fully-open'?'문짝을 제외한 개구부 기준 경로이며 화면의 현재 문 상태와 별개입니다.':'입력한 문 위치를 고정해 검사했습니다. 문을 움직이는 과정은 검사하지 않습니다.',
-      '세워서 이동하는 외곽 상자를 검사합니다. 기울이기·분해·사람·운반 장비는 포함하지 않습니다.',
-      '경로는 가구 앞면이 현관 개구부에 도착하는 공용부 구간까지입니다. 세대 내부 진입·회전은 검사하지 않습니다.',
+      '세워서 이동하는 외곽 상자를 검사합니다. 기울이기, 분해, 사람, 운반 장비는 포함하지 않습니다.',
+      '경로는 가구 앞면이 현관 개구부에 도착하는 공용부 구간까지입니다. 세대 내부 진입, 회전은 검사하지 않습니다.',
       '문 개구부, 엘리베이터 내부 수용, 시험 경로 결과는 별개의 검사입니다. 막힌 시험 경로가 모든 운반 방법의 불가능을 뜻하지 않습니다.']};
 }

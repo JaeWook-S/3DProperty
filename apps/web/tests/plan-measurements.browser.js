@@ -45,7 +45,7 @@ test('actual concave room widths differ from bounds and remain in meters after z
  await page.locator('#plan-zoom-in').click();await expect(page.locator('.measurement-values')).toContainText('2.310 m');
  await pick(page,6,8);await expect(page.locator('.measurement-values')).toContainText('가로 2.744 m');
  await pick(page,6,6.8);await expect(page.locator('.measurement-values')).toContainText('가로 2.310 m');
- await page.locator('#plan-fit').click();await expect(page.locator('.measurement-basis')).toContainText('가구·문짝·마감 두께와 통행 여유를 반영한 값이나 현장 실측값은 아닙니다');
+ await page.locator('#plan-fit').click();await expect(page.locator('.measurement-basis')).toContainText('가구, 문짝, 마감 두께와 통행 여유를 반영한 값이나 현장 실측값은 아닙니다');
  expect(heavy).toEqual([]);expect(errors).toEqual([]);
  fs.writeFileSync(new URL('axes.json',out),JSON.stringify({passed:true,heavy,errors,mouseOverlay,pointerErrorPixels,overlay,referenceInput:'fractional DOM event; real mouse input checked separately',narrow:2.310,wide:2.744,units:'m'},null,2));
 });

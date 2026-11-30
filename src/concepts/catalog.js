@@ -10,7 +10,7 @@
 //   variants  : per-plan overrides; null drops the piece on that plan with `note`
 
 export const HOUSEHOLDS = [
-  { id: 'solo', label: '1인 · 재택', people: 1, hint: '혼자 살며 집에서 일해요' },
+  { id: 'solo', label: '1인 재택', people: 1, hint: '혼자 살며 집에서 일해요' },
   { id: 'couple', label: '신혼 2인', people: 2, hint: '둘이 쓰는 서재와 드레스룸' },
   { id: 'baby', label: '영유아 3인', people: 3, hint: '아기와 함께하는 놀이 중심' },
   { id: 'family4', label: '4인 가족', people: 4, hint: '자녀 둘, 방마다 쓰임이 분명하게' },
@@ -41,7 +41,7 @@ export const PALETTES = {
   },
   'cream-pastel': {
     name: '크림 & 파스텔', mood: 'soft', finish: 'oak',
-    note: '부드러운 크림 바탕에 하늘·살구색, 아이 방에 편안해요',
+    note: '부드러운 크림 바탕에 하늘, 살구색, 아이 방에 편안해요',
     wall: '#f4e6dd',
     colors: { fabric: '#eee3d3', fabric2: '#f2c6b1', wood: '#e3cba5', woodDark: '#b39373', metal: '#8e8a83', accent: '#9cc6d9', rug: '#f6f1e7', rugPattern: '#f2c6b1', bedding: '#fbf8f2', white: '#f8f5ee', pot: '#f0d9c4' },
   },
@@ -143,7 +143,7 @@ export const CONCEPTS = [
     tagline: '거실 놀이 매트와 놀이방, 부모 침대 곁 아기 침대',
     story: '모서리 있는 테이블 대신 넓은 놀이 매트를 깔고 서쪽 방을 놀이방으로 꾸몄어요. 아기 침대는 밤에 돌보기 쉽도록 부모 침대 옆에 두었어요.',
     palettes: ['cream-pastel', 'sage-white', 'oat-oak'], keep: ['king'],
-    rooms: { [L]: '놀이 거실', [W]: '놀이방', [C]: '부모 서재', [M]: '부모·아기 침실', [K]: '다이닝' },
+    rooms: { [L]: '놀이 거실', [W]: '놀이방', [C]: '부모 서재', [M]: '부모, 아기 침실', [K]: '다이닝' },
     items: [
       { kind: 'playMat', room: L, face: 'south', x: ['mid', -0.15], z: ['mid', 0] },
       { kind: 'loveseat', room: L, face: 'west', x: ['max', 0.04], z: ['mid', 0] },
@@ -208,7 +208,7 @@ export const CONCEPTS = [
     tagline: '로우 소파와 낮은 수납장만 둔 거실, 게스트룸과 작은 서재',
     story: '거실에는 TV 대신 낮은 수납장을 두고 로우 소파와 러그만 남겨 호텔 라운지처럼 비웠어요. 작은 방 하나는 퀸 침대를 창가에 둔 게스트룸, 다른 하나는 옷장과 책상을 둔 서재 겸 드레스룸이에요.',
     palettes: ['ivory-charcoal', 'greige-terracotta', 'sage-white', 'stone-walnut'], keep: ['king'],
-    rooms: { [L]: '라운지 거실', [W]: '게스트룸', [C]: '서재 · 드레스룸', [M]: '침실', [K]: '다이닝' },
+    rooms: { [L]: '라운지 거실', [W]: '게스트룸', [C]: '서재 드레스룸', [M]: '침실', [K]: '다이닝' },
     items: [
       { kind: 'rugRect', room: L, face: 'west', x: ['mid', 0.2], z: ['mid', 0], candidates: [{ face: 'south' }] },
       { kind: 'sofaLow', room: L, face: 'west', x: ['max', 0.04], z: ['mid', 0], candidates: [{ kind: 'sofa3' }] },
@@ -227,7 +227,7 @@ export const CONCEPTS = [
     tagline: '벽면 서가와 라운지 체어, 피아노 방과 서재 겸 손님방',
     story: '거실 한쪽 벽을 서가로 채우고 러그 위에 소파와 라운지 체어를 마주 두어 북카페처럼 꾸몄어요. 작은 방 하나는 피아노와 독서 의자를 둔 음악 방, 다른 하나는 책상과 싱글 침대를 둔 서재 겸 손님방이에요.',
     palettes: ['burgundy-brass', 'walnut-navy', 'oat-oak', 'gray-olive'], keep: ['king'],
-    rooms: { [L]: '북카페 거실', [W]: '서재 · 손님방', [C]: '피아노 방', [M]: '부부 침실', [K]: '다이닝' },
+    rooms: { [L]: '북카페 거실', [W]: '서재 손님방', [C]: '피아노 방', [M]: '부부 침실', [K]: '다이닝' },
     items: [
       { kind: 'rugRound', room: L, face: 'south', x: ['mid', 0.12], z: ['mid', 0] },
       { kind: 'sofa3', room: L, face: 'west', x: ['max', 0.04], z: ['mid', 0] },
@@ -300,7 +300,7 @@ export const NEEDS = {
   ],
   couple: [
     { key: 'sleeps', min: 2, label: '2인 침대' },
-    { key: 'desks', min: 1, label: '서재 · 업무' },
+    { key: 'desks', min: 1, label: '서재 업무' },
     { key: 'dining', min: 2, label: '2인 이상 식탁' },
   ],
   baby: [

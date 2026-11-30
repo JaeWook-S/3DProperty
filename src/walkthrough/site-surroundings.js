@@ -17,7 +17,7 @@ function strip(a,b,width,y){const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz
 function distanceToSegment(x,z,a,b){const dx=b[0]-a[0],dz=b[1]-a[1];const t=THREE.MathUtils.clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz),0,1);return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t);}
 
 export function createSiteSurroundings(parent,site,invalidate=()=>{}) {
- const group=new THREE.Group();group.name='Mapped neighbourhood · OSM / decorative surfaces';parent.add(group);
+ const group=new THREE.Group();group.name='Mapped neighbourhood OSM / decorative surfaces';parent.add(group);
  const status={state:'loading',source:surroundingsSourceUrl,treePositionsSurveyed:false,continuousAnimation:false,counts:{}};
  const ready=fetch(surroundingsSourceUrl).then(r=>{if(!r.ok)throw Error(`Surroundings HTTP ${r.status}`);return r.json();}).then(data=>{
   const grass=new THREE.MeshStandardMaterial({color:0xb7c3a7,map:grainMap('#819073',9),roughness:1});
@@ -41,7 +41,7 @@ export function createSiteSurroundings(parent,site,invalidate=()=>{}) {
   for(const b of data.buildings){const g=new THREE.ExtrudeGeometry(path(b.polygon),{depth:b.height_m,bevelEnabled:false,curveSegments:1});g.rotateX(-Math.PI/2);
    for(const part of g.groups){const section=new THREE.BufferGeometry();for(const [name,a] of Object.entries(g.attributes))section.setAttribute(name,new THREE.BufferAttribute(a.array.slice(part.start*a.itemSize,(part.start+part.count)*a.itemSize),a.itemSize));(part.materialIndex===0?roofs:walls).push(section);}g.dispose();
   }
-  merge(group,'Neighbour building walls · approximate heights',walls,new THREE.MeshStandardMaterial({color:0xdfdfd3,map:facadeMap(),roughness:.88}));merge(group,'Neighbour building roofs',roofs,new THREE.MeshStandardMaterial({color:0x9ea5a0,roughness:.9}));
+  merge(group,'Neighbour building walls approximate heights',walls,new THREE.MeshStandardMaterial({color:0xdfdfd3,map:facadeMap(),roughness:.88}));merge(group,'Neighbour building roofs',roofs,new THREE.MeshStandardMaterial({color:0x9ea5a0,roughness:.9}));
   const occupied=[...data.buildings.map(b=>b.polygon),...site.buildings.flatMap(b=>b.parts.map(p=>p.footprint_m))].map(p=>({polygon:p,...bounds(p)}));
   const land=[{polygon:site.site_boundary_m,kind:'site'},...data.green.filter(p=>p.kind!=='pitch')];const positions=[],used=new Set(),rand=random(20261025);
   const waterAt=(x,z)=>data.water.some(w=>inside([x,z],w.outer)&&!w.holes.some(h=>inside([x,z],h)));
@@ -61,7 +61,7 @@ export function createSiteSurroundings(parent,site,invalidate=()=>{}) {
   const crowns=new THREE.InstancedMesh(crownGeometry,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),positions.length);
   const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.32,2.6,5),new THREE.MeshStandardMaterial({color:0x665a45,roughness:1}),positions.length);
   const dummy=new THREE.Object3D(),color=new THREE.Color();positions.forEach(([x,z,size],i)=>{dummy.position.set(x,size*.84+2.1,z);dummy.rotation.y=rand()*Math.PI;dummy.scale.set(size,size*(.9+rand()*.45),size*(.8+rand()*.4));dummy.updateMatrix();crowns.setMatrixAt(i,dummy.matrix);color.setHSL(.235+rand()*.055,.23+rand()*.17,.25+rand()*.13).convertSRGBToLinear();crowns.setColorAt(i,color);dummy.position.set(x,1.3,z);dummy.scale.setScalar(1);dummy.updateMatrix();trunks.setMatrixAt(i,dummy.matrix);});
-  crowns.name='Decorative park trees · not surveyed';trunks.name='Tree trunks';crowns.castShadow=crowns.receiveShadow=true;trunks.castShadow=false;crowns.computeBoundingSphere();trunks.computeBoundingSphere();group.add(crowns,trunks);
+  crowns.name='Decorative park trees not surveyed';trunks.name='Tree trunks';crowns.castShadow=crowns.receiveShadow=true;trunks.castShadow=false;crowns.computeBoundingSphere();trunks.computeBoundingSphere();group.add(crowns,trunks);
   status.state='ready';status.counts={water:data.water.length,green:data.green.length,buildings:data.buildings.length,roads:data.roads.length,trees:positions.length,drawObjects:group.children.length};status.geometryTriangles=group.children.reduce((n,o)=>n+((o.geometry?.index?.count||o.geometry?.attributes.position?.count||0)/3)*(o.isInstancedMesh?o.count:1),0);status.waterHoleCount=data.water.reduce((n,w)=>n+w.holes.length,0);status.treeBoundsChecked=true;
   parent.userData.surroundingsShadowsDirty=true;invalidate();return status;
  }).catch(error=>{status.state='fallback';status.error=error.message;invalidate();return status;});

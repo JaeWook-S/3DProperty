@@ -15,7 +15,6 @@ import './touch-walk.css';
 const euler = new Euler(0, 0, 0, 'YXZ');
 /** Knob travel for full speed, as a fraction of the stick's diameter. */
 const STICK_TRAVEL = 0.38;
-const HINT_MS = 5000;
 const FULLSCREEN_ICON = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5"/></svg>';
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
@@ -35,7 +34,6 @@ export class TouchWalkControls extends EventDispatcher {
     this.look = null;
     this.lastPointerType = null;
     this.actionText = '';
-    this.hintShown = false;
     const input = new URLSearchParams(location.search).get('input');
     this.forced = ['touch', 'mouse'].includes(input) ? input : null;
     this.listeners = new AbortController();
@@ -57,14 +55,12 @@ export class TouchWalkControls extends EventDispatcher {
     this.element.hidden = false;
     document.body.classList.add('touch-walking');
     this.syncFullscreen();
-    this.showHint();
     this.dispatchEvent({ type: 'lock' });
   }
 
   unlock() {
     if (!this.isLocked) return;
     this.releaseGestures();
-    this.hideHint();
     this.setAction(null);
     this.isLocked = false;
     this.element.hidden = true;
@@ -97,7 +93,6 @@ export class TouchWalkControls extends EventDispatcher {
         <button type="button" class="touch-fullscreen" aria-label="전체 화면" aria-pressed="false" hidden>${FULLSCREEN_ICON}</button>
         <button type="button" class="touch-exit">둘러보기 종료</button>
       </div>
-      <p class="touch-hint" role="status" hidden>왼쪽 아래 방향키로 걷고, 화면을 밀어 둘러보세요.<br>문 앞에서는 오른쪽 아래 버튼으로 여닫아요.</p>
       <div class="touch-stick-zone">
         <div class="touch-stick" role="img" aria-label="이동 방향키">
           <span class="touch-arrow" data-arrow="up"></span><span class="touch-arrow" data-arrow="right"></span>
@@ -109,7 +104,6 @@ export class TouchWalkControls extends EventDispatcher {
     this.stickZone = root.querySelector('.touch-stick-zone');
     this.stickBase = root.querySelector('.touch-stick');
     this.knob = root.querySelector('.touch-knob');
-    this.hint = root.querySelector('.touch-hint');
     this.actionButton = root.querySelector('.touch-action');
     this.fullscreenButton = root.querySelector('.touch-fullscreen');
     root.querySelector('.touch-exit').addEventListener('click', () => this.unlock());
@@ -143,7 +137,6 @@ export class TouchWalkControls extends EventDispatcher {
   pointerDown(event) {
     if (!this.isLocked || (event.pointerType === 'mouse' && event.button !== 0)) return;
     if (event.target.closest('button')) return; // buttons handle their own clicks
-    this.hideHint();
     if (!this.stick && event.target.closest('.touch-stick-zone')) this.startStick(event);
     else if (!this.look) this.startLook(event);
     else return; // a third finger is ignored
@@ -236,18 +229,6 @@ export class TouchWalkControls extends EventDispatcher {
   deviceCoordinates(clientX, clientY) {
     const rect = (this.surface ?? this.element).getBoundingClientRect();
     return { x: (clientX - rect.left) / rect.width * 2 - 1, y: -(clientY - rect.top) / rect.height * 2 + 1 };
-  }
-
-  showHint() {
-    if (this.hintShown) return;
-    this.hintShown = true;
-    this.hint.hidden = false;
-    this.hintTimer = setTimeout(() => this.hideHint(), HINT_MS);
-  }
-
-  hideHint() {
-    clearTimeout(this.hintTimer);
-    this.hint.hidden = true;
   }
 
   syncFullscreen() {

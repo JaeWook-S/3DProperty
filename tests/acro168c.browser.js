@@ -9,7 +9,7 @@ test('168C finishes, room navigation and return to both 112A models',async({page
  await page.locator('#select-building').click();await page.locator('#open-unit').click();
  await expect(page.locator('body')).toHaveAttribute('data-studio-mode','overview');
  await expect(page.locator('#studio-model')).toHaveValue('168c-expanded');
- await expect(page.locator('#nav-plan')).toHaveText('168C · 확장형');
+ await expect(page.locator('#nav-plan')).toHaveText('168C 확장형');
  const viewbox=(await page.locator('#layout-plan').getAttribute('viewBox')).split(' ').map(Number);expect(viewbox[2]).toBeGreaterThan(20);
  expect((await state(page)).standing).toBe(true);expect((await state(page)).scale).toEqual([1,1,1]);
  expect((await state(page)).doors.filter(d=>d.type==='sliding')).toHaveLength(2);
@@ -18,7 +18,7 @@ test('168C finishes, room navigation and return to both 112A models',async({page
   await page.locator('#studio-room').selectOption(room);await page.locator('#room-walk').click();
   await expect.poll(async()=>(await state(page)).locked).toBe(true);
   expect((await state(page)).standing,room).toBe(true);
-  await expect(page.locator('#minimap-variant')).toHaveText('168C · 확장형');
+  await expect(page.locator('#minimap-variant')).toHaveText('168C 확장형');
   if(room==='living')await page.screenshot({path:info.outputPath('168c-living.png')});
   await page.evaluate(()=>document.exitPointerLock());
  }

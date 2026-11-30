@@ -1,10 +1,18 @@
 import { test, expect } from '@playwright/test';
+import { displayText } from '../src/display-text.js';
 import { generatedFixture } from './fixtures/generated-asset.js';
 
 const { asset, bytes } = generatedFixture();
 
 test('Studio image registration automatically places the resulting GLB in the selected room', async ({ page }) => {
   const jobId = asset.asset_id.slice(0, 32);
+  await page.route('**/furniture-registration.js*', async route => {
+    const response = await route.fetch();
+    const source = await response.text();
+    const body = source.replace("measurementEnabled = import.meta.env?.VITE_FURNITURE_MEASUREMENT_ENABLED !== '0'", 'measurementEnabled = true');
+    expect(body).not.toBe(source);
+    await route.fulfill({ response, body });
+  });
   await page.route('**/api/furniture/**', route => {
     const url = route.request().url();
     if (url.endsWith('/assets')) return route.fulfill({ json: { assets: [] } });
@@ -16,15 +24,18 @@ test('Studio image registration automatically places the resulting GLB in the se
   });
   await page.goto('/?variant=112a-expanded-archisketch&test=1&quality=light');
   await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'complex', { timeout: 90000 });
-  await page.locator('#hero-building').click(); await page.locator('#open-unit').click();
-  await page.locator('#studio-room').selectOption('Living front'); await page.locator('#room-edit').click();
+  await page.locator('#open-my-home').click();
+  await page.locator('#room-edit').click();
+  const [room] = await page.locator('#ix-fn-room').selectOption({ index: 2 });
+  await page.locator('#open-furniture-registration').click();
   await page.locator('#furniture-image-file').setInputFiles({ name: 'table.png', mimeType: 'image/png',
     buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64') });
   await expect(page.locator('#studio-status')).toContainText('테스트 모델 1개를 배치', { timeout: 15000 });
   await expect(page.locator('#register-furniture')).toBeEnabled();
-  await expect(page.locator('#selected-item option:checked')).toHaveText(asset.title);
+  await page.locator('#close-furniture-registration').click();
+  await expect(page.locator('#selected-item option:checked')).toHaveText(displayText(asset.title));
   const state = await page.evaluate(() => window.__studio.inspect());
-  expect(state.roomId).toBe('Living front');
+  expect(state.roomId).toBe(room);
   expect(state.items.filter(item => item.kind === `generated:${asset.asset_id}` && !item.deleted)).toHaveLength(1);
 });
 
@@ -35,7 +46,7 @@ test('a generated GLB opens in Studio, moves, rotates and restores after reload'
     ? { contentType: 'model/gltf-binary', body: bytes } : { json: { assets: [asset] } }));
   await page.goto(`/?variant=112a-expanded-archisketch&test=1&quality=light&furnitureAsset=${asset.asset_id}`);
   await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'edit', { timeout: 90000 });
-  await expect(page.locator('#selected-item option')).toContainText([asset.title]);
+  await expect(page.locator('#selected-item option')).toContainText([displayText(asset.title)]);
   await expect(page.locator('#studio-status')).toContainText('테스트 모델');
   const inspect = () => page.evaluate(() => window.__studio.inspect());
   let state = await inspect();

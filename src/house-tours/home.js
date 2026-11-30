@@ -3,8 +3,8 @@
 // the 집들이) that open the matching 집들이, and the registered complexes. It reuses the studio's
 // #location-hero (shown in complex mode before a building is picked) and keeps the studio's
 // complex photo and #hero-building button. Also adds the header search.
-import { TOURS, TAG_GROUPS, HOME_TYPES, MY_HOME, tagLabel, photoURL, homeLine } from './tours.js';
-import { HOMES, readHome } from '../walkthrough/my-home.js';
+import { TOURS, TAG_GROUPS, HOME_TYPES, tagLabel, photoURL, homeLine } from './tours.js';
+import { HOMES, myHomeUrl, readHome } from '../walkthrough/my-home.js';
 import { VARIANTS, resolveVariant } from '../walkthrough/variants.js';
 import { navigationRooms } from '../walkthrough/minimap-geometry.js';
 import { LOCATION } from '../walkthrough/location.js';
@@ -13,7 +13,6 @@ import { element, svg, icon, homeImage, photo as tourPhoto } from './ui.js';
 import './home.css';
 
 const $ = (id) => document.getElementById(id);
-const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const plain = (event) => !(event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1);
 const countBy = (group, tag) => TOURS.filter((tour) => tour.tags[group].includes(tag)).length;
 // Six spaces on the home page; the gallery's 공간 filter lists them all.
@@ -39,7 +38,7 @@ function planFacts(plan) {
   const beds = rooms.filter((r) => /^(primary|bedroom-\d+)$/.test(r.id)).length;
   const baths = rooms.filter((r) => /bath/.test(r.id)).length;
   const living = rooms.find((r) => r.id === 'living-kitchen-hall');
-  return `방 ${beds} · 욕실 ${baths}${living?.area_m2 ? ` · 거실 ${living.area_m2.toFixed(1)}㎡` : ''}`;
+  return `방 ${beds} 욕실 ${baths}${living?.area_m2 ? ` 거실 ${living.area_m2.toFixed(1)}㎡` : ''}`;
 }
 
 /**
@@ -54,10 +53,12 @@ export function createHome({ hooks, concepts, tours }) {
   photo.classList.add('official-photo');
   photo.alt = `${LOCATION.name} 단지 전경 (ACRO 공식 사진)`;
   credit.textContent = '사진: ACRO 공식 소개';
-  findButton.textContent = '동·층 골라 보기';
+  findButton.textContent = '동과 층 골라 보기';
   findButton.className = 'btn btn-primary';
 
   const pairedFloorURL=new URL(import.meta.env.VITE_PAIRED_FLOOR_URL || 'paired-floor-review.html',location.href);
+  const serviceUrl = new URLSearchParams(location.search).get('serviceUrl');
+  if (serviceUrl && pairedFloorURL.origin === location.origin) pairedFloorURL.searchParams.set('serviceUrl', serviceUrl);
   const pairedLink=element('a',{id:'nav-paired-floor',href:pairedFloorURL.href,text:'한 층 보기',class:'paired-floor-link'});
   hooks.ui.querySelector('.studio-header nav')?.append(pairedLink);
   const goHome = () => hooks.goHome();
@@ -67,66 +68,57 @@ export function createHome({ hooks, concepts, tours }) {
   const conceptsHome = () => homeThen(() => $('mode-concepts')?.click());
 
   // --- featured 집들이 -------------------------------------------------------------------
-  let slideTimer = null;
   function feature() {
     const list = tours.byPopularity().slice(0, 4);
-    let index = 0, paused = false;
+    let index = 0;
     const counter = element('span', { class: 'hf-count', 'aria-live': 'off' });
     const slides = list.map((tour, i) => element('li', { class: 'hf-slide', 'data-tour': tour.id, 'aria-roledescription': '슬라이드', 'aria-label': `${i + 1}/${list.length}` },
       element('a', { href: `?studio=1&tours=${tour.id}`, onclick: (event) => { if (!plain(event)) return; event.preventDefault(); tours.openDetail(tour.id); } },
         tourPhoto(tour.photos[0], tour.title, { eager: i === 0, sizes: '(max-width: 900px) 100vw, 760px' }),
         element('div', { class: 'hf-caption' },
-          element('p', { class: 'hf-kicker', text: '오늘의 집들이' }),
           element('h2', { text: tour.title }),
-          element('p', { class: 'hf-meta', text: `${homeLine(tour.home)} · ${tour.tags.household.map((h) => tagLabel('household', h)).join(', ')}` })))));
+          element('p', { class: 'hf-meta', text: `${homeLine(tour.home)} ${tour.tags.household.map((h) => tagLabel('household', h)).join(', ')}` })))));
     function go(n) {
       index = (n + list.length) % list.length;
       slides.forEach((slide, i) => { slide.hidden = i !== index; slide.classList.toggle('is-current', i === index); });
       counter.textContent = `${index + 1} / ${list.length}`;
     }
     go(0);
-    const root = element('section', { class: 'home-feature', 'aria-roledescription': '캐러셀', 'aria-label': '인기 집들이',
-      onmouseenter: () => { paused = true; }, onmouseleave: () => { paused = false; }, onfocusin: () => { paused = true; }, onfocusout: () => { paused = false; } },
+    return element('section', { class: 'home-feature', 'aria-roledescription': '캐러셀', 'aria-label': '인기 집들이' },
       element('ol', { class: 'hf-slides' }, slides),
       element('div', { class: 'hf-nav' },
         element('button', { type: 'button', class: 'hf-prev', 'aria-label': '이전 집들이', onclick: () => go(index - 1) }, icon('left', 18)),
         counter,
         element('button', { type: 'button', class: 'hf-next', 'aria-label': '다음 집들이', onclick: () => go(index + 1) }, icon('right', 18))));
-    clearInterval(slideTimer);
-    if (!reducedMotion()) slideTimer = setInterval(() => { if (!paused && !hero.hidden && !document.hidden) go(index + 1); }, 6000);
-    return root;
   }
 
   // --- 우리 집 and 새로운 집 찾기 beside the carousel -------------------------------------------
   function myHome() {
-    const plan = readHome(hooks.current()?.key);
+    const plan = readHome();
+    const preview = homeImage(plan);
     const applied = concepts.applied?.(plan);
     const concept = applied && CONCEPTS.find((c) => c.id === applied.concept);
     return element('article', { class: 'home-mine' },
-      element('a', { class: 'hm-art', href: '?studio=1', 'aria-label': `${HOMES[plan].label} 열기`, onclick: (event) => { if (!plain(event)) return; event.preventDefault(); goHome(); },
-        style: homeImage(plan) ? `background-image:url("${homeImage(plan)}")` : null }),
+      element('a', { class: 'hm-art', href: myHomeUrl(location.href).href, 'aria-label': `${HOMES[plan].label} 열기`, onclick: (event) => { if (!plain(event)) return; event.preventDefault(); goHome(); },
+        style: preview ? `background-image:url("${preview}")` : null }),
       element('div', { class: 'hm-body' },
         element('p', { class: 'hm-label', text: '우리 집' }),
         element('h2', { class: 'hm-name', text: HOMES[plan].label }),
-        element('p', { class: 'hm-meta', text: concept ? `${concept.title} · ${PALETTES[applied.palette]?.name ?? ''}로 꾸미는 중` : planFacts(plan) }),
+        element('p', { class: 'hm-meta', text: concept ? `${concept.title} ${PALETTES[applied.palette]?.name ?? ''}로 꾸미는 중` : planFacts(plan) }),
         element('div', { class: 'hm-actions' },
           element('button', { type: 'button', id: 'open-my-home', class: 'btn btn-primary', onclick: goHome, text: '우리 집 열기' }),
           element('button', { type: 'button', class: 'btn', onclick: walkHome, text: '3D로 걷기' }))));
   }
   const findInput = element('input', { id: 'home-find-search', type: 'search', placeholder: '단지명, 지역', autocomplete: 'off', 'aria-label': '단지 검색' });
-  const findHint = element('p', { class: 'hfm-hint', 'aria-live': 'polite' });
   function findMini() {
     const form = element('form', { class: 'hfm-search', role: 'search', onsubmit: (event) => {
       event.preventDefault();
       const query = findInput.value.trim();
       openFind(query);
     } }, icon('search', 18), findInput, element('button', { type: 'submit', class: 'btn btn-small', text: '찾기' }));
-    findHint.classList.remove('is-empty');
-    findHint.textContent = '';
     return element('article', { class: 'home-find' },
       element('h2', { text: '새로운 집 찾기' }),
-      element('p', { class: 'hf-lede', text: '지도에서 단지와 동·호수를 찾고, 준비된 평면을 살펴보세요.' }),
-      form, findHint);
+      form);
   }
   function openFind(query = '') { hooks.findHome(query); }
 
@@ -138,8 +130,8 @@ export function createHome({ hooks, concepts, tours }) {
       { id: 'open-tours', icon: 'tours', label: '집들이', run: () => tours.openGallery({}) },
       { id: 'quick-walk', icon: 'walk', label: '3D로 걷기', run: walkHome },
       { id: 'quick-edit', icon: 'edit', label: '가구 배치', run: editHome },
-      { id: 'quick-concepts', icon: 'concepts', label: '컨셉 추천', run: conceptsHome },
-      { id: 'quick-paired-floor', icon: 'walk', label: '211A · 168C 한 층', run: () => location.assign(pairedFloorURL.href) },
+      { id: 'quick-concepts', icon: 'concepts', label: '인테리어 테마', run: conceptsHome },
+      { id: 'quick-paired-floor', icon: 'walk', label: '211A와 168C 한 층', run: () => location.assign(pairedFloorURL.href) },
     ];
     return element('nav', { class: 'home-quick', 'aria-label': '바로 가기' }, items.map((item) => element('button', { type: 'button', id: item.id, class: 'hq-item', onclick: item.run },
       element('span', { class: 'hq-icon' }, quickIcon(item.icon)),
@@ -147,10 +139,10 @@ export function createHome({ hooks, concepts, tours }) {
   }
 
   // --- sections -------------------------------------------------------------------------
-  function section(title, { more, sub, id } = {}, ...content) {
+  function section(title, { more, id } = {}, ...content) {
     return element('section', { class: 'home-section', id },
       element('header', { class: 'hs-head' },
-        element('div', {}, element('h2', { text: title }), sub ? element('p', { text: sub }) : null),
+        element('h2', { text: title }),
         more ? element('button', { type: 'button', class: 'hs-more', onclick: more, text: '더보기' }) : null),
       content);
   }
@@ -196,11 +188,11 @@ export function createHome({ hooks, concepts, tours }) {
       element('div', { class: 'home-top' }, feature(), element('div', { class: 'home-side' }, myHome(), findMini())),
       quick(),
       themes.length ? section('최근 적용한 테마', { id: 'home-themes' }, tours.historyCards(themes.slice(0, 4))) : null,
-      near.length ? section('우리 집과 비슷한 집들이', { sub: `우리 집(${homeLine(MY_HOME)})과 주거형태·평수가 비슷한 집이에요. 마음에 드는 테마는 우리 집 평면에 맞춰 가져올 수 있어요.`, more: () => tours.openGallery({ similar: true, sort: 'similar' }) }, grid(near)) : null,
+      near.length ? section('우리 집과 비슷한 집들이', { more: () => tours.openGallery({ similar: true, sort: 'similar' }) }, grid(near)) : null,
       section('새로 올라온 집들이', { more: () => tours.openGallery({ sort: 'recent' }) }, grid(tours.byRecent().slice(0, 4))),
-      section('이런 공간 찾고 있나요?', { sub: '공간을 고르면 그 공간을 꾸민 집들이를 모아 보여드려요.' }, photoTiles(spaces, 'space')),
+      section('공간별 집들이', {}, photoTiles(spaces, 'space')),
       section('취향으로 고르기', {}, photoTiles(styles, 'style')),
-      section('새로운 집 찾기', { id: 'home-find', sub: '지도에서 실제 동·호수를 찾고, 지원하는 평면을 3D로 열어요.' }, complexes()),
+      section('새로운 집 찾기', { id: 'home-find' }, complexes()),
       element('footer', { class: 'home-foot' }, element('strong', { text: 'CORTEX' }))));
   }
   render();
@@ -230,7 +222,7 @@ export function createHome({ hooks, concepts, tours }) {
       ...places.map((c) => ({ label: c.name, sub: c.region, kind: '단지', run: () => openFind(query) }))];
     results.replaceChildren(...(options.length ? options.map((option, i) => element('button', { type: 'button', role: 'option', class: 'hs-option', id: `hs-option-${i}`, onmousedown: (event) => event.preventDefault(), onclick: () => choose(option) },
       option.art ? element('span', { class: 'hs-thumb', style: `background-image:url("${option.art}")` }) : element('span', { class: 'hs-thumb hs-thumb-place' }, icon('search', 16)),
-      element('span', { class: 'hs-text' }, element('strong', { text: option.label }), element('small', { text: option.sub ? `${option.kind} · ${option.sub}` : option.kind }))))
+      element('span', { class: 'hs-text' }, element('strong', { text: option.label }), element('small', { text: option.sub ? `${option.kind} ${option.sub}` : option.kind }))))
       : [element('p', { class: 'hs-empty', text: `‘${query}’에 맞는 집들이나 단지가 없어요.` })]));
     results.hidden = false;
     searchInput.setAttribute('aria-expanded', 'true');

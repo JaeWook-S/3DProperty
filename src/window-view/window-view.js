@@ -6,7 +6,7 @@ import './window-view.css';
 // which is how a real capture from the unit's floor would be shown later.
 
 const $ = (id) => document.getElementById(id);
-const UPLOAD_NOTE = '창밖: 직접 불러온 360° 사진 · 방향은 슬라이더로 맞춰요';
+const UPLOAD_NOTE = '창밖: 직접 불러온 360° 사진';
 
 export function createWindowView(hooks) {
   const state = { texture: null, heading: 0 };
@@ -39,8 +39,8 @@ export function createWindowView(hooks) {
   section.className = 'wv';
   section.innerHTML = `
     <summary>내 360° 사진으로 창밖 바꾸기</summary>
-    <label class="wv-file">360° 사진 선택<input id="wv-file" type="file" accept="image/*"></label>
-    <p class="wv-hint" id="wv-file-status">창가에서 찍은 2:1 파노라마를 권장해요. 사진은 이 브라우저 안에서만 쓰고 업로드하지 않아요.</p>
+    <label class="wv-file">360° 사진 선택 (2:1)<input id="wv-file" type="file" accept="image/*"></label>
+    <p class="wv-hint" id="wv-file-status" role="status"></p>
     <div class="wv-heading" hidden><label class="wv-label" for="wv-photo-heading">사진 방향 맞추기 <output id="wv-photo-heading-value">0°</output></label>
     <input id="wv-photo-heading" type="range" min="0" max="359" step="1" value="0"></div>
     <button type="button" id="wv-reset" hidden>기본 창밖 풍경으로 돌아가기</button>`;
@@ -71,8 +71,8 @@ export function createWindowView(hooks) {
       state.texture = texture;
       const ratio = texture.image.width / texture.image.height;
       $('wv-file-status').textContent = Math.abs(ratio - 2) > 0.15
-        ? `${file.name} · 비율 ${ratio.toFixed(2)}:1 — 360° 파노라마가 아니면 늘어나 보일 수 있어요.`
-        : `${file.name} 적용됨. 슬라이더로 방향을 맞춰 보세요.`;
+        ? `${file.name} 비율 ${ratio.toFixed(2)}:1 — 360° 파노라마가 아니면 늘어나 보일 수 있어요.`
+        : `${file.name} 적용됨`;
       sync();
     }, undefined, () => { URL.revokeObjectURL(url); $('wv-file-status').textContent = '이미지를 읽지 못했어요. 다른 파일을 선택해 주세요.'; });
   });

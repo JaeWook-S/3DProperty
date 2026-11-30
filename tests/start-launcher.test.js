@@ -124,7 +124,7 @@ test('a lost tunnel is retired while both local webs stay running', async t => {
 });
 
 test('launcher reuses healthy existing services and does not remove them on shutdown', async t => {
-  const occupied = { 8000: 'api', 5173: '<div id="viewport">', 5185: '<button id="space-tab">' };
+  const occupied = { 8000: 'api', 5173: '<div id="viewport">', 5185: '<button id="map-service">' };
   const f = await fixture(t, { occupied });
   await f.started();
   const trace = await f.trace();

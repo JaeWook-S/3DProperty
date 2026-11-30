@@ -11,6 +11,13 @@ test('register furniture uploads a selected image and handles measurement progre
   const jobId = 'a'.repeat(32);
   let pollCount = 0;
   let rejectUpload = false;
+  await page.route('**/furniture-registration.js*', async route => {
+    const response = await route.fetch();
+    const source = await response.text();
+    const body = source.replace("measurementEnabled = import.meta.env?.VITE_FURNITURE_MEASUREMENT_ENABLED !== '0'", 'measurementEnabled = true');
+    expect(body).not.toBe(source);
+    await route.fulfill({ response, body });
+  });
   await page.route('**/api/furniture/**', async (route) => {
     if (route.request().url().endsWith('/assets')) { await route.fulfill({ json: { assets: [] } }); return; }
     if (route.request().method() === 'POST') {
@@ -30,12 +37,14 @@ test('register furniture uploads a selected image and handles measurement progre
 
   await page.goto('/?variant=112a-expanded-archisketch&test=1&quality=light');
   await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'complex', { timeout: 90000 });
-  await page.locator('#hero-building').click();
-  await page.locator('#open-unit').click();
-  await page.locator('#studio-room').selectOption('Living front');
+  await expect(page.getByRole('button', { name: '가구 등록', exact: true })).toHaveCount(0);
+  await page.locator('#open-my-home').click();
+  const entry = page.locator('#open-furniture-registration');
+  await expect(entry).toBeVisible();
   await page.locator('#room-edit').click();
-
-  const button = page.locator('#register-furniture');
+  await expect(page.locator('[data-pane="furniture"]')).toBeVisible();
+  await entry.click();
+  const button=page.getByRole('dialog').locator('#register-furniture');
   await expect(button).toBeVisible();
   await expect(page.locator('#furniture-image-file')).toBeHidden();
 

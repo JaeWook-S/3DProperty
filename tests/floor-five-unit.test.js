@@ -97,7 +97,7 @@ test('five independent placed clones retain source geometry and distinct bounds;
   }});
   assert.equal(downloads, 4); assert.equal(result.units.length, 5); assert.equal(result.root.visible, false);
   assert.equal(new Set(result.units.map(u => u.model.uuid)).size, 5);
-  assert.deepEqual(labels, layout.units.map(u => `${u.id}호 · ${u.type.toUpperCase()}`));
+  assert.deepEqual(labels, layout.units.map(u => `${u.id}호 ${u.type.toUpperCase()}`));
   assert.equal(result.common.group.children.length, 0); assert.equal(result.common.stats.elevator, null);
   const expected = new THREE.Box3();
   for (const unit of result.units) {

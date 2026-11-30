@@ -2,10 +2,10 @@
    header and a light pass over the studio sidebar. Decisions are written down in
    docs/design.md; change them there first. */
 
+@import './colors.css';
+@import './navigation.css';
+
 :root{
-  --ink:#1d2125;--text:#3f454b;--sub:#828c94;--faint:#a9b0b6;
-  --line:#eaedef;--line-strong:#dadde0;--surface:#f7f8fa;--bg:#fff;
-  --brand:#1f6a52;--brand-hover:#17543f;--brand-soft:#eaf3ee;
   --ok:#1f7a52;--warn:#a8670a;--warn-soft:#fdf5e6;--bad:#c9473a;--bad-soft:#fcefed;
   --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
   /* the old --tp-* names used by other modules */
@@ -28,13 +28,12 @@ body.studio button,body.studio input,body.studio select,body.studio textarea,dia
 body.studio .studio-header{background:#fff;border-bottom:1px solid var(--line);gap:28px}
 body.studio .studio-brand{font-size:23px;font-weight:800;letter-spacing:-.6px;color:var(--ink)}
 .studio-header nav{gap:2px}
-body.studio .studio-header nav button{padding:8px 10px;border-radius:0;font-size:17px;font-weight:700;color:var(--ink);white-space:nowrap;cursor:pointer}
-body.studio .studio-header nav button:hover{color:var(--brand)}
+body.studio .studio-header .site-nav > :is(a,button){font-size:16px;font-weight:650}
 body[data-studio-mode=overview]:not([data-tours]):not([data-house-tour]) #nav-plan,
 body[data-studio-mode=edit]:not([data-tours]):not([data-house-tour]) #nav-plan,
 body[data-studio-mode=tour]:not([data-tours]):not([data-house-tour]) #nav-plan,
 body[data-studio-mode=complex]:not([data-tours]):has(#location-hero[hidden]) #nav-complex,
-body[data-tours] #nav-tours,body[data-house-tour] #nav-tours{color:var(--brand)!important}
+body[data-tours] #nav-tours,body[data-house-tour] #nav-tours{color:var(--brand)!important;text-decoration:underline;text-underline-offset:6px}
 body[data-studio-mode=complex] .studio-header .mode-switch{display:none}
 body.studio .mode-switch{background:var(--surface);border-radius:8px;padding:3px}
 body.studio .mode-switch button{color:var(--text);border-radius:6px;font-size:14px;font-weight:600;padding:8px 12px;cursor:pointer}
@@ -59,32 +58,56 @@ body:not([data-studio-mode=complex]):not([data-tours]) .header-search,body[data-
 
 /* --- studio sidebar: the same type and color as the pages ------------------------------- */
 body.studio #studio-sidebar{background:#fff;border-right-color:var(--line)}
-body.studio .studio-eyebrow{font-size:13px;font-weight:600;letter-spacing:0;color:var(--sub);margin:0 0 8px}
 body.studio #studio-title{font-weight:700;letter-spacing:-.6px;color:var(--ink)}
-body.studio #studio-description{color:var(--text);font-size:13px;line-height:1.7}
 body.studio #studio-sidebar label{color:var(--text);font-size:13px;font-weight:600}
 body.studio #studio-sidebar button{border-color:var(--line-strong);border-radius:6px;background:#fff;color:var(--ink);font-size:13px;cursor:pointer}
 body.studio #studio-sidebar button:hover{background:var(--surface)}
 body.studio #studio-sidebar .studio-primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
 body.studio #studio-sidebar .studio-primary:hover{background:var(--brand-hover)}
-body.studio #plan-pane{background:var(--surface);border-right-color:var(--line)}
+body.studio #plan-pane{background:var(--bg);border-right-color:var(--line-strong)}
 /* Small print and notices are left out of the screens. */
-body.studio .evidence-note,#exterior-note,.dock-warning-hint{display:none!important}
-body.studio .furniture-registration{border-color:var(--line);background:var(--surface)}
-body.studio .furniture-registration-heading span{font-size:12px;font-weight:600;letter-spacing:0;color:var(--sub)}
+body.studio .evidence-note,#exterior-note{display:none!important}
 
 @media(max-width:900px){
   body.studio .studio-header{gap:14px}
-  body.studio .studio-header nav button{font-size:15px;padding:8px 7px}
+  body.studio .studio-header .site-nav > :is(a,button){font-size:14px;padding:8px}
   .header-search{flex-basis:220px}
 }
 @media(max-width:650px){
   body.studio .studio-brand{font-size:19px}
   /* Phones: the menu shows on the home page, 새로운 집 찾기 and 집들이; inside a home the tabs take its place. */
   body[data-studio-mode=complex] .studio-header nav,body[data-tours] .studio-header nav{display:flex;margin-left:auto}
-  body.studio .studio-header nav button{font-size:14px;padding:7px 6px}
+  body.studio .studio-header .site-nav > :is(a,button){font-size:13px;padding:6px 9px}
   .nav-long{display:none}
   body[data-tours] .studio-header .mode-switch{display:none}
   .header-search{display:none!important}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+#service-map-link {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  flex: none; min-height: 38px; padding: 0 12px; border: 1px solid var(--line-strong);
+  border-radius: 6px; background: white; color: var(--ink);
+  font-size: 14px; font-weight: 600; white-space: nowrap; text-decoration: none;
+}
+#service-map-link:is(:hover, :focus-visible) { background: var(--brand-soft); }
+body.walking #service-map-link, body[data-house-tour] #service-map-link { display: none; }
+
+@media (max-width: 1000px) {
+  #service-map-link { width: 38px; padding: 0; }
+  #service-map-link span { display: none; }
+}
+@media (max-width: 650px) {
+  body.studio:not(.walking):not([data-house-tour]) .studio-header {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) 34px;
+    grid-template-rows: 36px 32px; align-content: center; gap: 0 8px; padding: 0 12px;
+  }
+  .studio-header .studio-brand { grid-column: 1; grid-row: 1; }
+  body.studio:not(.walking):not([data-house-tour]) .studio-header .site-nav {
+    display: flex; grid-row: 2; grid-column: 1 / -1; margin: 0; gap: 2px;
+  }
+  .studio-header .site-nav > :is(a,button) { min-height: 30px; }
+  .studio-header .mode-switch { grid-column: 2; grid-row: 1; justify-self: end; }
+  body.studio .mode-switch button { font-size: 12px; padding: 5px 7px; }
+  #service-map-link { width: 34px; min-height: 32px; grid-row: 1; grid-column: 3; }
+}

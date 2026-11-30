@@ -1,10 +1,17 @@
+import { displayText } from '../display-text.js';
 import { pointInRoom } from './minimap-geometry.js';
 
 // GLB and room polygons share meter-valued X/Z coordinates. No rescaling.
 export function archisketchWebData(source) {
   const unitType = source.unit_type || '168C';
-  const rooms = source.rooms.map(r => ({...r, name_ko: r.name, source_representative_point_m:r.representative_point_m, representative_point_m:r.walk_start_m ?? r.representative_point_m,
-    width_m: r.bbox_width_m, depth_m: r.bbox_depth_m, floor_object: `Floor/${r.id}`}));
+  const rooms = source.rooms.map(room => {
+    const name = displayText(room.name);
+    return {
+      ...room, name, name_ko: name, source_representative_point_m: room.representative_point_m,
+      representative_point_m: room.walk_start_m ?? room.representative_point_m,
+      width_m: room.bbox_width_m, depth_m: room.bbox_depth_m, floor_object: `Floor/${room.id}`,
+    };
+  });
   const roomBeside = (o, side) => {
     const [x, z] = o.center_m;
     return rooms.find(r => pointInRoom(r, x + (o.axis === 'z' ? side * .32 : 0), z + (o.axis === 'x' ? side * .32 : 0)));
@@ -46,7 +53,12 @@ export function archisketchWebData(source) {
   return {doors, info: {
     units: 'm', upAxis: 'Y', unitType, variant: source.variant,
     navigationReady: true, structureRevision: source.revision, wallSlice: true,
-    rooms, navigationZones:source.navigation_zones ?? [], openings:source.openings, fixtures:source.fixtures ?? [], finishRevision:source.finish_revision, entryReview:source.entry_review, objects: {}, bounds_m: source.bounds_m, ceilingHeight_m: source.ceiling_height_m,
+    rooms,
+    navigationZones: (source.navigation_zones ?? []).map(zone => ({ ...zone, name_ko: displayText(zone.name_ko) })),
+    openings: source.openings,
+    fixtures: (source.fixtures ?? []).map(fixture => ({ ...fixture, title: displayText(fixture.title) })),
+    finishRevision: source.finish_revision, entryReview: source.entry_review, objects: {},
+    bounds_m: source.bounds_m, ceilingHeight_m: source.ceiling_height_m,
     defaultRoom: 'living-kitchen-hall', spawn: rooms.find(r => r.id === 'living-kitchen-hall').representative_point_m,
     lightPositions: rooms.map(r => r.representative_point_m),
     source: 'Archisketch room coordinates; user opening sizes; inferred walls and door operation',

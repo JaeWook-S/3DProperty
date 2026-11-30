@@ -34,13 +34,24 @@ import { TouchWalkControls } from '../mobile/touch-walk-controls.js';
 
 const $ = (id) => document.getElementById(id);
 populateVariantSelect($('variant'));
+const viewSettings = $('view-settings-dialog');
+$('view-settings').addEventListener('click', () => viewSettings.showModal());
+$('close-view-settings').addEventListener('click', () => viewSettings.close());
+viewSettings.addEventListener('click', event => {
+  if (event.target !== viewSettings) return;
+  const { left, right, top, bottom } = viewSettings.getBoundingClientRect();
+  if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) viewSettings.close();
+});
 const keys = new Set();
 const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight']);
 const params = new URLSearchParams(location.search);
 const catalogFurnitureURL = new URL('../../assets/furniture/catalog-sofa2790-stool980-v1/living-furniture.glb', import.meta.url).href;
+let initialVariant = params.get('variant');
+if (params.get('studio') !== '0' && (params.get('home') === 'mine' || initialVariant === null)) {
+  initialVariant = readHome();
+}
 const selected = {
-  // Without a plan in the URL the studio opens 우리 집 (168C 확장형 unless another one was picked).
-  variant: resolveVariant(params.get('variant') ?? (params.get('studio') === '0' ? null : readHome())),
+  variant: resolveVariant(initialVariant),
   lighting: Object.hasOwn(LIGHTING, params.get('lighting')) ? params.get('lighting') : 'day',
   finish: Object.hasOwn(FINISHES, params.get('finish')) ? params.get('finish') : 'original',
   quality: ['light', 'balanced', 'high', 'ultra'].includes(params.get('quality')) ? params.get('quality') : 'balanced',
@@ -77,7 +88,7 @@ function showError(error, stage) {
   if(parent!==window)parent.postMessage({type:'cortex:viewer-error',message:'공간을 불러오지 못했습니다. 별도 창에서 다시 시도해 주세요.'},new URL(document.referrer||location.href).origin);
   ready = false; busy = false; setEnabled();
   // Name the cause on screen as well: a phone has no console to read it from.
-  const cause = [stage, error?.message].filter(Boolean).join(' · ');
+  const cause = [stage, error?.message].filter(Boolean).join(', ');
   $('status').textContent = `공간을 열지 못했습니다. 다른 평면을 선택하거나 새로고침해 주세요.${cause ? ` (원인: ${cause})` : ''}`;
   $('start').textContent = '불러오기 실패';
   document.body.dataset.loadState = 'error';
@@ -181,7 +192,7 @@ async function boot() {
   document.addEventListener('pointerlockerror', () => {
     if (furnitureInfo.isOpen) return;
     onUnlock();
-    if (studio?.mode === 'tour' || !studio) { touch.lock(); toast('드래그로 둘러보고 WASD나 방향 패드로 걸어요.'); }
+    if (studio?.mode === 'tour' || !studio) touch.lock();
   });
   $('start').addEventListener('click', () => {
     if (!ready || busy) return;
@@ -411,14 +422,8 @@ async function boot() {
       $('variant').value = key;
       $('project-variant').textContent = variantTitle(VARIANTS[key]);
       renderAreaSummary($('viewer-area'), active.definition.unitType);
-      const bedroom = active.definition.info.rooms.find((r) => r.id === 'Bedroom center' || r.id === 'bedroom-2');
-      $('reference-size').textContent = `${bedroom.name_ko} 최대 외곽 범위 ${bedroom.width_m.toFixed(3)} × ${bedroom.depth_m.toFixed(3)} m · 모델 경계 기준. 가구 배치 가능 폭·실측 확인값이 아닙니다.`;
-      document.querySelector('.model-note').textContent = (active.definition.structureOnly || active.definition.coordinateBased) ? active.definition.note : active.definition.unitType==='168C' ? '천장고 2.50m · 일반 문짝 0.80×2.40m. 마감·주방 집기 및 미측정 창호는 참고 재현입니다.' : '천장고 2.6m는 공식 안내 기준입니다. 확장부·문 높이·일부 집기에는 가정이 포함됩니다.';
-      $('variant-note').textContent = VARIANTS[key].note;
       $('start').innerHTML = '공간에 들어가기 <span>↗</span>';
-      $('status').textContent = key === 'expanded'
-        ? '거실에 표기 치수로 만든 소파와 스툴을 배치했어요.'
-        : '문 가까이에서 E 또는 클릭으로 여닫을 수 있어요';
+      $('status').textContent = '';
       document.body.dataset.loadState = 'ready'; document.body.dataset.finishState = 'ready';
       loadingStage = 'idle'; updateRoom(); updateURL(); studio?.onVariant(); if(studio||params.get('studio')==='0')updateBakedLighting();
       return true;
@@ -452,7 +457,7 @@ async function boot() {
     const door = walking() && pickDoor();
     const label = door && `${door.definition.name} ${door.target >= 0.5 ? '닫기' : '열기'}`;
     $('interaction').hidden = !door;
-    if (door) $('interaction').textContent = `E / 클릭 · ${label}`;
+    if (door) $('interaction').textContent = `E / 클릭 ${label}`;
     touch.setAction(label);
   }
   renderer.domElement.addEventListener('pointerdown', (event) => {
@@ -488,7 +493,7 @@ async function boot() {
     const v=verticalFromHorizontal(h,camera.aspect);
     camera.fov=!studio||studio.mode==='tour'?v:60;camera.updateProjectionMatrix();
     $('fov').value=h;$('fov-value').textContent=`${h.toFixed(1)}°`;
-    $('perception-metrics').textContent=`보행 시 가로 ${h.toFixed(1)}° / 세로 ${v.toFixed(1)}° · 몸체 폭 ${Math.round(bodyRadius*200)}cm · 머리 위 ${(eyeHeight+.12).toFixed(2)}m`;
+    $('perception-metrics').textContent=`보행 시 가로 ${h.toFixed(1)}° / 세로 ${v.toFixed(1)}° 몸체 폭 ${Math.round(bodyRadius*200)}cm 머리 위 ${(eyeHeight+.12).toFixed(2)}m`;
     needsRender=true;
   }
   for(const id of ['projection-mode','display-width','view-distance'])$(id).addEventListener('input',syncProjection);
@@ -545,7 +550,7 @@ async function boot() {
   function updateRoom() {
     if (!active) return;
     const room = roomAt(navigationPlaces(active.definition.info),position.x,position.z);
-    $('room').textContent = commonArea?.contains(position.x,position.z) ? '예시 공용부 · 실제 동·층 배치 아님' : room?.name_ko ?? '복도 · 주방 연결 공간';
+    $('room').textContent = commonArea?.contains(position.x,position.z) ? '예시 공용부 실제 동과 층 배치 아님' : room?.name_ko ?? '복도 주방 연결 공간';
   }
   let serviceVisible=true;
   window.addEventListener('message',event=>{if(parent===window||event.source!==parent||event.origin!==new URL(document.referrer||location.href).origin||event.data?.type!=='cortex:visibility')return;serviceVisible=event.data.visible===true;document.body.dataset.serviceVisible=String(serviceVisible);if(!serviceVisible){keys.clear();release();}else{resizeViewport();needsRender=true;}});

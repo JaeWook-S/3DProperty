@@ -13,13 +13,13 @@ function firstTarget(text, context) {
   return (context.furniture ?? [])[0]?.title ?? null;
 }
 
-const HELP = '가구를 옮기거나 돌리고, 추가·제거하고, 벽/바닥 마감을 바꾸거나 미리 보고, 내부 벽을 허물거나 되돌릴 수 있어요. 예: "소파를 창가로", "침실 1과 침실 2 사이 벽 허물어줘".';
+const HELP = '가구를 옮기거나 돌리고, 추가하거나 제거하고, 벽/바닥 마감을 바꾸거나 미리 보고, 내부 벽을 허물거나 되돌릴 수 있어요. 예: "소파를 창가로", "침실 1과 침실 2 사이 벽 허물어줘".';
 
 // 문장에 나온 방 이름을 나온 순서대로 고른다. 합쳐진 방("거실 · 주방 · 복도")은 부분 이름으로도 찾는다.
 function roomsIn(text, context) {
   const hits = [];
   for (const r of context.rooms ?? []) {
-    const names = [r.name, ...String(r.name ?? '').split('·').map((x) => x.trim())].filter(Boolean);
+    const names = [r.name, ...String(r.name ?? '').split(/[,\u00b7]/u).map((x) => x.trim())].filter(Boolean);
     const found = names.map((n) => ({ n, at: text.indexOf(n) })).filter((h) => h.at >= 0).sort((a, b) => b.n.length - a.n.length)[0];
     if (found) hits.push({ name: r.name, at: found.at, len: found.n.length });
   }
@@ -37,7 +37,7 @@ function finishIn(text, scope, context) {
   const said = `${text} ${COLOR_WORDS.reduce((t, [ko, label]) => t.replaceAll(ko, ` ${label} `), text)}`;
   let best = null;
   for (const f of usable) {
-    const score = String(f.label).split(/[·\s]+/).filter((w) => w.length >= 2 && said.includes(w)).reduce((n, w) => n + w.length, 0);
+    const score = String(f.label).split(/[,\u00b7\s]+/u).filter((w) => w.length >= 2 && said.includes(w)).reduce((n, w) => n + w.length, 0);
     if (score > (best?.score ?? 0)) best = { label: f.label, score };
   }
   return { label: best?.label ?? null, examples: usable.slice(0, 3).map((f) => f.label) };

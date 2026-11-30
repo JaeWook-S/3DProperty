@@ -45,9 +45,9 @@ test('assumed floor review returns to the selected service plan across forwarded
       await page.goto(home.href);
       await expect(page.locator('#service-plan polygon').first()).toBeVisible();
       await expect(page.locator('#source-plan-catalog summary')).toContainText('63');
-      const link=page.getByRole('link',{name:'가구 반입 검토 · 가정 배치',exact:true});
+      const link=page.getByRole('link',{name:'가구 반입 검토 가정 배치',exact:true});
       await expect(link).toHaveCount(1); await expect(link).toBeVisible();
-      await expect(page.locator('#floor-access-basis')).toContainText('선택한 동·층의 실제 배치가 아닙니다.');
+      await expect(page.locator('#floor-access-basis')).toContainText('선택한 동과 층의 실제 배치가 아닙니다.');
       const before=readSelection(page.url()),entry=new URL(await link.getAttribute('href'));
       expect(entry.origin).toBe(new URL(viewer.base).origin);
       expect(entry.pathname).toBe('/floor-access-review.html');

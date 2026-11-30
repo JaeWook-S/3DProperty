@@ -89,7 +89,7 @@ function roadMesh(record, material) {
 // OSM supplies the footprint, part levels and overall height. The separate
 // labelled site plan is used only to cross-check the 100–114 building labels.
 export function createComplexContext(scene, invalidate) {
-  const group = new THREE.Group(); group.name = 'ACRO site context · OSM derived'; scene.add(group);
+  const group = new THREE.Group(); group.name = 'ACRO site context OSM derived'; scene.add(group);
   const stoneMap = createStoneMap();
   const ground = new THREE.MeshStandardMaterial({ color: 0xa3aca1, roughness: .95 });
   const road = new THREE.MeshStandardMaterial({ color: 0x565e60, roughness: .92 });
@@ -119,7 +119,7 @@ export function createComplexContext(scene, invalidate) {
 
   const buildings = [], pickMeshes = [];
   for (const record of site.buildings) {
-    const building = new THREE.Group(); building.name = `${record.title} · OSM massing`; group.add(building);
+    const building = new THREE.Group(); building.name = `${record.title} OSM massing`; group.add(building);
     const material = new THREE.MeshStandardMaterial({ color: shellColor, map: stoneMap, roughness: .78, metalness: 0, emissive: 0x000000,
       polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
     const edgeMaterial = edge.clone(), floorLineMaterial = floorLine.clone();

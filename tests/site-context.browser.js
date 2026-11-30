@@ -14,7 +14,7 @@ test('actual site massing supports building selection, real height ratios and in
     Array.from({ length: 15 }, (_, index) => String(100 + index)),
   );
   await expect(page.locator('#context-building')).toHaveValue('109');
-  await expect(page.locator('#building-evidence')).toContainText('109동 · OSM 38층 / 132m');
+  await expect(page.locator('#building-evidence')).toContainText('109동 OSM 38층 / 132m');
   expect((await page.evaluate(() => window.__studio.inspect())).building.floorHeight_m).toBeCloseTo(132 / 38, 2);
 
   await page.locator('#context-building').selectOption('111');
@@ -23,7 +23,7 @@ test('actual site massing supports building selection, real height ratios and in
   await page.locator('#context-building').selectOption('112');
   await expect(page.locator('#floor-range')).toHaveAttribute('max', '19');
   await expect(page.locator('#open-unit')).toBeEnabled();
-  await expect(page.locator('#floor-availability')).toContainText('실제 호·타입은 확인되지 않았습니다');
+  await expect(page.locator('#floor-availability')).toContainText('실제 호수와 타입은 확인되지 않았습니다');
 
   await page.locator('#context-building').selectOption('102');
   await page.locator('#floor-range').fill('22');
@@ -106,7 +106,7 @@ test('floor selection uses deliberate drag steps, follows the floor height and d
     expect(neighbour.opacity).toBeLessThan(.3);
     expect(neighbour.depthWrite).toBe(false);
   }
-  await expect(page.locator('#context-selection-note')).toContainText('주변 동은 반투명');
+  await expect(page.locator('[data-view="focus"]')).toHaveAttribute('aria-pressed', 'true');
   await page.screenshot({ path: testInfo.outputPath('floor-12-facade.png') });
   // At this fixed viewport, the 100 label sits above the translucent foreground tower.
   await page.mouse.click(990, 340);

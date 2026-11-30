@@ -9,19 +9,19 @@ const movement = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown'
 
 export function createFurnitureInfo({ viewport, camera, getActive, eligible, walking, pause, resume, paused, occluders = () => [] }) {
   const hint = document.createElement('div');
-  hint.id = 'furniture-info-hint'; hint.hidden = true; hint.textContent = 'P · 가구 정보 보기';
+  hint.id = 'furniture-info-hint'; hint.hidden = true; hint.textContent = 'P 가구 정보 보기';
   viewport.append(hint);
   const layer = document.createElement('div');
   layer.id = 'furniture-info-layer'; layer.hidden = true;
-  layer.innerHTML = `<section id="furniture-info-card" role="dialog" aria-modal="true" aria-labelledby="furniture-info-name" aria-describedby="furniture-info-help" tabindex="-1">
+  layer.innerHTML = `<section id="furniture-info-card" role="dialog" aria-modal="true" aria-labelledby="furniture-info-name" tabindex="-1">
     <div class="furniture-info-photo"><img id="furniture-info-image" alt=""><span id="furniture-info-example">예시 상품 정보</span></div>
-    <div class="furniture-info-content"><p class="furniture-info-eyebrow">FURNITURE DETAILS</p><h2 id="furniture-info-name"></h2>
+    <div class="furniture-info-content"><h2 id="furniture-info-name"></h2>
     <p id="furniture-info-price"></p><p class="furniture-info-seller">판매처 <strong id="furniture-info-seller"></strong></p>
     <a id="furniture-info-link" target="_blank" rel="noopener noreferrer" hidden>판매 사이트에서 보기 <span aria-hidden="true">↗</span></a>
     <p id="furniture-info-owned" hidden>고객 소유 가구이므로 판매하지 않습니다</p>
     <p id="furniture-info-status" role="status" hidden></p>
-    <button id="furniture-info-close" type="button">P · 닫고 둘러보기 계속</button>
-    <p id="furniture-info-help">정보 확인 중에는 이동과 시점 회전이 멈춥니다.</p></div></section>`;
+    <button id="furniture-info-close" type="button">P 닫고 둘러보기 계속</button>
+    </div></section>`;
   document.body.append(layer);
   const el = id => layer.querySelector(`#furniture-info-${id}`);
   const card = el('card'), image = el('image'), link = el('link');

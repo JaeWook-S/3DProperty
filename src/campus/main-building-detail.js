@@ -33,8 +33,8 @@ function surfaceTexture(kind) {
 }
 const standard=(color,roughness=.75,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 export function createMainPrecinct(data) {
- const l=mainPrecinctLayout(data),f=l.frame,root=new THREE.Group();root.name='본관–정문 · 사진 대조 1차';
- const buildingGroup=new THREE.Group(),guardGroup=new THREE.Group();buildingGroup.name='본관 · 열주와 유리 계단실';guardGroup.name='정문 주차관리실';root.add(buildingGroup,guardGroup);
+ const l=mainPrecinctLayout(data),f=l.frame,root=new THREE.Group();root.name='본관–정문 사진 대조 1차';
+ const buildingGroup=new THREE.Group(),guardGroup=new THREE.Group();buildingGroup.name='본관 열주와 유리 계단실';guardGroup.name='정문 주차관리실';root.add(buildingGroup,guardGroup);
  const stone=standard('#ffffff',.83),paving=standard('#ffffff',.92),brick=standard('#ffffff',.9);
  stone.map=surfaceTexture('stone');paving.map=surfaceTexture('paving');brick.map=surfaceTexture('brick');
  const roof=standard('#777d73',.94),edge=standard('#cbc9bb',.77),dark=standard('#293b39',.83),glass=standard('#639b9a',.21,.55),glassLight=standard('#8faea0',.3,.34),metal=standard('#b5bcb0',.44,.35),rubber=standard('#2a3030'),paint=standard('#e7e5cf',.88),wood=standard('#927351'),green=standard('#294322',.97),green2=standard('#3f5327',.97),trunk=standard('#756553');

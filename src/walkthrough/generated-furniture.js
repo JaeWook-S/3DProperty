@@ -1,3 +1,4 @@
+import { displayText } from '../display-text.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { validateFurniture } from '../../apps/web/src/furniture.js';
@@ -12,7 +13,7 @@ export function validateGeneratedAsset(asset) {
       asset.model_uri !== `/api/furniture/assets/${asset.asset_id}/model.glb` ||
       asset.manifest_uri !== `/api/furniture/assets/${asset.asset_id}/asset.json` ||
       Object.values(asset.dimensions_m).some(value => value > 50)) {
-    throw new Error('생성된 가구의 치수·GLB 주소·해시 형식이 올바르지 않습니다.');
+    throw new Error('생성된 가구의 치수, GLB 주소, 해시 형식이 올바르지 않습니다.');
   }
   return asset;
 }
@@ -88,6 +89,6 @@ export async function loadGeneratedModel(asset) {
 export function installGeneratedTemplate(staging, asset, group) {
   const { width, depth, height } = validateGeneratedAsset(asset).dimensions_m;
   const kind = generatedKind(asset);
-  staging.addTemplate(kind, { title: asset.title || '테스트 생성 가구', label: '테스트', group, width, depth, height });
+  staging.addTemplate(kind, { title: displayText(asset.title) || '테스트 생성 가구', label: '테스트', group, width, depth, height });
   return kind;
 }

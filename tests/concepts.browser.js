@@ -43,7 +43,7 @@ test('three tabs and a whole-unit place; the concept tab ranks by household and 
   for (const [household, first] of [['family4', 'family-lounge'], ['baby', 'kids-play'], ['couple', 'newlywed'], ['solo', 'wfh-studio']]) {
     await page.locator(`.concept-chip[data-value=${household}]`).click();
     await expect(page.locator('.concept-card').first()).toHaveAttribute('data-concept', first);
-    await expect(page.locator('.concept-card').first().locator('.concept-fit')).toHaveText('가장 잘 맞아요');
+    await expect(page.locator('.concept-card').first().locator('.concept-needs')).toContainText('충족');
   }
   await page.locator('.concept-chip[data-value=family4]').click();
   await page.locator('.concept-chip[data-value=classic]').click();

@@ -38,6 +38,18 @@ export function readHome() {
     return homePlan(localStorage.getItem(KEY)) || DEFAULT_HOME;
   } catch { return DEFAULT_HOME; /* storage unavailable */ }
 }
+export function myHomeUrl(page, { furniture = false } = {}) {
+  const source = new URL(page);
+  const url = new URL(source.pathname, source.origin);
+  for (const key of ['serviceUrl', 'quality', 'test']) {
+    if (source.searchParams.has(key)) url.searchParams.set(key, source.searchParams.get(key));
+  }
+  url.searchParams.set('studio', '1');
+  url.searchParams.set('home', 'mine');
+  url.searchParams.set('entry', 'overview');
+  if (furniture) url.searchParams.set('furniture', '1');
+  return url;
+}
 export function saveHome(home) {
   home = homePlan(home);
   if (!home) return;

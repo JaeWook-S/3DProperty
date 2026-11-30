@@ -1,3 +1,4 @@
+import { displayText } from '../../../src/display-text.js';
 const NS = 'http://www.w3.org/2000/svg';
 const EPSILON = 1e-7;
 const geometryCache = new WeakMap();
@@ -156,12 +157,11 @@ export function findLabelAnchor(polygon, width, height, padding = .025) {
 }
 
 function nameLines(name) {
-  const text = String(name || '').trim();
+  const text = displayText(String(name || '')).trim();
   if (!text) return [];
   const choices = [[text]], seen = new Set([text]);
-  const separated = text.includes('·');
-  const words = separated ? text.split(/\s*·\s*/) : text.split(/\s+/);
-  const join = values => values.join(separated ? ' · ' : ' ');
+  const words = text.split(/\s+/);
+  const join = values => values.join(' ');
   for (const count of [2, 3]) {
     const variants = [];
     for (let first = 1; first < words.length; first++) {
@@ -204,7 +204,7 @@ export function layoutRoomLabel({room, index = 0, pixelsPerMeter, measureText}) 
 /** Append after group is attached to svg so the browser can measure its font. */
 export function appendPlanRoomLabel({svg, group, room, index = 0, pixelsPerMeter}) {
   const title = document.createElementNS(NS, 'title');
-  title.textContent = room.name;
+  title.textContent = displayText(room.name);
   group.append(title);
   const text = document.createElementNS(NS, 'text');
   text.setAttribute('class', 'plan-room-label');

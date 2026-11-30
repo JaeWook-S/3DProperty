@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 import fs from 'node:fs';
 
-const originalPath='assets/models/acro-river-park/168c/archisketch-metric-v1/expanded/acro168c-expanded.glb';
+const originalPath='assets/models/acro-river-park/168c/archisketch-vr-kitchen-v2/expanded/acro168c-expanded.glb';
 const markedNames=['168C / Warm ivory plaster','168C / VR polished stone floor','168C / VR beige stone wall','Draft kitchen / stone','Draft kitchen / front','Catalog charcoal leather'];
 function markedFixture(){
  const original=fs.readFileSync(originalPath),jsonLength=original.readUInt32LE(12);
@@ -40,7 +40,6 @@ test('authored material extras survive GLTFLoader, runtime refinement and origin
  }
  expect(before.loaded.find(m=>m.name==='Catalog charcoal leather').normalScale).toEqual([.25,-.25]);
  expect(before.refined.find(m=>m.name==='Catalog charcoal PVC').normalScale).toEqual([.45,.45]);
- await page.locator('#view-settings summary').click();
  await page.evaluate(()=>{window.__walkthrough.place(12.05,8.9,12,11.8);window.__walkthrough.look(Math.atan2(.05,-2.9));});
  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
  const state=await page.evaluate(()=>window.__walkthrough.getState());

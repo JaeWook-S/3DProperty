@@ -122,7 +122,7 @@ test('four desktop plans keep measured labels inside rooms, display architecture
  await clickInterior(page,'primary');await checkSelected(page,'primary','안방');
  const living=page.locator('#service-plan [data-room="living-kitchen-hall"]');
  await living.focus();await page.keyboard.press('Enter');
- await checkSelected(page,'living-kitchen-hall','거실 · 주방 · 복도');await expect(living).toBeFocused();
+ await checkSelected(page,'living-kitchen-hall','거실, 주방, 복도');await expect(living).toBeFocused();
  expect(await living.evaluate(node=>node.matches(':focus-visible'))).toBe(true);
  expect(await living.locator('.plan-room-shape').evaluate(node=>getComputedStyle(node).strokeDasharray)).not.toBe('none');
  await capture(page,'112a-basic-keyboard-selected');

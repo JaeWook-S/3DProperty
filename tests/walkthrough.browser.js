@@ -18,7 +18,7 @@ test('expanded GLB retains meter scale, walkthrough controls and real mesh colli
   // Input does nothing until user explicitly enters the walkthrough.
   await page.keyboard.press('w');
   expect((await state()).position).toEqual(initial.position);
-  await page.locator('#view-settings summary').click();
+  await page.locator('#view-settings').click();
   await page.locator('#fov').fill('70');
   await page.locator('#eye').fill('1.7');
   expect((await state()).eyeHeight).toBe(1.7);
@@ -26,6 +26,7 @@ test('expanded GLB retains meter scale, walkthrough controls and real mesh colli
   expect((await state()).scale).toEqual([1, 1, 1]);
   await page.locator('#fov').fill('60');
   await page.locator('#eye').fill('1.6');
+  await page.locator('#close-view-settings').click();
   await page.locator('#grid').click();
   await expect(page.locator('#grid')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#grid').click();

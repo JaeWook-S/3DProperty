@@ -1,0 +1,24 @@
+<header class="furniture-dialog-heading"><h2 id="furniture-title">가구 등록</h2><button type="button" id="close-furniture-registration" autofocus>닫기</button></header>
+<section class="measurement-card" aria-labelledby="measurement-title">
+  <div class="measurement-heading">
+    <h3 id="measurement-title">가구 사진</h3>
+    <button id="register-furniture" class="primary" type="button" aria-controls="furniture-image-file">가구 등록 <span aria-hidden="true">＋</span></button>
+  </div>
+  <input id="furniture-image-file" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" aria-label="측정할 가구 이미지 선택" hidden>
+  <figure id="furniture-image-preview" class="measurement-preview" hidden><img alt=""><figcaption><strong id="furniture-image-name"></strong><span id="furniture-image-metadata"></span></figcaption></figure>
+  <p id="furniture-image-status" class="measurement-status" role="status" aria-live="polite"></p>
+  <section id="image-measurement-result" class="measurement-results" aria-label="이미지 가구 측정 결과" aria-live="polite" hidden></section>
+</section>
+<div class="furniture-layout">
+  <aside class="import-card">
+    <h3>치수 파일 가져오기</h3>
+    <button type="button" class="file-button" id="choose-asset">JSON 파일 선택</button>
+    <input hidden type="file" id="asset-file" accept=".json,application/json">
+    <div class="example-actions">
+      <button class="text-button" id="load-example">직접 입력 예제</button>
+      <a id="download-example" download="manual-table.json">예제 JSON 다운로드</a>
+      <button class="text-button" id="load-unresolved">척도 미정 예제</button>
+    </div>
+  </aside>
+  <div id="result" class="result-card" aria-live="polite"></div>
+</div>

@@ -40,7 +40,7 @@ export function previewGeneratedFurniture(host, asset) {
         controls.update(); render();
       };
       observer = new ResizeObserver(resize); observer.observe(host); resize();
-      message.textContent = '고정 테스트 테이블 · 사진 재현/GPT 결과 아님 · 드래그 회전/휠 확대';
+      message.textContent = '고정 테스트 테이블 사진 재현/GPT 결과 아님 드래그 회전/휠 확대';
       host.dataset.state = 'ready';
     } catch (error) {
       if (!disposed) { message.textContent = error.message; host.dataset.state = 'error'; }

@@ -123,7 +123,7 @@ export function createFloorInteriorCommon({corridorPolygons = [], entryPaths = [
     box(cab, 'Elevator threshold', [0, .008, -depth / 2], [opening, .016, .2], palette.trim);
     box(cab, 'Elevator back handrail', [0, .93, depth / 2 - .035], [width - .18, .028, .026], palette.trim);
     box(cab, 'Elevator warm header light', [0, height - .06, depth / 2 - .009], [width - .18, .014, .016], palette.light);
-    labels.push({text: '엘리베이터 · 배치 가정', position: [elevator.center[0], height + .18, elevator.center[1]]});
+    labels.push({text: '엘리베이터 배치 가정', position: [elevator.center[0], height + .18, elevator.center[1]]});
     elevatorStats = {clearSize: [width, depth], height, outerSize: [width + 2 * thickness, depth + 2 * thickness],
       doorWidth: opening, doorHeight, doorState: 'fully-open-illustrative', roof: false};
   }

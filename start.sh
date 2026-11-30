@@ -231,7 +231,7 @@ export FURNITURE_API_TARGET="http://127.0.0.1:$TASK_LOCAL_API_PORT"
 export VITE_FURNITURE_MEASUREMENT_ENABLED="$TASK_MEASUREMENT_ENABLED"
 start_web '3D 뷰어' 5173 "$TASK_ROOT" 'id="viewport"' viewer
 TASK_VIEWER_PID="$TASK_LATEST_PID"
-start_web '기존 웹' 5185 "$TASK_ROOT/apps/web" 'id="space-tab"' web
+start_web '기존 웹' 5185 "$TASK_ROOT/apps/web" 'id="map-service"' web
 TASK_WEB_PID="$TASK_LATEST_PID"
 
 echo

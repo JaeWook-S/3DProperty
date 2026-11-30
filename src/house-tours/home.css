@@ -17,7 +17,6 @@ body.studio:has(#location-hero.has-home:not([hidden])) #studio-sidebar{display:n
 .hf-slide .tp-picture{height:100%}
 .hf-slide a:after{content:'';position:absolute;left:0;right:0;bottom:0;height:50%;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.42));pointer-events:none}
 .hf-caption{position:absolute;left:28px;right:120px;bottom:26px;z-index:1}
-.hf-kicker{margin:0 0 8px;font-size:13px;font-weight:600;opacity:.92}
 .hf-caption h2{font-size:28px;line-height:1.32;letter-spacing:-.8px;font-weight:700;max-width:640px;text-wrap:balance}
 .hf-meta{margin:8px 0 0;font-size:14px;opacity:.86}
 .hf-nav{position:absolute;right:16px;bottom:18px;z-index:2;display:flex;align-items:center;height:28px;padding:0 2px;border-radius:14px;background:rgba(20,24,28,.48);color:#fff;font-size:12px;font-variant-numeric:tabular-nums}
@@ -25,6 +24,7 @@ body.studio:has(#location-hero.has-home:not([hidden])) #studio-sidebar{display:n
 .hf-count{padding:0 2px}
 
 .home-side{display:flex;flex-direction:column;gap:16px;min-height:0}
+.home-mine,.home-find,.hc-card{background:#fff}
 .home-mine{flex:1;min-height:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .hm-art{flex:1;min-height:110px;background:center/cover no-repeat var(--surface)}
 .hm-body{padding:16px 18px 18px}
@@ -34,18 +34,15 @@ body.studio:has(#location-hero.has-home:not([hidden])) #studio-sidebar{display:n
 .hm-actions{display:flex;gap:8px;margin-top:14px}
 .hm-actions .btn{flex:1}
 .home-find{padding:18px;border:1px solid var(--line);border-radius:6px}
-.home-find h2{font-size:17px;font-weight:700;letter-spacing:-.4px}
-.hf-lede{margin:4px 0 12px;font-size:13px;color:var(--sub)}
+.home-find h2{margin-bottom:12px;font-size:17px;font-weight:700;letter-spacing:-.4px}
 .hfm-search{display:flex;align-items:center;gap:8px;height:42px;padding:0 4px 0 12px;border-radius:6px;background:var(--surface);color:var(--sub)}
 .hfm-search:focus-within{background:#fff;box-shadow:0 0 0 1px var(--line-strong)}
 #home-find-search{flex:1;min-width:0;height:100%;border:0;background:none;font-size:14px;color:var(--ink);outline:none}
 #home-find-search::placeholder{color:var(--faint)}
-.hfm-hint{margin:8px 0 0;font-size:12px;color:var(--sub)}
-.hfm-hint.is-empty{color:var(--warn)}
 
 /* --- shortcuts ---------------------------------------------------------------------------- */
-.home-quick{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:28px 0 0;padding:4px 0}
-.hq-item{display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 0;border:0;background:none;color:var(--text);cursor:pointer}
+.home-quick{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:28px 0 0;padding:4px 0}
+.hq-item{text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 0;border:0;background:none;color:var(--text);cursor:pointer}
 .hq-icon{display:grid;place-items:center;width:60px;height:60px;border-radius:18px;background:var(--surface);color:var(--ink);transition:background-color .15s}
 .hq-item:hover .hq-icon{background:var(--brand-soft)}
 .hq-label{font-size:13px;font-weight:500}
@@ -56,7 +53,6 @@ body.studio:has(#location-hero.has-home:not([hidden])) #studio-sidebar{display:n
 .home-section{margin-top:52px}
 .hs-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:16px}
 .hs-head h2{font-size:20px;font-weight:700;letter-spacing:-.5px}
-.hs-head p{margin:4px 0 0;font-size:14px;color:var(--sub)}
 .hs-more{flex:none;padding:4px 0;border:0;background:none;color:var(--brand);font-size:14px;font-weight:600;cursor:pointer}
 .hs-more:hover{text-decoration:underline;text-underline-offset:3px}
 .tp-grid.home-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:32px 16px}
@@ -140,10 +136,3 @@ body.studio:has(#location-hero.has-home:not([hidden])) #studio-sidebar{display:n
   .hc-card{grid-template-columns:1fr}
   .hc-photo{min-height:200px}
 }
-
-.studio-header nav .paired-floor-link{padding:8px 10px;font-size:15px;font-weight:700;color:var(--ink);white-space:nowrap;text-decoration:none}.studio-header nav .paired-floor-link:hover{color:var(--brand)}
-
-@media(min-width:651px){.home-quick{grid-template-columns:repeat(7,minmax(0,1fr))}}
-/* Keep model measurements and photo provenance visible within the shared design. */
-body.studio #studio-room-dimensions:not([hidden]),body.studio #catalog-add-note:not([hidden]),body.studio #exterior-note:not([hidden]){display:block!important}
-@media(max-width:650px){.studio-header nav .paired-floor-link{font-size:12px;padding:7px 4px}#service-map-link{display:none}}

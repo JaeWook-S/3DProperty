@@ -14,7 +14,7 @@ test('map search and list agree; unknown location can only save a local request'
  await capture(page,'initial-map-mocked-tiles');
  await page.locator('#place-query').fill('서울역');await page.locator('#place-search button').click();
  await expect(page.locator('.place-card')).toHaveCount(5);await page.locator('.place-card').first().click();
- await expect(page.locator('#selected-place-name')).toHaveText('서울역');await expect(page.locator('#place-readiness')).toHaveText('도면·3D 미등록');
+ await expect(page.locator('#selected-place-name')).toHaveText('서울역');await expect(page.locator('#place-readiness')).toHaveText('도면과 3D 미등록');
  await expect(page.locator('[data-service-view="3d"]')).toBeDisabled();await expect(page.locator('#sample-models')).toBeHidden();
  expect(new URL(page.url()).searchParams.get('locationId')).toBe('osm:node:7368810705');
  await expect(page.locator('.place-pin.selected')).toHaveCount(1);
@@ -39,7 +39,7 @@ test('2D to real 3D preserves location, sample and room without loading site geo
  await expect(page.locator('#viewer-load-status')).toBeHidden({timeout:15000});
  await expect(viewer.locator('#studio-room')).toHaveValue('living-kitchen-hall');
  const child=page.frames().find(f=>f.url().includes('5173'));const before=await child.evaluate(()=>({studio:window.__studio.inspect(),walk:window.__walkthrough.getState(),renderer:(()=>{const c=document.querySelector('#viewport canvas'),g=c.getContext('webgl2'),e=g.getExtension('WEBGL_debug_renderer_info');return g.getParameter(e.UNMASKED_RENDERER_WEBGL);})()}));
- expect(before.renderer).toContain('SwiftShader');expect(before.studio.siteBuilt).toBe(false);expect(before.studio.serviceSelection.floor).toBe(7);expect(before.walk.variant).toBe('168c-expanded-archisketch');expect(glbs).toHaveLength(1);expect(glbs[0]).toContain('archisketch-metric-v1');
+ expect(before.renderer).toContain('SwiftShader');expect(before.studio.siteBuilt).toBe(false);expect(before.studio.serviceSelection.floor).toBe(7);expect(before.walk.variant).toBe('168c-expanded-archisketch');expect(glbs).toHaveLength(1);expect(glbs[0]).toContain('archisketch-vr-kitchen-v2');
  await capture(page,'3d-168c-embedded');await viewer.locator('#studio-room').selectOption('primary');
  await expect.poll(()=>new URL(page.url()).searchParams.get('room')).toBe('primary');
  await page.locator('[data-service-view="plan"]').click();await expect(page.locator('#plan-room-note')).toContainText('안방');await expect(viewer.locator('body')).toHaveAttribute('data-service-visible','false');await page.locator('#service-plan [data-room="living-kitchen-hall"]').click();await page.locator('[data-service-view="3d"]').click();await expect(viewer.locator('#studio-room')).toHaveValue('living-kitchen-hall');expect(glbs).toHaveLength(1);
@@ -51,7 +51,7 @@ test('mobile layout and default viewer entry use the map',async({page})=>{
  const heavy=[];page.on('request',r=>{if(/\.(glb|hdr)(\?|$)/.test(r.url()))heavy.push(r.url());});
  await page.setViewportSize({width:390,height:844});await page.goto('http://127.0.0.1:5173/');await expect(page).toHaveURL(/:5185\//);await expect(page.locator('#location-map')).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(heavy).toEqual([]);await capture(page,'mobile-map-mocked-tiles');
- await page.locator('#furniture-tab').click();await page.locator('#load-example').click();await expect(page.locator('#result')).toHaveAttribute('data-status','valid');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await expect(page.getByRole('button',{name:/가구 등록/})).toHaveCount(0);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 
 test('unit controls stay together while evidence and the plan catalog remain collapsed',async({page})=>{
@@ -62,7 +62,7 @@ test('unit controls stay together while evidence and the plan catalog remain col
  expect(new URL(page.url()).searchParams.get('unitType')).toBe('unknown');expect(new URL(page.url()).searchParams.get('unit')).toBe(null);
  await page.locator('#selection-sources>summary').click();await expect(page.locator('#building-type-evidence')).toBeVisible();await expect(page.locator('#building-type-evidence')).toContainText('100동');await expect(page.locator('#building-type-evidence')).toContainText('168.95C');
  await expect(page.locator('#building-type-evidence a')).toHaveAttribute('href',/new\.land\.naver\.com/);
- await page.locator('#source-plan-catalog summary').click();await expect(page.locator('#catalog-links a')).toHaveCount(63);await expect(page.locator('#catalog-links')).toContainText('79E · 기본');await expect(page.locator('#catalog-links')).toContainText('78E · 확장');
+ await page.locator('#source-plan-catalog summary').click();await expect(page.locator('#catalog-links a')).toHaveCount(63);await expect(page.locator('#catalog-links')).toContainText('79E 기본');await expect(page.locator('#catalog-links')).toContainText('78E 확장');
  await page.reload();await page.evaluate(()=>window.__mapService.ready);await expect(page.locator('#selection-sources')).not.toHaveAttribute('open');
  await page.locator('#selected-building').selectOption('104');await expect(page.locator('#selected-building option:checked')).toHaveText('104동');await expect(page.locator('#selected-floor')).toHaveValue('');await expect(page.locator('#selected-floor option[value="16"]')).toHaveText('16층');
  await page.locator('#selected-floor').selectOption('16');await page.locator('#selected-unit').selectOption('1604');await expect(page.locator('#unit-mapping')).toContainText('112.74A');await expect(page.locator('#renovation-note')).toHaveText('실제 확장 여부는 미확인입니다.');

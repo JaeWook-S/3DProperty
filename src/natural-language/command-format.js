@@ -238,7 +238,7 @@ function resolveSegment(command, context) {
     const name = (r) => lower(r.name).trim();
     const exact = named.filter((r) => name(r) === w || lower(r.id) === w);
     if (exact.length) return new Set(exact.map((r) => r.id));
-    const token = named.filter((r) => name(r).split('·').map((t) => t.trim()).includes(w));
+    const token = named.filter((r) => name(r).split(/[,\u00b7]/u).map((t) => t.trim()).includes(w));
     if (token.length) return new Set(token.map((r) => r.id));
     return new Set(named.filter((r) => name(r).includes(w)).map((r) => r.id));
   };

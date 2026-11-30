@@ -8,9 +8,9 @@ import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUnifo
 import { createInteriorLightRig } from './interior-light-rig.js';
 
 export const LIGHTING = {
-  day: { label: '낮 · 자연광', sky: '#c5d9e1', sun: 3.1, sunColor: 0xfff0d5, position: [2, 7, 16], environment: 0.23, hemisphere: 0.25, indoor: 6, indoorColor: 0xffe9cc, exposure: 1.05 },
-  sunset: { label: '해질녘 · 따뜻한 빛', sky: '#d5ad98', sun: 2.3, sunColor: 0xffad67, position: [-5, 3.5, 17], environment: 0.15, hemisphere: 0.16, indoor: 11, indoorColor: 0xffd7a3, exposure: 1.1 },
-  night: { label: '밤 · 실내조명', sky: '#101c30', sun: 0.04, sunColor: 0x98b9ef, position: [2, 7, 16], environment: 0.09, hemisphere: 0.08, indoor: 22, indoorColor: 0xffddb1, exposure: 1.1 },
+  day: { label: '낮 (자연광)', sky: '#c5d9e1', sun: 3.1, sunColor: 0xfff0d5, position: [2, 7, 16], environment: 0.23, hemisphere: 0.25, indoor: 6, indoorColor: 0xffe9cc, exposure: 1.05 },
+  sunset: { label: '해질녘 (따뜻한 빛)', sky: '#d5ad98', sun: 2.3, sunColor: 0xffad67, position: [-5, 3.5, 17], environment: 0.15, hemisphere: 0.16, indoor: 11, indoorColor: 0xffd7a3, exposure: 1.1 },
+  night: { label: '밤 (실내조명)', sky: '#101c30', sun: 0.04, sunColor: 0x98b9ef, position: [2, 7, 16], environment: 0.09, hemisphere: 0.08, indoor: 22, indoorColor: 0xffddb1, exposure: 1.1 },
 };
 
 export function setupAppearance(renderer, scene, camera) {
@@ -90,7 +90,7 @@ export function setupAppearance(renderer, scene, camera) {
     const p = LIGHTING[value];
     if (!p) throw new Error(`Unknown lighting: ${value}`);
     lighting = value;
-    scene.background = new THREE.Color(p.sky);
+    scene.background = new THREE.Color(mode === 'overview' || mode === 'edit' ? 0xffffff : p.sky);
     scene.environmentIntensity = p.environment;
     hemisphere.intensity = p.hemisphere;
     sun.intensity = p.sun; sun.color.setHex(p.sunColor); sun.position.set(p.position[0]+modelOffset[0],p.position[1],p.position[2]+modelOffset[1]);

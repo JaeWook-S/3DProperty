@@ -4,7 +4,11 @@ import { photoURL } from './tours.js';
 
 const IMAGES = import.meta.glob('../../assets/house-tours/*/*.webp', { eager: true, query: '?url', import: 'default' });
 export const image = (id, name) => IMAGES[`../../assets/house-tours/${id}/${name}.webp`] ?? null;
-export const homeImage = (plan) => image('_home', plan);
+const previews168c = {
+  '168c-basic': new URL('../../assets/models/acro-river-park/168c/archisketch-details-v2/basic/living.png', import.meta.url).href,
+  '168c-expanded': new URL('../../assets/render-previews/168c-expanded-4096/living-kitchen.webp', import.meta.url).href,
+};
+export const homeImage = (plan) => previews168c[plan] ?? image('_home', plan);
 
 export function element(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);

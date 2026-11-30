@@ -1,3 +1,4 @@
+import { displayText } from '../../../src/display-text.js';
 import { formatDimension } from './furniture.js';
 import { generatedViewerUrl, validateGeneratedAsset } from '../../../src/walkthrough/generated-furniture.js';
 import { previewGeneratedFurniture } from '../../../src/walkthrough/generated-furniture-preview.js';
@@ -29,8 +30,7 @@ export function renderMeasurementResult(host, job, imageName, { viewerBase, vari
   host.replaceChildren();
   host.hidden = false;
   host.dataset.outcome = job.result?.outcome || 'unknown';
-  host.append(node('h4', '이미지 측정 결과'), node('p', imageName, 'result-file'));
-  host.append(node('p', '사진에서 보이는 표면을 기준으로 한 모델 추정값입니다. 실제 가구의 전체 치수와 다를 수 있습니다.', 'muted'));
+  host.append(node('h4', '사진 기준 추정 치수'), node('p', imageName, 'result-file'));
 
   if (objects.length) {
     const unitLabel = node('label', '표시 단위 ', 'unit-label');
@@ -50,7 +50,7 @@ export function renderMeasurementResult(host, job, imageName, { viewerBase, vari
       cards.replaceChildren();
       objects.forEach((record, index) => {
         const card = node('article', undefined, 'measurement-object');
-        card.append(node('h4', `가구 ${index + 1}${record?.label ? ` · ${record.label}` : ''}`));
+        card.append(node('h4', `가구 ${index + 1}${record?.label ? ` ${displayText(record.label)}` : ''}`));
         const dimensions = measurementDimensions(record);
         const values = node('div', undefined, 'dimensions');
         for (const [axis, label] of [['width', '너비'], ['depth', '깊이'], ['height', '높이']]) {
@@ -59,7 +59,7 @@ export function renderMeasurementResult(host, job, imageName, { viewerBase, vari
           values.append(cell);
         }
         card.append(values);
-        if (dimensions.width === null) card.append(node('p', record?.reason || '이 가구는 치수를 계산하지 못했습니다.', 'muted'));
+        if (dimensions.width === null) card.append(node('p', displayText(record?.reason) || '이 가구는 치수를 계산하지 못했습니다.', 'muted'));
         cards.append(card);
       });
     };
@@ -71,7 +71,11 @@ export function renderMeasurementResult(host, job, imageName, { viewerBase, vari
   }
   const generation = job.result?.generation;
   if (generation) {
-    host.append(node('h4', 'Blender → GLB 테스트 결과'), node('p', generation.message || 'GPT 호출 없이 고정 테스트 테이블을 생성했습니다.', 'example-banner'));
+    const exampleModel = generation.provider === 'stub-no-api';
+    host.append(node('h4', exampleModel ? '치수 비교용 예시 모델' : '3D 모델'));
+    if (generation.message && generation.status !== 'completed') {
+      host.append(node('p', displayText(generation.message), 'measurement-status'));
+    }
     const disposers = [];
     previews.set(host, disposers);
     for (const rawAsset of generation.assets || []) {
@@ -79,7 +83,7 @@ export function renderMeasurementResult(host, job, imageName, { viewerBase, vari
         const asset = validateGeneratedAsset(rawAsset);
         const card = node('article', undefined, 'generated-asset');
         card.dataset.assetId = asset.asset_id;
-        card.append(node('h4', asset.title || '테스트 생성 가구'));
+        card.append(node('h4', displayText(asset.title) || '테스트 생성 가구'));
         const preview = node('div', undefined, 'generated-preview');
         card.append(preview);
         const actions = node('div', undefined, 'generated-actions');
@@ -92,9 +96,9 @@ export function renderMeasurementResult(host, job, imageName, { viewerBase, vari
         }
         card.append(actions); host.append(card);
         disposers.push(previewGeneratedFurniture(preview, asset));
-      } catch (error) { host.append(node('p', error.message, 'muted')); }
+      } catch (error) { host.append(node('p', displayText(error.message), 'muted')); }
     }
-    for (const failure of generation.errors || []) host.append(node('p', `가구 ${failure.object_index + 1} 변환 실패: ${failure.error}`, 'muted'));
+    for (const failure of generation.errors || []) host.append(node('p', `가구 ${failure.object_index + 1} 변환 실패: ${displayText(failure.error)}`, 'muted'));
   }
   const raw = node('details', undefined, 'raw-json');
   raw.append(node('summary', '서버 측정 결과 JSON 보기'), node('pre', JSON.stringify(job.result, null, 2)));

@@ -30,15 +30,19 @@ test('the home page leads to 우리 집, 새로운 집 찾기 and 집들이, and
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 900 });
+  await page.route(/^https:\/\//, route => route.abort());
   await landing(page, '&variant=expanded');
   await expect(page.locator('.studio-header nav button')).toHaveText(['우리 집', '새로운 집 찾기', '집들이']);
   await expect(page.locator('#studio-sidebar')).toBeHidden();
   // Above the fold: the most popular 집들이, 우리 집 and 새로운 집 찾기, then the shortcuts.
   await expect(page.locator('.hf-slide').first()).toHaveAttribute('data-tour', 'mountain-white'); // most popular first
   await expect(page.locator('.hf-slide img').first()).toHaveAttribute('src', /images\.unsplash\.com\/photo-/); // real photos
-  await expect(page.locator('.home-mine .hm-name')).toHaveText('아크로리버파크 112A 확장형');
+  await expect(page.locator('.home-mine .hm-name')).toHaveText('아크로리버파크 168C 확장형');
+  const preview = page.locator('.home-mine .hm-art');
+  await expect(preview).toHaveAttribute('href', /home=mine/);
+  await expect(preview).toHaveCSS('background-image', /living-kitchen\.webp/);
   for (const selector of ['.home-feature', '#open-my-home', '#home-find-search', '#open-tours']) expect(await inViewport(page, selector), selector).toBe(true);
-  await expect(page.locator('.home-quick .hq-item')).toHaveCount(6);
+  await expect(page.locator('.home-quick #quick-paired-floor')).toBeVisible();
   const slide = await page.locator('.hf-count').textContent();
   await page.locator('.hf-next').click();
   await expect(page.locator('.hf-count')).not.toHaveText(slide);
@@ -63,22 +67,14 @@ test('the home page leads to 우리 집, 새로운 집 찾기 and 집들이, and
   await page.keyboard.press('Enter');
   await expect(page.locator('#tours-title')).toHaveText(/피아노/);
 
-  // The brand returns home; 새로운 집 찾기 searches the registered complexes.
   await page.locator('.studio-brand').click();
   await expect(page.locator('#location-hero')).toBeVisible();
   await expect(page.locator('#tours-page')).toBeHidden();
-  await page.locator('#home-find-search').fill('잠실');
-  await page.locator('.hfm-search button').click();
-  await expect(page.locator('.hfm-hint')).toContainText('에 맞는 단지가 없어요');
-  await page.locator('#home-find-search').fill('반포');
-  await page.locator('.hfm-search button').click();
-  await expect(page.locator('#floor-range')).toBeVisible();
-  await expect(page.locator('#nav-complex')).toHaveCSS('color', 'rgb(31, 106, 82)');
-  await expect(page.locator('#find-complex-search')).toHaveValue('반포');
-  await expect(page.locator('.find-results strong')).toHaveText('아크로 리버파크');
   // 우리 집 opens the saved home; the brand returns to the home page.
   await page.locator('#nav-plan').click();
   await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'overview', { timeout: 90000 });
+  await expect(page.locator('#studio-variant')).toHaveValue('168c-expanded-archisketch');
+  await expect(page.locator('#open-furniture-registration')).toBeVisible();
   await page.locator('.studio-brand').click();
   await expect(page.locator('#location-hero')).toBeVisible();
   await page.locator('#open-my-home').click();
@@ -89,6 +85,15 @@ test('the home page leads to 우리 집, 새로운 집 찾기 and 집들이, and
   expect(new URL(page.url()).searchParams.get('tours')).toBe('all');
   await page.goBack();
   await expect(page.locator('#tours-page')).toBeHidden();
+  // The viewer sends address searches to the map service, which runs separately.
+  await page.locator('.studio-brand').click();
+  const destination = new URL(await page.locator('#service-map-link').getAttribute('href'));
+  destination.searchParams.set('query', '반포');
+  await page.route(url => url.origin === destination.origin && url.searchParams.get('serviceView') === 'map',
+    route => route.fulfill({ contentType: 'text/html', body: '<title>지도</title>' }));
+  await page.locator('#home-find-search').fill('반포');
+  await page.locator('.hfm-search button').click();
+  await expect(page).toHaveURL(destination.href);
   expect(errors).toEqual([]);
 });
 
@@ -102,7 +107,7 @@ test('one tag per group from each dropdown, homes like 우리 집, and three ord
   expect(await cards(page).evaluateAll((list) => list.slice(0, 3).map((c) => c.dataset.tour))).toEqual(['mountain-white', 'olive-piano', 'stone-walnut']);
   await expect(page.locator('#tours-page .tp-card img').first()).toHaveJSProperty('complete', true);
   expect(await page.locator('#tours-page .tp-card img').first().evaluate((img) => img.naturalWidth)).toBeGreaterThan(300);
-  await expect(page.locator('.tp-mine')).toContainText('아파트 · 34평 · 방 3');
+  await expect(page.locator('.tp-mine')).toContainText('아파트 34평 방 3');
   // 인기순 by default; 최신순 puts the latest first; 우리 집과 비슷한 순 puts the closest first.
   await expect(page.locator('[data-sort=popular]')).toHaveAttribute('aria-checked', 'true');
   await expect(cards(page).first()).toHaveAttribute('data-tour', 'mountain-white');
@@ -110,7 +115,7 @@ test('one tag per group from each dropdown, homes like 우리 집, and three ord
   await expect(cards(page).first()).toHaveAttribute('data-tour', 'stone-walnut');
   await page.locator('[data-sort=similar]').click();
   await expect(cards(page).nth(1)).toHaveAttribute('data-tour', 'olive-piano');
-  await expect(cards(page).first().locator('.tp-near')).toHaveText('우리 집과 비슷해요');
+  await expect(cards(page).first().locator('.tp-similar')).toContainText('같은 조건');
   await page.locator('[data-sort=popular]').click();
 
   // Picking another tag in the same group replaces the first one, and closes the dropdown.
@@ -148,8 +153,8 @@ test('one tag per group from each dropdown, homes like 우리 집, and three ord
   await page.locator('#tours-similar').check();
   const similar = await cards(page).evaluateAll((list) => list.map((c) => c.dataset.tour));
   expect(similar.sort()).toEqual(['golden-dog', 'gray-orange', 'green-marble', 'hotel-condo', 'mountain-white', 'olive-piano', 'pink-nursery', 'river-view']);
-  await expect(page.locator('#tours-page .tp-card[data-tour=pink-nursery] .tp-similar')).toHaveText('같은 조건: 아파트 · 30평대 · 방 3');
-  await expect(page.locator('#tours-page .tp-card[data-tour=mountain-white] .tp-similar')).toHaveText('같은 조건: 아파트 · 30평대 · 방 3');
+  await expect(page.locator('#tours-page .tp-card[data-tour=pink-nursery] .tp-similar')).toHaveText('같은 조건: 아파트, 30평대, 방 3');
+  await expect(page.locator('#tours-page .tp-card[data-tour=mountain-white] .tp-similar')).toHaveText('같은 조건: 아파트, 30평대, 방 3');
   // The plan of 우리 집 is remembered for the preview and applying.
   await page.locator('.tp-head [data-home=basic]').click();
   expect(await page.evaluate(() => localStorage.getItem('cortex-my-home'))).toBe('basic');
@@ -173,7 +178,7 @@ test('the detail page explains what changes in 우리 집 before applying', asyn
   await expect(page.locator('#tour-apply')).toBeVisible();
   // The olive-piano set's 105 cm round table does not fit the basic kitchen (its lounge chairs do).
   const excluded = page.locator('.tp-change-room li.s-excluded', { hasText: '블랙 원형 식탁' });
-  await expect(excluded).toContainText('다른 가구·문과 겹치지 않는 자리가 없어요');
+  await expect(excluded).toContainText('다른 가구나 문과 겹치지 않는 자리가 없어요');
   await expect(page.locator('.tp-change-room', { hasText: '피아노 방' })).toContainText('세로 3.08m → 2.59m');
   await expect(page.locator('#tour-apply .pl-excluded')).toHaveCount(await page.locator('#tour-apply li.s-excluded').count());
   await page.screenshot({ path: testInfo.outputPath('sheet.png') });

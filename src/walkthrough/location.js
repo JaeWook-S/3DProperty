@@ -10,7 +10,7 @@ export const LOCATION = {
   night: new URL('../../assets/location/acro-river-park/official-night.jpg',import.meta.url).href,
   initialFloor: 1, maxFloor: 38,
   osm: 'https://www.openstreetmap.org/copyright',
-  osmAttribution: '© OpenStreetMap contributors · ODbL 1.0',
+  osmAttribution: '© OpenStreetMap contributors ODbL 1.0',
 };
 
 // Site massing derived from OSM footprints, part levels and height tags.
@@ -56,7 +56,7 @@ const VIEWS={
   },
 };
 const TINT={day:0xffffff,sunset:0xffc9a6,night:0xffffff};
-const VIEW_CREDIT='창밖: 한강 사진(Unsplash · Yujin Seo, Ethan Brooke), 단지 사진(ACRO 공식)';
+const VIEW_CREDIT='창밖: 한강 사진(Unsplash Yujin Seo, Ethan Brooke), 단지 사진(ACRO 공식)';
 
 // Opaque in the middle, fading to the sides and top so the photo melts into the gradient.
 function edgeFade(){
@@ -86,8 +86,8 @@ export function createExterior(scene,invalidate,onChange,initialLighting='day') 
   function referenceState(){
     const entries=references.get(reference)||[];
     const status=entries.some(e=>e.status==='loading')?'loading':entries.some(e=>e.status==='ready')?'ready':'error';
-    const label=lighting==='night'?'밤 참고 사진':lighting==='sunset'?'낮 참고 사진 · 저녁 촬영본 없음':'낮 참고 사진';
-    const note=overrideNote??(status==='ready'?`${VIEW_CREDIT} · ${label} · 실제 세대 조망이 아닙니다.`:status==='error'?'창밖 사진을 불러오지 못해 하늘 배경을 표시해요.':'창밖 참고 사진을 불러오는 중…');
+    const label=lighting==='night'?'밤 참고 사진':lighting==='sunset'?'낮 참고 사진 저녁 촬영본 없음':'낮 참고 사진';
+    const note=overrideNote??(status==='ready'?`${VIEW_CREDIT} ${label} 실제 세대 조망이 아닙니다.`:status==='error'?'창밖 사진을 불러오지 못해 하늘 배경을 표시해요.':'창밖 참고 사진을 불러오는 중…');
     return {lighting,reference,status,custom:Boolean(overrideNote),note};
   }
   function syncReference(){

@@ -9,7 +9,7 @@ import { PIECES } from '../src/concepts/furniture-spec.js';
 test('editable YAML resolves instance/model/kind entries and explicit unknown prices', () => {
   const config = parseFurnitureProducts(readFileSync(new URL('../public/furniture-products.yaml', import.meta.url), 'utf8'));
   const item = { id: 'added-9', title: '의자', kind: 'catalog:modern-arm-chair-01', group: { userData: { catalog_id: 'cc0-modern-arm-chair-01' } } };
-  assert.equal(resolveFurnitureProduct(config, item).name, '임시 상품 · 라운지 체어');
+  assert.equal(resolveFurnitureProduct(config, item).name, '라운지 체어');
   assert.equal(resolveFurnitureProduct(config, item).price, 249000);
   config.products['added-9'] = { name: '직접 수정한 의자', price: null, seller: '새 판매처', url: 'https://example.org/chair?color=green', placeholder: false };
   const product = resolveFurnitureProduct(config, item);

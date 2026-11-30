@@ -19,13 +19,12 @@ function element(tag, attrs = {}, ...children) {
 const dots = (colors) => element('span', { class: 'wt-dots', 'aria-hidden': 'true' },
   ['fabric', 'wood', 'accent'].map((slot) => element('i', { style: `background:${colors[slot]}` })));
 
-export function createWalkThemes({ hooks, concepts, palettes, applied, recommended, choose, choosePalette }) {
+export function createWalkThemes({ hooks, concepts, palettes, applied, choose, choosePalette }) {
   let open = false, flashTimer;
-  const root = element('section', { id: 'walk-themes', 'aria-label': '추천 테마', hidden: true });
-  const toggle = element('button', { type: 'button', class: 'wt-toggle', 'aria-expanded': 'false', 'aria-controls': 'wt-body', onclick: () => setOpen(!open) });
-  const cycle = element('button', { type: 'button', class: 'wt-cycle', onclick: () => cyclePalette() });
-  const hint = element('span', { class: 'wt-hint' });
-  const bar = element('div', { class: 'wt-bar' }, toggle, cycle, hint);
+  const root = element('section', { id: 'walk-themes', 'aria-label': '테마', hidden: true });
+  const toggle = element('button', { type: 'button', class: 'wt-toggle', 'aria-keyshortcuts': 'T', 'aria-expanded': 'false', 'aria-controls': 'wt-body', onclick: () => setOpen(!open) });
+  const cycle = element('button', { type: 'button', class: 'wt-cycle', 'aria-keyshortcuts': 'C', onclick: () => cyclePalette() });
+  const bar = element('div', { class: 'wt-bar' }, toggle, cycle);
   const body = element('div', { id: 'wt-body', class: 'wt-body' });
   const flash = element('p', { class: 'wt-flash', role: 'status', 'aria-live': 'polite' });
   root.append(flash, body, bar);
@@ -54,38 +53,34 @@ export function createWalkThemes({ hooks, concepts, palettes, applied, recommend
   }
   function say() {
     const now = applied();
-    flash.textContent = now ? `${name(now.concept)} · ${palettes[now.palette].name}` : '기본 배치로 돌아왔어요';
+    flash.textContent = now ? `${name(now.concept)} ${palettes[now.palette].name}` : '기본 배치로 돌아왔어요';
     flash.classList.add('show');
     clearTimeout(flashTimer);
     flashTimer = setTimeout(() => flash.classList.remove('show'), 1800);
   }
 
   function render() {
-    const now = applied(), best = recommended();
+    const now = applied();
     const current = now?.concept ?? null;
     toggle.replaceChildren(element('span', { class: 'wt-label', text: '테마' }), element('strong', { text: name(current) }));
     cycle.disabled = !now;
     cycle.setAttribute('aria-label', now ? `색감 바꾸기 (지금 ${palettes[now.palette].name})` : '색감');
     cycle.replaceChildren(...(now ? [dots(palettes[now.palette].colors), element('kbd', { text: 'C' })] : []));
-    hint.replaceChildren(element('kbd', { text: '1' }), '–', element('kbd', { text: String(concepts.length + 1) }), ' 테마  ', element('kbd', { text: 'T' }), ' 목록');
     const options = [null, ...concepts.map((c) => c.id)].map((id, index) => element('button', {
       type: 'button', role: 'radio', class: 'wt-theme', 'data-theme': id ?? 'base', 'aria-checked': String(id === current),
       onclick: () => select(id) },
-    element('kbd', { text: String(index + 1) }), element('span', { text: name(id) }),
-    id && id === best ? element('em', { text: '추천' }) : null));
+    element('kbd', { text: String(index + 1) }), element('span', { text: name(id) })));
     const list = now ? concepts.find((c) => c.id === now.concept).palettes : [];
     body.replaceChildren(
       element('div', { class: 'wt-head' },
-        element('strong', { text: '추천 테마' }),
-        element('span', { class: 'wt-keys', text: `숫자키 1–${concepts.length + 1} · C 색감 · T 닫기` }),
+        element('strong', { text: '테마' }),
         element('button', { type: 'button', class: 'wt-close', 'aria-label': '테마 닫기', onclick: () => setOpen(false), text: '✕' })),
       element('div', { class: 'wt-themes', role: 'radiogroup', 'aria-label': '테마' }, options),
-      element('div', { class: 'wt-palettes', role: 'radiogroup', 'aria-label': '색감' },
+      list.length ? element('div', { class: 'wt-palettes', role: 'radiogroup', 'aria-label': '색감' },
         element('span', { class: 'wt-label' }, '색감 ', element('kbd', { text: 'C' })),
-        list.length ? list.map((id) => element('button', {
+        list.map((id) => element('button', {
           type: 'button', role: 'radio', class: 'wt-palette', 'aria-checked': String(id === now.palette), title: palettes[id].name,
-          'aria-label': palettes[id].name, 'data-palette': id, onclick: () => { choosePalette(id); say(); } }, dots(palettes[id].colors)))
-          : element('span', { class: 'wt-none', text: '테마를 고르면 바꿀 수 있어요' })),
+          'aria-label': palettes[id].name, 'data-palette': id, onclick: () => { choosePalette(id); say(); } }, dots(palettes[id].colors)))) : null,
       element('button', { type: 'button', class: 'wt-resume', onclick: () => hooks.resume(), text: '이어서 걷기' }));
   }
 

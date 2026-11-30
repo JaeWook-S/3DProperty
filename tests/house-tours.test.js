@@ -47,9 +47,9 @@ test('every 집들이 is a real home: credited photos of known spaces, a home re
     // The cover's space and every photographed space are in the tour's 공간 tags.
     for (const item of tour.photos) assert.ok(tour.tags.space.includes(item.space), `${tour.id}: ${item.space} photo without the tag`);
   }
-  assert.equal(homeLine({ type: 'apartment', pyeong: 33, rooms: 3 }), '아파트 · 33평 · 방 3');
-  assert.equal(homeLine({ type: 'officetel', pyeong: 12, rooms: 0 }), '오피스텔 · 12평 · 원룸');
-  assert.equal(homeLine({ type: 'apartment', pyeong: 21, rooms: 1 }), '아파트 · 21평 · 방 1');
+  assert.equal(homeLine({ type: 'apartment', pyeong: 33, rooms: 3 }), '아파트 33평 방 3');
+  assert.equal(homeLine({ type: 'officetel', pyeong: 12, rooms: 0 }), '오피스텔 12평 원룸');
+  assert.equal(homeLine({ type: 'apartment', pyeong: 21, rooms: 1 }), '아파트 21평 방 1');
 });
 
 test('tags filter with AND across groups and OR within a group, most matches first', () => {

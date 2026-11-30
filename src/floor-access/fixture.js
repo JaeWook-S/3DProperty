@@ -19,7 +19,7 @@ export function buildFloor(input={}) {
   const p=checkedConfig(input), w=p.hallWidth/2,d=p.hallDepth/2,t=.2, height=2.5;
   const entry=source.openings.find(o=>o.id==='door-00');
   const entryOffset=d-.6;
-  const units=[{id:'study-unit-1',label:'1라인 · 168C 확장형',anchor:[w+t/2,entryOffset],yaw:0},{id:'study-unit-2',label:'2라인 · 168C 확장형',anchor:[-w-t/2,-entryOffset],yaw:Math.PI}].map(u=>{
+  const units=[{id:'study-unit-1',label:'1라인 168C 확장형',anchor:[w+t/2,entryOffset],yaw:0},{id:'study-unit-2',label:'2라인 168C 확장형',anchor:[-w-t/2,-entryOffset],yaw:Math.PI}].map(u=>{
     const [ex,ez]=transformPoint(entry.center_m,{x:0,z:0,yaw:u.yaw});return {...u,x:u.anchor[0]-ex,z:u.anchor[1]-ez,scale:1,sourceEntrance:entry.id};
   });
   const car={id:'car',x:0,z:-d+t+p.carDepth/2,yaw:0,width:p.carWidth,depth:p.carDepth,height:p.carHeight,bottomY:0};
@@ -30,7 +30,7 @@ export function buildFloor(input={}) {
     const z=side*entryOffset,opening=entry.width_m,a=-d,b=z-opening/2,c=z+opening/2,e=d;
     box(`hall-side-${side}-before`,'현관 옆 벽',side*(w+t/2),(a+b)/2,t,b-a);
     box(`hall-side-${side}-after`,'현관 옆 벽',side*(w+t/2),(c+e)/2,t,e-c);
-    box(`unit-door-${side}`,'세대 현관문 · 내부 경로는 미검사',side*(w+t/2),z,t,opening,entry.height_m,0,'unit-door');
+    box(`unit-door-${side}`,'세대 현관문 내부 경로는 미검사',side*(w+t/2),z,t,opening,entry.height_m,0,'unit-door');
     box(`unit-head-${side}`,'세대 현관 상부',side*(w+t/2),z,t,opening,height-entry.height_m,entry.height_m);
   }
   box('hall-north','공용 홀 북쪽 벽',0,-d-t/2,2*w+2*t,t);

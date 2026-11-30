@@ -27,7 +27,7 @@ async function expectVariants(frame, type) {
   for (const id of ['studio-model', 'studio-variant', 'variant']) {
     expect(await frame.locator(`#${id} option`).evaluateAll(options => options.map(option => option.value))).toEqual(expected);
   }
-  await expect(frame.locator('#studio-dimension-note')).toContainText('실제 확장 여부·좌우 반전·내부 시공 상태는 미확인');
+  await expect(frame.locator('#studio-dimension-note')).toContainText('실제 확장 여부, 좌우 반전, 내부 시공 상태는 미확인');
 }
 
 async function parentSelect(page, frame, next, expectedVariant = next.sampleVariant) {

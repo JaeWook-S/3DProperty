@@ -37,14 +37,14 @@ export function validateFurniture(asset) {
   for (const [key, expected] of Object.entries({ coordinate_space: 'gltf-y-up', front_axis: '+Z', pivot: 'bottom-center' })) {
     if (asset[key] !== expected) add('coordinates', key, `현재 연동 형식은 ${expected}입니다.`);
   }
-  if (!object(asset.dimensions_m)) add('dimensions', 'dimensions_m', '폭·깊이·높이 객체가 필요합니다.');
+  if (!object(asset.dimensions_m)) add('dimensions', 'dimensions_m', '폭, 깊이, 높이 객체가 필요합니다.');
   else for (const axis of ['width', 'depth', 'height']) {
     const value = asset.dimensions_m[axis];
     if (!Object.hasOwn(asset.dimensions_m, axis)) add('missing_dimension', `dimensions_m.${axis}`, '치수 필드가 없습니다. 미정인 경우 null로 명시하세요.');
     else if (value === null) review.push(`${axis}: 치수가 미정입니다.`);
     else if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) add('invalid_dimension', `dimensions_m.${axis}`, '유한한 양수 또는 미정(null)만 허용합니다.');
   }
-  if (!Object.hasOwn(BASIS_LABELS, asset.dimension_basis)) add('basis', 'dimension_basis', '실측·제품 규격·모델 추정·직접 입력 중 치수 근거를 지정하세요.');
+  if (!Object.hasOwn(BASIS_LABELS, asset.dimension_basis)) add('basis', 'dimension_basis', '실측, 제품 규격, 모델 추정, 직접 입력 중 치수 근거를 지정하세요.');
   if (!Object.hasOwn(SCALE_LABELS, asset.scale_status)) add('scale', 'scale_status', '지원하지 않는 척도 상태입니다.');
   else if (asset.scale_status === 'unresolved') review.push('척도가 정해지지 않아 실제 길이나 배치 규격으로 사용할 수 없습니다.');
   else {

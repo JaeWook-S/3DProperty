@@ -6,7 +6,7 @@ import './quality-review.css';
 // Deliberately lazy: no path-tracing shaders, texture arrays or BVH on normal entry.
 export function createQualityReview({renderer,camera,getActive,getLights,getLighting,rasterize,invalidate}) {
   const ui=document.createElement('div');ui.id='quality-review';ui.hidden=true;
-  ui.innerHTML='<button id="quality-review-toggle" type="button" aria-pressed="false">빛·반사 고품질</button><div class="quality-review-options" hidden><label>선명도 <select id="quality-review-samples"><option value="256">빠른 확인 · 256</option><option value="1024">정밀 · 1024</option><option value="4096">최고 · 4096</option></select></label><output id="quality-review-status" aria-live="polite">화면이 멈추면 빛을 계산합니다</output><small>움직이면 즉시 실시간 화면으로 전환됩니다.</small></div>';
+  ui.innerHTML='<button id="quality-review-toggle" type="button" aria-pressed="false">빛, 반사 고품질</button><div class="quality-review-options" hidden><label>선명도 <select id="quality-review-samples"><option value="256">빠른 확인 256</option><option value="1024">정밀 1024</option><option value="4096">최고 4096</option></select></label><output id="quality-review-status" aria-live="polite">렌더 대기 중</output></div>';
   renderer.domElement.parentElement.append(ui);
   const button=ui.querySelector('button'),options=ui.querySelector('.quality-review-options'),status=ui.querySelector('output'),select=ui.querySelector('select');
   const gl=renderer.getContext();
@@ -35,7 +35,7 @@ export function createQualityReview({renderer,camera,getActive,getLights,getLigh
       environment=new library.GradientEquirectTexture(64);environment.topColor.setRGB(.72,.78,.83);environment.bottomColor.copy(environment.topColor);environment.update();
       shaderError='';renderer.debug.onShaderError=(gl,program,vs,fs)=>{shaderError=gl.getProgramInfoLog(program)||gl.getShaderInfoLog(fs)||'Path tracing shader failed';previousShaderError?.(gl,program,vs,fs);};
       denoise=new library.DenoiseMaterial({sigma:2,kSigma:1,threshold:.08});quad=new FullScreenQuad(denoise);
-      sceneDirty=true;loading=false;lastChange=performance.now();label('화면을 멈추면 선명해집니다');invalidate();
+      sceneDirty=true;loading=false;lastChange=performance.now();label('렌더 대기 중');invalidate();
     }catch(e){if(token===generation)fail(e);}
   }
   function disable(){enabled=false;generation++;loading=false;release();renderer.debug.onShaderError=previousShaderError;button.setAttribute('aria-pressed','false');options.hidden=true;invalidate();}
@@ -45,7 +45,7 @@ export function createQualityReview({renderer,camera,getActive,getLights,getLigh
   function renderFrame({dirty=false,activeMode='tour',busy=false,editing=false,dt=0}={}){
     mode=activeMode;ui.hidden=mode!=='tour';
     if(mode!=='tour'){
-      if(tracer||loading){generation++;loading=false;release();renderer.debug.onShaderError=previousShaderError;label('둘러보기에서 고품질 화면을 확인하세요');}
+      if(tracer||loading){generation++;loading=false;release();renderer.debug.onShaderError=previousShaderError;label('렌더 일시 정지');}
       return false;
     }
     if(busy||editing){if(tracer){clearFence();sceneDirty=true;lastChange=performance.now();samples=0;tracer.reset();}return false;}
@@ -62,14 +62,14 @@ export function createQualityReview({renderer,camera,getActive,getLights,getLigh
     if(dirty||moved){
       clearFence();
       if(dirty&&!moved)sceneDirty=true;
-      cameraKey=key;lastChange=performance.now();samples=0;tracer.updateCamera();label('실시간 이동 · 멈추면 선명해집니다');return false;
+      cameraKey=key;lastChange=performance.now();samples=0;tracer.updateCamera();label('실시간 보기');return false;
     }
     if(pendingFence){
       const state=gl.clientWaitSync(pendingFence,0,0);
       if(state===gl.TIMEOUT_EXPIRED)return true;
       if(state===gl.WAIT_FAILED){fail(new Error('GPU completion fence failed'));return false;}
       clearFence();samples=pendingSamples;
-      label(`${Math.min(target,Math.floor(samples))} / ${target} · ${samples>=target?'완료':'선명해지는 중'}`);
+      label(`${Math.min(target,Math.floor(samples))} / ${target} ${samples>=target?'완료':'선명해지는 중'}`);
     }
     if(performance.now()-lastChange<450)return false;
     if(!sceneDirty&&samples>=target)return true;
@@ -93,7 +93,7 @@ export function createQualityReview({renderer,camera,getActive,getLights,getLigh
         pendingFence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();
         lastRenderMs=performance.now()-begin;
       }finally{renderer.toneMapping=priorTone;renderer.toneMappingExposure=priorExposure;}
-      label(tracer.isCompiling?'고품질 셰이더 준비 중…':`${Math.min(target,Math.floor(samples))} / ${target} · ${samples>=target?'완료':'선명해지는 중'}`);
+      label(tracer.isCompiling?'고품질 셰이더 준비 중…':`${Math.min(target,Math.floor(samples))} / ${target} ${samples>=target?'완료':'선명해지는 중'}`);
       return true;
     }catch(e){fail(e);return false;}
   }

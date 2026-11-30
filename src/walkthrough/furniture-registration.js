@@ -1,3 +1,4 @@
+import { displayText } from '../display-text.js';
 export const MAX_FURNITURE_IMAGE_BYTES = 20 * 1024 * 1024;
 
 const MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -38,8 +39,8 @@ const STAGES = {
   preprocessing: '이미지를 준비하는 중…',
   sam3: '가구 영역을 찾는 중…',
   moge3_postprocessing: '가구 치수를 계산하는 중…',
-  gpt_stub: '이미지와 치수를 테스트 코드 생성기에 전달하는 중… (GPT 호출 없음)',
-  blender_export: 'Blender 테스트 모델을 GLB로 변환하는 중…',
+  gpt_stub: '가구 모델을 준비하는 중…',
+  blender_export: '3D 파일을 저장하는 중…',
 };
 
 async function readResponse(response) {
@@ -94,11 +95,11 @@ export function setupFurnitureImageRegistration({
   const lifetime = new AbortController();
 
   function message(text, state) {
-    status.textContent = text;
+    status.textContent = displayText(text);
     status.dataset.state = state;
   }
 
-  if (!measurementEnabled) message('웹 전용 모드입니다. 이미지 미리보기는 가능하지만 GPU 모델 측정은 실행하지 않습니다.', 'offline');
+  button.textContent = measurementEnabled ? '사진 업로드' : '사진 미리보기';
 
   button.addEventListener('click', () => {
     // Reset only the native control so selecting the same file emits change.
@@ -129,7 +130,7 @@ export function setupFurnitureImageRegistration({
       preview.src = previewUrl;
       preview.alt = `등록할 가구 미리보기: ${file.name}`;
       name.textContent = file.name;
-      metadata.textContent = `${dimensions.width} × ${dimensions.height}px · ${formatFileSize(file.size)} · ${file.type || extensionOf(file.name).toUpperCase()}`;
+      metadata.textContent = `${dimensions.width} × ${dimensions.height}px ${formatFileSize(file.size)} ${file.type || extensionOf(file.name).toUpperCase()}`;
       panel.hidden = false;
     } catch {
       URL.revokeObjectURL(candidateUrl);
@@ -141,7 +142,7 @@ export function setupFurnitureImageRegistration({
     try {
       onMeasurementStart(selectedFile);
       if (!measurementEnabled) {
-        message('이미지를 이 기기에서 확인했어요. GPU 서버 미연결로 모델 측정·서버 전송은 하지 않습니다.', 'offline');
+        message('이 기기에서만 사진을 미리 봅니다.', 'offline');
         return;
       }
       message('이미지를 전송하는 중…', 'loading');
@@ -151,7 +152,7 @@ export function setupFurnitureImageRegistration({
       });
       const objects = job.result?.objects || [];
       const measured = objects.filter((object) => object.status === 'ok');
-      if (measured.length) message(`가구 ${measured.length}개를 측정했어요. 결과를 서버 터미널에 출력했습니다.`, 'ready');
+      if (measured.length) message(`가구 ${measured.length}개를 측정했어요.`, 'ready');
       else if (!objects.length) message('가구를 찾지 못했어요. 가구가 잘 보이는 사진을 선택해 주세요.', 'error');
       else message('가구 영역은 찾았지만 치수를 계산하지 못했어요. 다른 각도의 사진을 선택해 주세요.', 'error');
       await onMeasurementComplete(job, selectedFile);

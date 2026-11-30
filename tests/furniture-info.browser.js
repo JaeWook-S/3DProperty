@@ -144,7 +144,7 @@ test('CC0 furniture uses the exact catalog preview image in tour', async ({ page
   await expect.poll(async () => (await state(page)).locked).toBe(true);
   await aimFurniture(page, 'catalog:modern-arm-chair-01');
   await page.keyboard.press('p');
-  await expect(page.locator('#furniture-info-name')).toHaveText('임시 상품 · 라운지 체어');
+  await expect(page.locator('#furniture-info-name')).toHaveText('라운지 체어');
   await expect(page.locator('#furniture-info-image')).toHaveAttribute('src', /\/modern-arm-chair-01\/preview\.png/);
   await expect.poll(() => page.locator('#furniture-info-image').evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
   await page.screenshot({ path: info.outputPath('tour-cc0-card.png') });

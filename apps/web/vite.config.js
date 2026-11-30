@@ -1,3 +1,4 @@
+import { entryShell } from '../../tools/vite/entry-shell.js';
 import { furnitureApiConfig } from '../../tools/vite/furniture-api.js';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv } from 'vite';
@@ -9,6 +10,7 @@ export default defineConfig(async ({ mode, command }) => {
   const furniture = await furnitureApiConfig({ command, env });
   return {
     base: './',
+    plugins: [entryShell()],
     define: furniture.define,
     server: {
       // Share the image upload client with the 3D viewer in the same repository.

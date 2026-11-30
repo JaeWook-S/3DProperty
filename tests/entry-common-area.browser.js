@@ -22,7 +22,7 @@ for(const variant of variants)test(`${variant}: optional real entrance walk to i
  const entrance=(await state(page)).doors.find(d=>d.name==='현관문');expect(entrance).toBeTruthy();
  await expect.poll(async()=>(await state(page)).doors.find(d=>d.id===entrance.id).progress,{timeout:20000}).toBeCloseTo(1,3);
  await expect(page.locator('#common-area-badge')).toBeVisible();
- await expect(page.locator('#studio-title')).toHaveText('현관 · 공용부 둘러보기');
+ await expect(page.locator('#studio-title')).toHaveText('현관 공용부 둘러보기');
  if(variant.startsWith('112a'))await expect(page.locator('#studio-room')).toHaveValue('entrance');
  console.log(variant,'enabled');await page.screenshot({timeout:60000,path:new URL(`${variant}-from-entrance.png`,output).pathname});reached(await localMove(page,0,.7)); // The original entrance must actually pass.
  reached(await localMove(page,-.35,2.6));
