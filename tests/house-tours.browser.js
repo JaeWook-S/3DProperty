@@ -13,7 +13,9 @@ async function expectKing(page) {
 }
 const layout = async (page) => (await inspect(page)).items.filter((i) => !i.deleted).map(({ id, x, z, angle }) => `${id}@${x.toFixed(2)},${z.toFixed(2)},${angle.toFixed(2)}`).sort();
 async function landing(page, query = '') {
-  await page.goto(`/?studio=1&test=1&quality=light${query}`);
+  // Without a plan the viewer opens 우리 집 (168C); these checks start on 112A 확장형.
+  const plan = query.includes('variant=') ? '' : '&variant=112a-expanded-archisketch';
+  await page.goto(`/?studio=1${plan}&test=1&quality=light${query}`);
   await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'complex', { timeout: 90000 });
 }
 

@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 
 const state=page=>page.evaluate(()=>window.__walkthrough.getState());
 async function readyStudio(page) {
- await page.goto('/?studio=1&test=1&quality=light');
+ await page.goto('/?studio=1&variant=112a-expanded-archisketch&test=1&quality=light');
  await expect(page.locator('body')).toHaveAttribute('data-studio-mode','complex',{timeout:90000});
  await expect(page.locator('#walk-minimap')).toBeHidden();
  await page.locator('#hero-building').click();await page.locator('#open-unit').click();

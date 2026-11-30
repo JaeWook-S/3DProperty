@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 test('official location, floor selection, advisory placement and exterior context',async({page},testInfo)=>{
  test.setTimeout(240000);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('/?studio=1&test=1&quality=light');
+ await page.goto('/?studio=1&variant=112a-expanded-archisketch&test=1&quality=light');
  await expect(page.locator('body')).toHaveAttribute('data-studio-mode','complex',{timeout:90000});
  await expect(page.locator('#location-hero')).toBeVisible();
  await expect.poll(()=>page.locator('#location-hero img.official-photo').evaluate(i=>i.naturalWidth)).toBe(1920);

@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 test.beforeEach(async ({ page }) => { await page.routeWebSocket('**/*', socket => socket.close()); });
 
 async function load(page) {
-  await page.goto('/?studio=1&entry=overview&test=1&quality=light');
+  await page.goto('/?studio=1&variant=112a-expanded-archisketch&entry=overview&test=1&quality=light');
   await expect(page.locator('body')).toHaveAttribute('data-load-state', 'ready', { timeout: 90000 });
   await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'overview');
 }

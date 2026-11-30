@@ -5,7 +5,7 @@ test('outdoor environment is local and rendering a site visit restores the inter
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   page.on('request', request => { if (/polyhaven\.(com|org)/.test(request.url())) remote.push(request.url()); });
-  await page.goto('/?studio=1&test=1&quality=light');
+  await page.goto('/?studio=1&variant=112a-expanded-archisketch&test=1&quality=light');
   await page.locator('#select-building').click();
   await expect.poll(() => page.evaluate(() => window.__studio.inspect().siteAppearance.environment)).toBe('ready');
   expect(await page.evaluate(() => window.__studio.inspect().siteAppearance.facadeWindows)).toBeGreaterThan(10000);
@@ -34,7 +34,7 @@ test('missing local HDRI leaves a usable fallback sky and building/floor control
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.route('**/*.hdr*', route => route.fulfill({ status: 404, body: 'missing' }));
-  await page.goto('/?studio=1&test=1&quality=light');
+  await page.goto('/?studio=1&variant=112a-expanded-archisketch&test=1&quality=light');
   await page.locator('#select-building').click();
   await expect.poll(() => page.evaluate(() => window.__studio.inspect().siteAppearance.environment)).toBe('fallback');
   await page.locator('#context-building').selectOption('102');

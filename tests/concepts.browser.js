@@ -7,7 +7,7 @@ const PANORAMA_2X1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAIAAAA8r+mnAA
 const inspect = (page) => page.evaluate(() => window.__studio.inspect());
 const concepts = (page) => page.evaluate(() => window.__concepts.state());
 async function openUnit(page, query = '', variant = 'expanded') {
-  await page.goto(`/?studio=1&test=1&quality=light${query}`);
+  await page.goto(`/?studio=1&variant=112a-expanded-archisketch&test=1&quality=light${query}`);
   await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'complex', { timeout: 90000 });
   await page.locator('#hero-building').click();
   if (variant !== 'expanded') await page.locator('#studio-variant').selectOption(variant);
@@ -133,7 +133,7 @@ test('basic plan adapts the dining table, and a saved concept layout restores wi
 test('a shared link applies its concept; walking, number keys and C switch themes in place', async ({ page }, testInfo) => {
   test.setTimeout(240000);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/?studio=1&test=1&quality=light&concept=kids-play&palette=sage-white');
+  await page.goto('/?studio=1&variant=112a-expanded-archisketch&test=1&quality=light&concept=kids-play&palette=sage-white');
   await expect.poll(() => page.evaluate(() => window.__concepts?.state().applied ?? null), { timeout: 90000 }).toEqual({ concept: 'kids-play', palette: 'sage-white' });
   await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'overview');
   await expect(page.locator('#concept-heading')).toHaveText('우리 가족에 맞춘 배치');

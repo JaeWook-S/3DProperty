@@ -15,7 +15,8 @@ const KEY = 'cortex-my-home';
 // When the default home changes, browsers that saved an earlier pick switch to the new default
 // once (the earlier pick is kept under `${KEY}:before-${REVISION}`); later picks are respected.
 const REVISION_KEY = 'cortex-my-home-revision';
-const REVISION = '168c-20261130';
+// b: picks saved while the start screen still opened 112A (before 11/30 evening) reset to 168C once more.
+const REVISION = '168c-20261130b';
 export function homePlan(value) {
   const aliases = {
     '112a-basic-archisketch': 'basic', '112a-expanded-archisketch': 'expanded',

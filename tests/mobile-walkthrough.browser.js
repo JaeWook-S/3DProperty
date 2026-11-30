@@ -178,7 +178,7 @@ test.describe('iPhone Safari without Pointer Lock', () => {
     await expect.poll(async () => (await state(page)).variant, { timeout: 60000 }).toBe('basic');
 
     // The studio unlocks on every mode change, starting with its first screen.
-    await page.goto('/?studio=1&test=1&quality=light');
+    await page.goto('/?studio=1&variant=112a-expanded-archisketch&test=1&quality=light');
     await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'complex', { timeout: 90000 });
     await page.locator('#hero-building').tap();
     await page.locator('#open-unit').tap();
@@ -223,7 +223,7 @@ test.describe('tablet', () => {
     test.setTimeout(240000);
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto('/?studio=1&test=1&quality=light');
+    await page.goto('/?studio=1&variant=112a-expanded-archisketch&test=1&quality=light');
     await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'complex', { timeout: 90000 });
     await page.locator('#hero-building').tap();
     await page.locator('#open-unit').tap();

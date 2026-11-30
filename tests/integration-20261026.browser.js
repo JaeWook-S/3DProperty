@@ -29,7 +29,7 @@ async function observe(page){
  return report;
 }
 async function home(page){
- await page.goto('/?test=1&quality=light');
+ await page.goto('/?variant=112a-expanded-archisketch&test=1&quality=light');
  await expect(page.locator('#location-hero.has-home .home-feature')).toBeVisible({timeout:90000});
  await expect(page.locator('body')).toHaveAttribute('data-load-state','ready',{timeout:90000});
  await expect.poll(()=>page.evaluate(()=>window.__walkthrough?.getState().variant)).toBe('112a-expanded-archisketch');

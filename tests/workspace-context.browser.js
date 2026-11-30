@@ -4,7 +4,7 @@ test('neighbor views and bottom workspace keep selection, placement and walk act
  test.setTimeout(240000);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.setViewportSize({width:1440,height:960});
- await page.goto('/?studio=1&test=1&quality=light');
+ await page.goto('/?studio=1&variant=112a-expanded-archisketch&test=1&quality=light');
  await expect(page.locator('body')).toHaveAttribute('data-studio-mode','complex',{timeout:90000});
  await page.locator('#hero-building').click();
  expect((await page.evaluate(()=>window.__studio.inspect())).buildingCount).toBe(15);

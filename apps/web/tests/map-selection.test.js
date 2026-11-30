@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {readSelection,writeSelection} from '../../../src/property/service-selection.js';
-import {photonPlaces} from '../src/place-search.js';import {buildViewerUrl} from '../src/viewer-url.js';
+import {photonPlaces} from '../src/place-search.js';import {buildViewerUrl,DEFAULT_VARIANT} from '../src/viewer-url.js';
 test('catalog unit type roundtrips while expansion remains an explicit preview choice',()=>{
  const state={locationId:'acro-river-park',locationName:'아크로리버파크',building:'100',floor:3,unit:'305',unitType:'112A',renovationState:'expanded',sampleVariant:'112a-basic-archisketch',room:'kitchen',serviceView:'plan'};
  const u=writeSelection('http://localhost:5185/?test=1',state),result=readSelection(u);
@@ -21,3 +21,9 @@ test('a deliberate sample preview has no household assignment',()=>{
 });
 test('invalid numeric selection is not used as a coordinate or floor',()=>{const s=readSelection('http://localhost/?lat=999&lon=no&floor=-1&mapZoom=50&serviceView=script');assert.equal(s.lat,null);assert.equal(s.floor,null);assert.equal(s.mapZoom,null);assert.equal(s.serviceView,'map');assert.equal(readSelection('http://localhost/?unitType=168C').unitType,'unknown');assert.equal(readSelection('http://localhost/?floor=3.5').floor,null);});
 test('search results never acquire a model merely by matching a name',()=>{const input={features:[{geometry:{coordinates:[127.3,38]},properties:{osm_type:'N',osm_id:1,name:'아크로리버파크'}},{geometry:{coordinates:[999,2]},properties:{osm_type:'N',osm_id:2,name:'invalid'}}]};const result=photonPlaces(input);assert.equal(result.length,1);assert.equal(result[0].ready,false);assert.equal(result[0].source,'https://www.openstreetmap.org/node/1');});
+test('without a chosen plan the map starts on 168C 확장형, the default 우리 집',()=>{
+ assert.equal(DEFAULT_VARIANT,'168c-expanded-archisketch');
+ const s=readSelection('http://localhost:5185/');
+ assert.equal(s.sampleVariant,'168c-expanded-archisketch');
+ assert.equal(new URL(buildViewerUrl('http://localhost:5173/',s.sampleVariant,{selection:s})).searchParams.get('variant'),'168c-expanded-archisketch');
+});

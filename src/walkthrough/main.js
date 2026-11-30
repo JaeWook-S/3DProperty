@@ -16,6 +16,7 @@ import { createQualityReview } from './quality-review.js';
 import { guardBakedGeometry } from '../interior/structure-editor.js';
 import { VARIANTS, resolveVariant, variantTitle, populateVariantSelect } from './variants.js';
 import {readSelection} from '../property/service-selection.js';
+import { readHome } from './my-home.js';
 import {lookupUnit,getUnitModelVariants,variantForUnit} from '../property/unit-catalog.js';
 import { renderAreaSummary } from '../property/area-summary.js';
 import { SPAWN, BODY_RADIUS, DEFAULT_EYE_HEIGHT, movementVector, moveWithCollisions, canStand, bodyAt } from './movement.js';
@@ -38,7 +39,8 @@ const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowL
 const params = new URLSearchParams(location.search);
 const catalogFurnitureURL = new URL('../../assets/furniture/catalog-sofa2790-stool980-v1/living-furniture.glb', import.meta.url).href;
 const selected = {
-  variant: resolveVariant(params.get('variant')),
+  // Without a plan in the URL the studio opens 우리 집 (168C 확장형 unless another one was picked).
+  variant: resolveVariant(params.get('variant') ?? (params.get('studio') === '0' ? null : readHome())),
   lighting: Object.hasOwn(LIGHTING, params.get('lighting')) ? params.get('lighting') : 'day',
   finish: Object.hasOwn(FINISHES, params.get('finish')) ? params.get('finish') : 'original',
   quality: ['light', 'balanced', 'high', 'ultra'].includes(params.get('quality')) ? params.get('quality') : 'balanced',

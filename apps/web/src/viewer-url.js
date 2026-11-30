@@ -1,6 +1,7 @@
 import {lookupUnit,getUnitModelVariants,variantForUnit} from '../../../src/property/unit-catalog.js';
 import { writeSelection } from '../../../src/property/service-selection.js';
-export const DEFAULT_VARIANT = '112a-expanded-archisketch';
+// The default plan matches 우리 집 in the viewer (168C 확장형, decided 11/16).
+export const DEFAULT_VARIANT = '168c-expanded-archisketch';
 export const VARIANTS = {
   '112a-basic-archisketch': {title:'112A 기본형',unitType:'112A',structureOnly:false,coordinateBased:true,subtitle:'치수 기반 실내 · 발코니 분리',description:'아키스케치 기본형 좌표를 반영했습니다. 천장 2.60m이며 문·창 높이와 벽 두께에는 임시값이 있습니다. 주방 아일랜드·욕실 설비·소파·안방 침대·서재를 배치했습니다. 집기 세부 치수는 가정값입니다.',image:'112a-archisketch-basic.png',caption:'112A 기본형 · 치수 기반 실내 모델'},
   '112a-expanded-archisketch': {title:'112A 확장형',unitType:'112A',structureOnly:false,coordinateBased:true,subtitle:'치수 기반 실내 · 확장부 반영',description:'아키스케치 확장형 좌표를 반영했습니다. 천장 2.60m이며 문·창 높이와 벽 두께에는 임시값이 있습니다. 주방 아일랜드·욕실 설비·소파·안방 침대·서재를 배치했습니다. 집기 세부 치수는 가정값입니다.',image:'112a-archisketch-expanded.png',caption:'112A 확장형 · 치수 기반 실내 모델'},

@@ -48,7 +48,7 @@ for(const viewport of [{width:1440,height:1000},{width:390,height:844}])test(`cu
 
 test('site render restores interior clipping, lighting and pixels',async({page},info)=>{
  await mockMap(page);const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('/?studio=1&test=1&quality=light');
+ await page.goto('/?studio=1&variant=112a-expanded-archisketch&test=1&quality=light');
  await page.locator('#select-building').click();
  await expect.poll(()=>page.evaluate(()=>window.__studio?.inspect().siteAppearance.environment),{timeout:90000}).toBe('ready');
  await page.locator('#open-unit').click();await expect(page.locator('body')).toHaveAttribute('data-studio-mode','overview');

@@ -18,7 +18,7 @@ test('each 집들이 furniture set renders with its textures, walls and floor, s
     await page.waitForURL(url => url.origin === new URL(testInfo.project.use.baseURL).origin && url.searchParams.get('studio') === '1');
     expect(new URL(page.url()).searchParams.get('tours')).toBe('mountain-white');
   }
-  await page.goto('/?studio=1&test=1&quality=light&tours=mountain-white');
+  await page.goto('/?studio=1&variant=112a-expanded-archisketch&test=1&quality=light&tours=mountain-white');
   await page.waitForFunction(() => (window.__tours && window.__studio) || document.documentElement.dataset.entryState === 'error', null, { timeout: 90000 });
   expect(await page.evaluate(() => document.documentElement.dataset.entryState), consoleErrors.join('\n')).not.toBe('error');
 

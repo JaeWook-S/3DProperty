@@ -14,7 +14,7 @@ test('Studio image registration automatically places the resulting GLB in the se
       objects: [{ status: 'ok', width_m: .8, depth_m: .6, height_m: .75 }],
       generation: { status: 'completed', provider: 'stub-no-api', assets: [asset], errors: [] } } } });
   });
-  await page.goto('/?test=1&quality=light');
+  await page.goto('/?variant=112a-expanded-archisketch&test=1&quality=light');
   await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'complex', { timeout: 90000 });
   await page.locator('#hero-building').click(); await page.locator('#open-unit').click();
   await page.locator('#studio-room').selectOption('Living front'); await page.locator('#room-edit').click();
@@ -33,7 +33,7 @@ test('a generated GLB opens in Studio, moves, rotates and restores after reload'
   page.on('pageerror', error => errors.push(error.message));
   await page.route('**/api/furniture/assets**', route => route.fulfill(route.request().url().endsWith('/model.glb')
     ? { contentType: 'model/gltf-binary', body: bytes } : { json: { assets: [asset] } }));
-  await page.goto(`/?test=1&quality=light&furnitureAsset=${asset.asset_id}`);
+  await page.goto(`/?variant=112a-expanded-archisketch&test=1&quality=light&furnitureAsset=${asset.asset_id}`);
   await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'edit', { timeout: 90000 });
   await expect(page.locator('#selected-item option')).toContainText([asset.title]);
   await expect(page.locator('#studio-status')).toContainText('테스트 모델');

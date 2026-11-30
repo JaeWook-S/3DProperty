@@ -4,7 +4,7 @@ test('actual site massing supports building selection, real height ratios and in
   test.setTimeout(180000);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('/?studio=1&test=1&quality=light');
+  await page.goto('/?studio=1&variant=112a-expanded-archisketch&test=1&quality=light');
   await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'complex', { timeout: 90000 });
   await page.locator('#select-building').click();
 
@@ -41,7 +41,7 @@ test('actual site massing supports building selection, real height ratios and in
 test('floor selection uses deliberate drag steps, follows the floor height and does not open a unit on selection', async ({ page }, testInfo) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('/?studio=1&test=1&quality=light&floor=22');
+  await page.goto('/?studio=1&variant=112a-expanded-archisketch&test=1&quality=light&floor=22');
   await page.locator('#select-building').click();
   const range = page.locator('#floor-range');
   await expect(range).toHaveValue('22');
@@ -134,7 +134,7 @@ test('touch dragging also changes only one floor per deliberate movement', async
   const context = await browser.newContext({ hasTouch: true, viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
   try {
-    await page.goto('http://127.0.0.1:5173/?studio=1&test=1&quality=light&floor=22');
+    await page.goto('http://127.0.0.1:5173/?studio=1&variant=112a-expanded-archisketch&test=1&quality=light&floor=22');
     await page.locator('#select-building').click();
     const range = page.locator('#floor-range');
     await range.scrollIntoViewIfNeeded();

@@ -13,7 +13,7 @@ test.beforeEach(async ({ page, context }) => {
 
 const state = page => page.evaluate(() => window.__walkthrough.getState());
 async function load(page, studio = false) {
-  await page.goto(`/?studio=${studio ? 1 : 0}&entry=overview&test=1&quality=light`);
+  await page.goto(`/?studio=${studio ? 1 : 0}&variant=112a-expanded-archisketch&entry=overview&test=1&quality=light`);
   await expect(page.locator('body')).toHaveAttribute('data-load-state', 'ready', { timeout: 90000 });
   if (studio) await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'overview');
 }
