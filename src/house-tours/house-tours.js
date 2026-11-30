@@ -34,6 +34,9 @@ const findComplexes = (text) => {
 };
 // A theme is laid out in full on the expanded plan; the fit check compares 우리 집 against that.
 const THEME_PLAN = 'expanded';
+// 우리 집이 테마를 아직 지원하지 않는 평면(168C)이면 집들이는 지금처럼 112A 확장형에서 보여 준다.
+// TODO(집들이 168C 지원): PLANS에 168C를 넣으면 이 대체는 필요 없어진다.
+const themeHome = (home) => (Object.hasOwn(PLANS, home) ? home : THEME_PLAN);
 const UNIT_BOUNDS = [-0.2, -0.2, 13.8, 10.3];
 const params = () => new URLSearchParams(location.search);
 const conceptOf = (tour) => conceptForTour(CONCEPTS.find((c) => c.id === tour.concept), tour.id);
@@ -115,8 +118,8 @@ function rank(list, sort) {
 
 export function createHouseTours(hooks, concepts) {
   const filters = () => Object.fromEntries(TAG_GROUPS.map((g) => [g.id, null]));
-  const state = { view: null, tourId: null, filters: filters(), sort: 'popular', onlySimilar: false, openFilter: null, focus: null, home: readHome(hooks.current()?.key), session: null, busy: false };
-  document.addEventListener('cortex:home', (event) => { state.home = event.detail ?? readHome(); });
+  const state = { view: null, tourId: null, filters: filters(), sort: 'popular', onlySimilar: false, openFilter: null, focus: null, home: themeHome(readHome()), session: null, busy: false };
+  document.addEventListener('cortex:home', (event) => { state.home = themeHome(event.detail ?? readHome()); });
 
   // --- header: 우리 집 · 새로운 집 찾기 · 집들이 -----------------------------------------------
   const navTours = element('button', { type: 'button', id: 'nav-tours', onclick: () => show('gallery'), text: '집들이' });
