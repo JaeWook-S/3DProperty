@@ -2,7 +2,7 @@
 // 해석된 명령을 실제 편집 기능(interior.api)으로 적용한다.
 // 규칙: 여러 명령은 전부 먼저 검사하고, 다 통과할 때만 순서대로 적용한다.
 // 적용 중 하나라도 실패하면 지금까지 한 것을 되돌린다(부분 적용 방지).
-import { interpret, INFO_OPS, normalizeCommand } from './command-format.js';
+import { interpret, INFO_OPS, PREVIEW_OPS, normalizeCommand } from './command-format.js';
 
 // 견적 금액을 사람이 읽을 문장으로. api.estimate()의 totals를 그대로 쓴다.
 const manwon = (n) => `${Math.round((n || 0) / 10000).toLocaleString('ko-KR')}만`;
@@ -16,14 +16,20 @@ function describeEstimate(api) {
   return `견적은 약 ${manwon(t.grand)}원이에요 (${parts}).${days}`;
 }
 
+// 90도 단위 회전 횟수. deg가 180이면 두 번.
+const turns = (deg) => { const t = Math.round((deg || 90) / 90) % 4; return t <= 0 ? 1 : t; };
+// 동작 하나가 편집 기록을 몇 개 남기는지(실패 시 그만큼 되돌린다).
+const records = (action) => (action.op === 'rotate_furniture' ? turns(action.deg) : action.op === 'move_furniture' && action.turn ? 2 : 1);
+
 function apply(action, api) {
   switch (action.op) {
-    case 'move_furniture': return api.moveFurniture(action.id, action.x, action.z);
+    case 'move_furniture':
+      // 창가 배치에서 긴 쪽을 창과 나란히 하려면 먼저 90도 돌린다.
+      if (!action.turn) return api.moveFurniture(action.id, action.x, action.z);
+      api.rotateFurniture(action.id);
+      try { return api.moveFurniture(action.id, action.x, action.z); } catch (error) { try { api.undo(); } catch { /* 무시 */ } throw error; }
     case 'rotate_furniture': {
-      // 90도 단위로만 회전시킨다. deg가 180이면 두 번.
-      let times = Math.round((action.deg || 90) / 90) % 4;
-      if (times <= 0) times = 1;
-      for (let i = 0; i < times; i++) api.rotateFurniture(action.id);
+      for (let i = 0; i < turns(action.deg); i++) api.rotateFurniture(action.id);
       return;
     }
     case 'add_furniture': return api.addFurniture(action.kind);
@@ -38,8 +44,10 @@ function apply(action, api) {
 
 // commands: 명령(JSON) 하나 또는 배열. context: 현재 집 상태. api: interior.api.
 // 반환:
-//   성공  {applied:true, steps:[{op,label}]}
-//   실패  {applied:false, reason, ambiguous?, command?}
+//   성공    {applied:true, steps:[{op,label}]}
+//   조회    {applied:true, info:[문장], steps:[]}
+//   미리보기 {applied:true, preview:{keys, finishId, label}, steps:[]}   (기록 없음, 적용은 confirmPreview)
+//   실패    {applied:false, reason, ambiguous?, command?, index?}   index는 commands 안에서 막힌 명령의 위치
 export async function runCommands(commands, { api, context }) {
   const list = Array.isArray(commands) ? commands : [commands];
   if (!list.length) return { applied: false, reason: '실행할 명령이 없어요.' };
@@ -57,11 +65,20 @@ export async function runCommands(commands, { api, context }) {
     return { applied: true, info, steps: [] };
   }
 
+  // 0-1) 미리보기는 기록 없이 화면에만 보여 준다. 편집과 섞이면 순서가 꼬이므로 하나만 받는다.
+  if (norm.some((c) => c && PREVIEW_OPS.has(c.op))) {
+    if (norm.length !== 1) return { applied: false, reason: '미리보기는 한 번에 하나만 보여드릴 수 있어요.' };
+    const r = interpret(norm[0], context);
+    if (!r.ok) return { applied: false, reason: r.error, ambiguous: r.ambiguous ?? null, command: list[0], index: 0 };
+    try { api.preview(r.action.keys, r.action.finishId); } catch (error) { return { applied: false, reason: `미리보기를 띄우지 못했어요: ${error.message}` }; }
+    return { applied: true, preview: { keys: r.action.keys, finishId: r.action.finishId, label: r.label.replace(/ 미리보기$/, '') }, steps: [] };
+  }
+
   // 1) 전부 먼저 검사한다. 하나라도 안 되면 아무것도 적용하지 않는다.
   const actions = [];
-  for (const cmd of list) {
+  for (const [index, cmd] of list.entries()) {
     const r = interpret(cmd, context);
-    if (!r.ok) return { applied: false, reason: r.error, ambiguous: r.ambiguous ?? null, command: cmd };
+    if (!r.ok) return { applied: false, reason: r.error, ambiguous: r.ambiguous ?? null, command: cmd, index };
     actions.push(r);
   }
 
@@ -70,10 +87,23 @@ export async function runCommands(commands, { api, context }) {
   try {
     for (const a of actions) { await apply(a.action, api); done.push(a); }
   } catch (error) {
-    for (let i = 0; i < done.length; i++) { try { api.undo(); } catch { /* 되돌리기 실패는 무시 */ } }
+    const count = done.reduce((n, d) => n + records(d.action), 0);
+    for (let i = 0; i < count; i++) { try { api.undo(); } catch { /* 되돌리기 실패는 무시 */ } }
     return { applied: false, reason: `적용 중 문제가 생겨 되돌렸어요: ${error.message}`, steps: done.map((d) => ({ op: d.action.op, label: d.label })) };
   }
   // 마지막으로 다룬 가구 id(대명사·대상 생략 해석용). 다음 턴의 context.lastTarget로 넘긴다.
   const targetId = [...actions].reverse().find((a) => ['move_furniture', 'rotate_furniture', 'remove_furniture'].includes(a.action.op))?.action.id ?? null;
   return { applied: true, steps: actions.map((a) => ({ op: a.action.op, label: a.label })), targetId };
+}
+
+// 미리보기 확정: 임시 표시를 지우고 실제로 적용한다(되돌리기 기록이 남는다).
+export function confirmPreview(preview, api) {
+  try { api.clearPreview?.(); } catch { /* 이미 지워졌으면 무시 */ }
+  api.applyFinish(preview.keys, preview.finishId);
+  return { applied: true, steps: [{ op: 'set_finish', label: preview.label }] };
+}
+
+// 미리보기 취소: 임시 표시만 지운다. 편집 기록은 건드리지 않는다.
+export function cancelPreview(api) {
+  try { api.clearPreview?.(); } catch { /* 무시 */ }
 }

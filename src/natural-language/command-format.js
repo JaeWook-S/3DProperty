@@ -6,14 +6,18 @@
 // context(현재 집 상태) 모양:
 //   furniture: [{id, kind, title, x, z, angle, room}]
 //   faces:     [{key, kind('wall'|'floor'|...), roomId, label}]
-//   rooms:     [{id, name}]
+//   rooms:     [{id, name, kind?, center?:[x,z], bounds?:[minX,minZ,maxX,maxZ]}]
 //   finishes:  [{id, label}]   (마감 카탈로그)
-//   kinds:     [{kind, title}] (놓을 수 있는 가구 종류)
+//   kinds:     [{kind, title, width?, depth?}] (놓을 수 있는 가구 종류)
+//   segments:  planSegments() 결과 (허물 수 있는 내부 벽)
+//   windows:   planWindows() 결과 (창가 배치용 창)
+import { roomContains } from '../interior/wall-plan.js';
 
-// demolish_wall은 현재 LLM에서 비활성(OPS 제외). 통합 방/동일 방쌍 다중 세그먼트 평면에서 방 이름만으론 벽 구분이 안 됨 → 세그먼트 식별 보강 후 재활성.
-export const OPS = ['move_furniture', 'rotate_furniture', 'add_furniture', 'remove_furniture', 'set_finish', 'query_estimate', 'query_count', 'undo', 'redo'];
+export const OPS = ['move_furniture', 'rotate_furniture', 'add_furniture', 'remove_furniture', 'set_finish', 'preview_finish', 'demolish_wall', 'query_estimate', 'query_count', 'undo', 'redo'];
 // 조회 전용 동작(편집하지 않고 답만 돌려준다). command-runner가 이 집합으로 분기한다.
 export const INFO_OPS = new Set(['query_estimate', 'query_count']);
+// 미리보기 동작(기록 없이 화면에만 보여 준다). 적용/취소는 대화창이 받는다.
+export const PREVIEW_OPS = new Set(['preview_finish']);
 
 // 한국어 낱말 → 가구 종류/이름에서 찾을 키워드
 const ALIASES = {
@@ -61,9 +65,10 @@ export function resolveTarget(ref, context, roomRef) {
   const matches = items.filter((i) => textMatches(i, ref) && inRoom(i, roomRef, context.rooms));
   if (matches.length === 1) return { id: matches[0].id, item: matches[0] };
   if (matches.length === 0) return { error: `"${ref}"에 해당하는 가구를 찾지 못했어요.` };
+  const roomName = (id) => (context.rooms ?? []).find((r) => r.id === id)?.name ?? null;
   return {
-    error: `"${ref}"가 ${matches.length}개 있어요. 어느 것인지 알려주세요.`,
-    ambiguous: matches.map((m) => ({ id: m.id, title: m.title, room: m.room })),
+    error: `"${ref}"가 ${matches.length}개 있어요. 번호로 골라 주세요.`,
+    ambiguous: matches.map((m) => ({ id: m.id, title: roomName(m.room) && !m.title.includes(roomName(m.room)) ? `${m.title} (${roomName(m.room)})` : m.title, room: m.room })),
   };
 }
 
@@ -146,19 +151,144 @@ function resolveAnchor(anchor, item, context) {
     const dist = isNumber(anchor.dist) ? anchor.dist : 0.5;
     return { to: { x: item.x + v[0] * dist, z: item.z + v[1] * dist } };
   }
-  return { error: '어디로 옮길지 알려주세요 (예: 방 중심, 소파 옆, 왼쪽).' };
+  if (type === 'window' || type === '창가' || type === '창문' || type === '창') return windowAnchor(anchor, item, context);
+  return { error: '어디로 옮길지 알려주세요 (예: 방 중심, 소파 옆, 창가, 왼쪽).' };
 }
 
-// 허물 수 있는 벽 하나를 방 이름으로 찾는다(두 방 사이, 또는 한 방에 접한 벽).
-function resolveSegment(roomRefs, context) {
+function findRoom(roomRef, context) {
+  const r = lower(roomRef).trim();
+  if (!r) return null;
+  return (context.rooms ?? []).find((x) => lower(x.id) === r || lower(x.name) === r) ??
+    (context.rooms ?? []).find((x) => lower(x.name).includes(r)) ?? null;
+}
+
+// 창가: 그 방에서 가장 넓은 창 앞. 가구가 창 쪽으로 뻗은 길이의 절반 + 15cm만큼 안쪽에 둔다.
+// 긴 쪽이 창에 수직이면(소파 끝만 창에 닿는 모양) 90도 돌려 창과 나란히 둔다(turn).
+// 창 좌표와 안쪽 방향은 planWindows()가 미리 계산해 둔다.
+function windowAnchor(anchor, item, context) {
+  const room = anchor.room ? findRoom(anchor.room, context) : null;
+  if (anchor.room && !room) return { error: `"${anchor.room}" 공간을 찾지 못했어요.` };
+  const roomId = room?.id ?? item.room;
+  const name = room?.name ?? (context.rooms ?? []).find((r) => r.id === roomId)?.name ?? '이 공간';
+  const wins = (context.windows ?? []).filter((w) => w.room === roomId);
+  if (!wins.length) return { error: `${name}에는 창이 없어요. 방 중심이나 다른 가구 옆은 어떨까요?` };
+  const far = (w) => Math.hypot(w.x - item.x, w.z - item.z);
+  const best = wins.reduce((a, b) => (b.width > a.width + 0.01 || (Math.abs(b.width - a.width) <= 0.01 && far(b) < far(a)) ? b : a));
+  const size = (context.kinds ?? []).find((k) => k.kind === item.kind) ?? {};
+  const w = isNumber(size.width) ? size.width : 0.6, d = isNumber(size.depth) ? size.depth : 0.6, t0 = isNumber(item.angle) ? item.angle : 0;
+  const acrossX = best.nx !== 0;   // 창이 x = 상수 벽에 있으면 창과 수직인 방향은 x
+  const reachAt = (t) => { const c = Math.abs(Math.cos(t)), s = Math.abs(Math.sin(t)); return acrossX ? c * w + s * d : s * w + c * d; };
+  const turn = w > d + 0.05 && reachAt(t0) > reachAt(t0 + Math.PI / 2) + 0.05;
+  const dist = isNumber(anchor.dist) ? anchor.dist : reachAt(turn ? t0 + Math.PI / 2 : t0) / 2 + 0.15;
+  return { to: { x: best.x + best.nx * dist, z: best.z + best.nz * dist }, note: anchor.room ? `${name} 창가` : '창가', turn };
+}
+
+// ---------------------------------------------------------------- 벽 허물기
+// 평면의 내부 벽(interior-studio의 segments)을 LLM 컨텍스트용으로 줄인다.
+// axis 'x'는 x 방향으로 뻗은 벽(z = center), 'z'는 z 방향으로 뻗은 벽(x = center)이다.
+export function planSegments(segments, removed = []) {
+  return (segments ?? []).map((s) => ({
+    id: s.id, axis: s.axis, center: s.center, s0: s.s0, s1: s.s1, rooms: s.rooms ?? [], roomNames: s.roomNames ?? [], length: s.length,
+    doors: (s.openings ?? []).filter((o) => o.kind === 'door' || o.kind === 'sliding').length,
+    windows: (s.openings ?? []).filter((o) => o.kind === 'window').length,
+    removed: removed.includes(s.id),
+  }));
+}
+
+const roomArea = (room) => (Array.isArray(room?.bounds) ? (room.bounds[2] - room.bounds[0]) * (room.bounds[3] - room.bounds[1]) : Infinity);
+// 벽을 설명할 기준 방: 사용자가 of로 말한 방, 아니면 두 방 중 작은 방(거실, 주방, 복도처럼 합쳐진 큰 방보다 구체적이다).
+function segmentRef(seg, context, ofRef) {
+  const rooms = (seg.rooms ?? []).map((id, i) => (context.rooms ?? []).find((r) => r.id === id) ?? { id, name: seg.roomNames?.[i] ?? id });
+  if (ofRef) { const o = lower(ofRef).trim(); const hit = rooms.find((r) => lower(r.name) === o) ?? rooms.find((r) => lower(r.name).includes(o) || o.includes(lower(r.name))); if (hit) return hit; }
+  return [...rooms].sort((a, b) => roomArea(a) - roomArea(b))[0] ?? null;
+}
+// 평면 화면 기준 방향(x 오른쪽, z 아래쪽). 기준 방 중심에서 벽이 어느 쪽에 있는지.
+function segmentSide(seg, room) {
+  const c = room?.center;
+  if (!Array.isArray(c)) return null;
+  return seg.axis === 'x' ? (seg.center < c[1] ? 'up' : 'down') : (seg.center < c[0] ? 'left' : 'right');
+}
+const SIDE_KO = { up: '위쪽', down: '아래쪽', left: '왼쪽', right: '오른쪽' };
+const SIDE_ALIASES = { up: 'up', top: 'up', 위: 'up', 위쪽: 'up', 북: 'up', down: 'down', bottom: 'down', 아래: 'down', 아래쪽: 'down', 남: 'down', left: 'left', 왼: 'left', 왼쪽: 'left', right: 'right', 오른: 'right', 오른쪽: 'right' };
+function describeSegment(seg, context) {
+  const ref = segmentRef(seg, context);
+  const side = segmentSide(seg, ref);
+  const extra = [seg.doors ? `문 ${seg.doors}개` : null, seg.windows ? `창 ${seg.windows}개` : null].filter(Boolean).join(', ');
+  return `${ref?.name ?? seg.roomNames.join(' - ')} ${side ? `${SIDE_KO[side]} ` : ''}벽 ${Number(seg.length).toFixed(2)}m${extra ? `, ${extra}` : ''}`;
+}
+
+// 허물 벽 하나를 찾는다. 방 이름으로 후보를 고르고, pick(긴/짧은/문 있는/문 없는)과 side(기준 방의 위/아래/왼쪽/오른쪽)로 좁힌다.
+// 그래도 여러 개면 설명을 붙여 후보로 돌려준다(대화창이 번호로 다시 묻는다).
+function resolveSegment(command, context) {
   const segs = (context.segments ?? []).filter((s) => !s.removed && Array.isArray(s.roomNames));
+  const byId = command.id ?? command.segment;
+  if (byId) {
+    const seg = segs.find((s) => s.id === byId);
+    return seg ? { id: seg.id, seg } : { error: '그 벽은 이미 허물었거나 찾을 수 없어요.' };
+  }
+  const roomRefs = command.rooms ?? command.between ?? command.room ?? command.target;
   const wants = (Array.isArray(roomRefs) ? roomRefs : [roomRefs]).filter(Boolean).map((x) => lower(x).trim());
-  if (!wants.length) return { error: '어느 벽을 허물지 알려주세요 (예: 거실과 주방 사이).' };
-  const touches = (seg, w) => seg.roomNames.some((n) => { const l = lower(n); return l === w || l.includes(w) || w.includes(l); });
-  const matches = segs.filter((seg) => wants.every((w) => touches(seg, w)));
+  if (!wants.length) return { error: '어느 벽을 허물지 알려주세요 (예: 침실 1과 침실 2 사이).' };
+  // 말한 방마다 해당하는 방 id들을 고른다. 이름이 정확히 같은 방 > 합쳐진 방의 부분 이름(거실 · 주방 · 복도의 "주방") > 이름 일부.
+  // ("안방"이 "안방 화장실", "안방 발코니"까지 잡지 않게 한다.)
+  const named = (context.rooms ?? []).length ? context.rooms : segs.flatMap((sg) => sg.rooms.map((id, i) => ({ id, name: sg.roomNames[i] })));
+  const roomIds = (w) => {
+    const name = (r) => lower(r.name).trim();
+    const exact = named.filter((r) => name(r) === w || lower(r.id) === w);
+    if (exact.length) return new Set(exact.map((r) => r.id));
+    const token = named.filter((r) => name(r).split('·').map((t) => t.trim()).includes(w));
+    if (token.length) return new Set(token.map((r) => r.id));
+    return new Set(named.filter((r) => name(r).includes(w)).map((r) => r.id));
+  };
+  const sets = wants.map(roomIds);
+  const missing = wants.filter((w, i) => !sets[i].size);
+  if (missing.length) return { error: `"${missing.join(', ')}" 공간을 찾지 못했어요.` };
+  if (sets.length === 2 && sets[0].size === 1 && [...sets[0]].every((id) => sets[1].has(id)) && sets[1].size === 1) {
+    return { error: `${wants.join(', ')}은(는) 이미 한 공간으로 트여 있어서 사이에 벽이 없어요.` };
+  }
+  const covers = (seg) => sets.every((set) => seg.rooms.some((id) => set.has(id))) && (sets.length < 2 || seg.rooms.some((id) => sets[0].has(id) && !sets[1].has(id)) || seg.rooms.some((id) => sets[1].has(id) && !sets[0].has(id)));
+  let matches = segs.filter(covers);
+  if (!matches.length) return { error: `${wants.join(', ')} 사이에 허물 수 있는 벽을 찾지 못했어요.` };
+  const all = matches;
+  const side = SIDE_ALIASES[lower(command.side).trim()];
+  if (side && matches.length > 1) {
+    const kept = matches.filter((seg) => segmentSide(seg, segmentRef(seg, context, command.of)) === side);
+    if (kept.length) matches = kept;
+  }
+  const pick = lower(command.pick).replace(/[\s-]/g, '_');
+  if (pick && matches.length > 1) {
+    if (['long', 'longest', 'longer', '긴', '긴벽'].includes(pick)) matches = [matches.reduce((a, b) => (b.length > a.length ? b : a))];
+    else if (['short', 'shortest', 'shorter', '짧은', '짧은벽'].includes(pick)) matches = [matches.reduce((a, b) => (b.length < a.length ? b : a))];
+    else if (['door', 'with_door', '문'].includes(pick)) { const k = matches.filter((s) => s.doors > 0); if (k.length) matches = k; }
+    else if (['no_door', 'without_door', 'nodoor'].includes(pick)) { const k = matches.filter((s) => !s.doors); if (k.length) matches = k; }
+  }
   if (matches.length === 1) return { id: matches[0].id, seg: matches[0] };
-  if (matches.length === 0) return { error: `${wants.join(', ')} 사이의 허물 수 있는 벽을 찾지 못했어요.` };
-  return { error: `해당하는 벽이 ${matches.length}개예요. 더 구체적으로 알려주세요.`, ambiguous: matches.map((m) => ({ id: m.id, title: m.roomNames.join(' - ') })) };
+  const list = matches.length ? matches : all;
+  return {
+    error: `허물 수 있는 벽이 ${list.length}개예요. 번호로 골라 주세요.`,
+    ambiguous: list.map((m) => ({ id: m.id, title: describeSegment(m, context), length: m.length })),
+  };
+}
+
+// ---------------------------------------------------------------- 창가
+// 평면 정보(info.rooms, info.openings)에서 창가 배치에 쓸 창을 뽑는다.
+// 창(window)은 전부, 미닫이(sliding)는 바깥이나 발코니로 나가는 것만 넣는다(방 사이 미닫이는 붙박이장, 드레스룸 문이다).
+// 창 하나가 두 방에 걸치면 방마다 한 줄씩 넣고, nx/nz는 그 방 안쪽을 가리키는 단위 벡터다.
+const isBalcony = (room) => ['balcony', 'open_balcony'].includes(room?.kind) || /발코니/.test(room?.name_ko ?? room?.name ?? '');
+export function planWindows(info) {
+  const rooms = (info?.rooms ?? []).filter((r) => r.polygon_m || r.bounds_m);
+  const out = [];
+  for (const o of info?.openings ?? []) {
+    if ((o.kind !== 'window' && o.kind !== 'sliding') || !Array.isArray(o.center_m)) continue;
+    const [x, z] = o.center_m;
+    const sides = [-1, 1].map((s) => {
+      const nx = o.axis === 'z' ? s : 0, nz = o.axis === 'x' ? s : 0;
+      return { nx, nz, room: rooms.find((r) => roomContains(r, x + nx * 0.35, z + nz * 0.35)) ?? null };
+    });
+    if (o.kind === 'sliding' && sides.every((sd) => sd.room && !isBalcony(sd.room))) continue;
+    for (const sd of sides) if (sd.room) out.push({ id: o.id, room: sd.room.id, x, z, nx: sd.nx, nz: sd.nz, width: o.width_m ?? 1 });
+  }
+  return out;
 }
 
 // 모델이 {"add_furniture":{kind,room}}처럼 동작명을 키로 쓴 경우 {op,...인자}로 바꾼다.
@@ -184,12 +314,13 @@ export function interpret(command, context) {
   if (op === 'move_furniture') {
     const t = resolveTarget(command.target, context, command.room);
     if (t.error) return { ok: false, error: t.error, ambiguous: t.ambiguous };
-    let x, z;
+    let x, z, note = null, turn = false;
     if (command.to && isNumber(command.to.x) && isNumber(command.to.z)) { x = command.to.x; z = command.to.z; }
     else if (command.by && isNumber(command.by.dx) && isNumber(command.by.dz)) { x = t.item.x + command.by.dx; z = t.item.z + command.by.dz; }
-    else if (command.anchor) { const a = resolveAnchor(command.anchor, t.item, context); if (a.error) return { ok: false, error: a.error }; x = a.to.x; z = a.to.z; }
-    else return { ok: false, error: '옮길 위치(미터 좌표)나 기준점(방 중심, 소파 옆 등)이 필요해요.' };
-    return { ok: true, action: { op, id: t.id, x: +x.toFixed(3), z: +z.toFixed(3) }, label: `${t.item.title} 이동` };
+    else if (command.anchor) { const a = resolveAnchor(command.anchor, t.item, context); if (a.error) return { ok: false, error: a.error }; x = a.to.x; z = a.to.z; note = a.note ?? null; turn = Boolean(a.turn); }
+    else return { ok: false, error: '옮길 위치(미터 좌표)나 기준점(방 중심, 소파 옆, 창가 등)이 필요해요.' };
+    return { ok: true, action: { op, id: t.id, x: +x.toFixed(3), z: +z.toFixed(3), ...(turn ? { turn: true } : {}) },
+      label: note ? `${t.item.title} ${note}로 이동${turn ? ' (창과 나란히 돌림)' : ''}` : `${t.item.title} 이동` };
   }
 
   if (op === 'rotate_furniture') {
@@ -211,20 +342,25 @@ export function interpret(command, context) {
     return { ok: true, action: { op, kind: k.kind, room: command.room ?? null }, label: `${k.title} 추가` };
   }
 
-  if (op === 'set_finish') {
+  // 미리보기는 마감 변경과 인자가 같다. 적용하지 않고 화면에만 보여 준다(command-runner, chat-panel).
+  if (op === 'set_finish' || op === 'preview_finish') {
     if (command.scope !== 'wall' && command.scope !== 'floor') return { ok: false, error: '마감 범위는 벽 또는 바닥이어야 해요.' };
     const f = resolveFinish(command.finish, context);
     if (f.error) return { ok: false, error: f.error };
+    const surfaces = (context.finishes ?? []).find((x) => x.id === f.finishId)?.surfaces;
+    if (surfaces && !surfaces.includes(command.scope)) return { ok: false, error: `${f.label}은(는) ${command.scope === 'wall' ? '바닥' : '벽'}에만 쓸 수 있어요.` };
     const keys = finishKeys(command.scope, command.room, context);
     if (!keys.length) return { ok: false, error: '바꿀 표면을 찾지 못했어요.' };
-    return { ok: true, action: { op, keys, finishId: f.finishId }, label: `${command.scope === 'wall' ? '벽' : '바닥'} ${f.label}` };
+    const where = command.room ? findRoom(command.room, context)?.name : null;
+    const label = `${where ? `${where} ` : ''}${command.scope === 'wall' ? '벽' : '바닥'} ${f.label}`;
+    return { ok: true, action: { op, keys, finishId: f.finishId }, label: op === 'preview_finish' ? `${label} 미리보기` : label };
   }
 
-  // 비활성(OPS에서 제외됨). 세그먼트 식별 보강 후 OPS에 되살리면 동작. 아래는 보존된 구현.
   if (op === 'demolish_wall') {
-    const s = resolveSegment(command.rooms ?? command.between ?? command.room ?? command.target, context);
+    const s = resolveSegment(command, context);
     if (s.error) return { ok: false, error: s.error, ambiguous: s.ambiguous };
-    return { ok: true, action: { op, id: s.id }, label: `${s.seg.roomNames.join(' - ')} 벽 허물기` };
+    const extra = [s.seg.doors ? `문 ${s.seg.doors}개` : null, s.seg.windows ? `창 ${s.seg.windows}개` : null].filter(Boolean).join(', ');
+    return { ok: true, action: { op, id: s.id }, label: `${describeSegment(s.seg, context).replace(/, (문|창) .*$/, '')} 허물기${extra ? ` (${extra} 함께 철거)` : ''}` };
   }
 
   if (op === 'query_estimate') return { ok: true, action: { op }, label: '견적 조회' };

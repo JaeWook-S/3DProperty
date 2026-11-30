@@ -24,6 +24,9 @@ import { setupFurnitureImageRegistration } from './furniture-registration.js';
 import { fetchGeneratedAssets, generatedKind, installGeneratedTemplate, loadGeneratedModel } from './generated-furniture.js';
 import { CATALOG_FURNITURE, installCatalogTemplate } from './catalog-furniture.js';
 import { createInteriorStudio } from '../interior/interior-studio.js';
+import { createNaturalLanguageStudio } from '../natural-language/index.js';
+import { planSegments, planWindows } from '../natural-language/command-format.js';
+import { FINISHES } from '../interior/finish-catalog.js';
 import { KIT_KINDS, buildFurniture } from '../concepts/kit.js';
 import { FURNITURE, expandSaved } from '../concepts/furniture-spec.js';
 import { installTourTemplates, tourCatalogKind } from '../concepts/tour-furniture.js';
@@ -602,6 +605,24 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   interior=createInteriorStudio(hooks);interior.bindPlan($('layout-plan'));
   const openInterior=document.createElement('button');openInterior.id='open-interior';openInterior.type='button';openInterior.textContent='벽·마감재 인테리어 →';openInterior.onclick=()=>setMode('interior');$('view-action-bar').append(openInterior);
   const extensions=[concepts,createWindowView(hooks),createHouseTours(hooks,concepts.api),interior];
+  // Cortex AI: 자연어 편집 패널을 인테리어 모드에 붙이고, 헤더 'Cortex AI' 버튼으로 연다.
+  // 좌표는 코드가 계산하므로 방 중심, 허물 수 있는 벽, 창 위치, 가구 크기를 컨텍스트에 싣는다.
+  const cortexRooms=()=>rooms().map(r=>({id:r.id,name:r.name_ko||r.name||r.id,kind:r.kind??null,
+    center:Array.isArray(r.bounds_m)?[(r.bounds_m[0]+r.bounds_m[2])/2,(r.bounds_m[1]+r.bounds_m[3])/2]:null,bounds:r.bounds_m??null}));
+  const cortexKinds=()=>(hooks.furniture?.kinds?.()??[]).map(k=>({kind:k.kind,title:k.title,width:k.width??null,depth:k.depth??null}));
+  const cortexFinishes=()=>FINISHES.map(f=>({id:f.id,label:f.name,surfaces:f.surfaces}));
+  const cortex=createNaturalLanguageStudio({interior,ui,
+    rooms:cortexRooms,kinds:cortexKinds,finishes:cortexFinishes,
+    getContext:()=>({
+      furniture:interior.api.furniture?.()??[],
+      faces:interior.api.faces?.()??[],
+      rooms:cortexRooms(),kinds:cortexKinds(),finishes:cortexFinishes(),
+      segments:planSegments(interior.api.segments?.(),interior.api.structure?.()?.removed??[]),
+      windows:planWindows(current()?.definition?.info)})});
+  const cortexBtn=document.createElement('button');cortexBtn.id='mode-cortex';cortexBtn.type='button';cortexBtn.textContent='Cortex AI';
+  cortexBtn.onclick=()=>{if(!current())return;if(mode!=='interior')setMode('interior');cortex.toggle();cortexBtn.classList.toggle('selected',cortex.isOpen());};
+  ui.querySelector('.mode-switch')?.append(cortexBtn);
+  extensions.push({onMode:(m)=>{if(m!=='interior'){cortex.close();cortexBtn.classList.remove('selected');}}});
   refreshRooms();syncModelUI();setMode(initialMode==='overview'?'overview':'complex');ready=true;
   if(serviceSelection.room)chooseRoom(serviceSelection.room);
   const serviceNav=document.createElement('a');serviceNav.id='service-map-link';serviceNav.textContent='← 지도에서 위치 찾기';

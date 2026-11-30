@@ -1,7 +1,32 @@
 // Cortex AI 대화창 (떠 있는 토글 패널).
 // 입력을 모델 연결부(provider)로 보내 명령을 받고, 명령 실행기(runner)로 적용한다.
 // 프레임워크 없이 순수 DOM으로 만든다. 기본은 숨김 상태이고, open/close/toggle로 연다.
-import { runCommands } from './command-runner.js';
+import { runCommands, confirmPreview, cancelPreview } from './command-runner.js';
+import { normalizeCommand } from './command-format.js';
+
+// 대기 중인 질문에 대한 짧은 답을 코드가 직접 읽는다(모델을 다시 부르지 않는다).
+const tidy = (t) => String(t ?? '').trim().replace(/[.!?~\s]+$/g, '').replace(/\s+/g, ' ');
+export const isYes = (t) => /^(응|어|네|예|넹|넵|ㅇㅇ|ㅇㅋ|ok|okay|오케이|좋아|좋아요|좋네|좋다|그래|그래요|이걸로|그걸로|이대로)( 해| 해줘| 해 줘| 해주세요| 해 주세요| 할게| 하자)?$/i.test(tidy(t)) || /^(적용|확정)/.test(tidy(t));
+export const isNo = (t) => /^(아니|아니요|아뇨|ㄴㄴ|싫어|별로|별로야|별로네|됐어|그만|안 할래|안할래)$/.test(tidy(t)) || /^(취소|원래대로|되돌려)/.test(tidy(t));
+const ORDINALS = { 첫: 1, 한: 1, 두: 2, 둘: 2, 세: 3, 셋: 3, 네: 4, 넷: 4, 다섯: 5 };
+// "1", "2번", "두 번째", "긴 거" -> 후보 위치(0부터). 못 읽으면 -1.
+export function parseChoice(text, candidates) {
+  const t = tidy(text), n = candidates?.length ?? 0;
+  let k = -1, m = t.match(/^(\d+)\s*(번째|번)?(\s|$)/);
+  if (m) k = Number(m[1]) - 1;
+  else if ((m = t.match(/^(첫|한|두|둘|세|셋|네|넷|다섯)\s*(번째|번|째)/))) k = ORDINALS[m[1]] - 1;
+  else if (candidates?.every((c) => typeof c.length === 'number')) {
+    const lens = candidates.map((c) => c.length);
+    if (/^(제일 |더 )?긴/.test(t)) k = lens.indexOf(Math.max(...lens));
+    else if (/^(제일 |더 )?짧은/.test(t)) k = lens.indexOf(Math.min(...lens));
+  }
+  return k >= 0 && k < n ? k : -1;
+}
+// 고른 후보를 명령에 박는다. 벽은 id, 가구는 target으로 정확히 가리킨다.
+function withChoice(command, picked) {
+  const c = normalizeCommand(command);
+  return c?.op === 'demolish_wall' ? { ...c, id: picked.id } : { ...c, target: picked.id };
+}
 
 // 패널 스타일은 한 번만 주입한다(공용 CSS 파일을 건드리지 않기 위해).
 const STYLE_ID = 'cortex-ai-style';
@@ -38,6 +63,9 @@ function ensureStyle() {
 .nl-input:focus{outline:2px solid #9fb8a9;outline-offset:-1px}
 .nl-send{border:0;background:#315744;color:#fff;border-radius:8px;padding:9px 14px;font:inherit;cursor:pointer}
 .nl-send:disabled{opacity:.6;cursor:default}
+.nl-actions{display:flex;gap:6px;align-self:flex-start;list-style:none}
+.nl-action{border:1px solid #315744;background:#fff;color:#315744;border-radius:8px;padding:5px 14px;font:inherit;font-size:13px;cursor:pointer}
+.nl-action.primary{background:#315744;color:#fff}
 `;
   document.head.append(style);
 }
@@ -75,10 +103,11 @@ export function createChatPanel({ mount, provider, api, getContext, storageKey =
   const form = panel.querySelector('.nl-form');
   // AI에 할 수 있는 말 예시. 칩을 누르면 바로 실행된다.
   const EXAMPLES = [
-    { label: '옮기기', items: ['소파를 거실 중앙으로', '소파를 식탁 옆으로', '식탁을 왼쪽으로 옮겨줘'] },
+    { label: '옮기기', items: ['소파를 거실 중앙으로', '소파를 식탁 옆으로', '소파를 창가로'] },
     { label: '돌리기', items: ['소파를 90도 돌려줘'] },
     { label: '놓기 · 빼기', items: ['거실에 식탁 놔줘', '의자 빼줘'] },
-    { label: '마감 바꾸기', items: ['거실 벽을 밝은 회색으로', '거실 바닥을 오크로'] },
+    { label: '마감 바꾸기', items: ['거실 벽을 밝은 회색으로', '거실 바닥을 오크로 미리 보여줘'] },
+    { label: '벽 허물기', items: ['침실 1과 침실 2 사이 벽 허물어줘'] },
     { label: '견적 · 개수', items: ['견적 얼마야?', '소파 몇 개야?'] },
     { label: '되돌리기', items: ['방금 거 되돌려', '다시 실행해줘'] },
   ];
@@ -124,8 +153,25 @@ export function createChatPanel({ mount, provider, api, getContext, storageKey =
   if (msgs.length) { log.replaceChildren(); msgs.forEach(renderMsg); log.scrollTop = log.scrollHeight; }
   else showHelp();
 
+  const clearActions = () => log.querySelectorAll('.nl-actions').forEach((n) => n.remove());
+  // 답 아래에 버튼을 붙인다(미리보기 적용/취소). 기록에는 남기지 않고, 다음 말을 하면 사라진다.
+  const showActions = (buttons) => {
+    const li = document.createElement('li');
+    li.className = 'nl-actions';
+    for (const [i, b] of buttons.entries()) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `nl-action${i === 0 ? ' primary' : ''}`;
+      btn.textContent = b.label;
+      btn.addEventListener('click', () => send(b.say));
+      li.append(btn);
+    }
+    log.append(li);
+    log.scrollTop = log.scrollHeight;
+  };
   const say = (who, text) => {
     if (log.querySelector('.nl-help')) log.replaceChildren();   // 예시 목록 제거
+    clearActions();
     msgs.push({ who, text });
     saveHistory(storageKey, msgs);
     renderMsg({ who, text });
@@ -133,10 +179,59 @@ export function createChatPanel({ mount, provider, api, getContext, storageKey =
   };
   panel.querySelector('.cortex-ai-clear').addEventListener('click', () => {
     msgs.length = 0; saveHistory(storageKey, msgs); showHelp();
+    if (pending?.kind === 'preview') cancelPreview(api);
+    pending = null;
   });
 
   // 직전에 다룬 가구(대명사·대상 생략 해석용). 이 브라우저 세션 동안만 기억한다(B2 대화 맥락).
   let lastTarget = null;
+  // 대답을 기다리는 질문. 다음 말 한 번에만 쓴다.
+  //   {kind:'preview', preview, mode}                 미리보기 적용/취소
+  //   {kind:'choice', commands, index, candidates, mode}  후보 번호 고르기
+  let pending = null;
+
+  function report(result, { commands, context, mode }) {
+    if (result.info) { say('ai', result.info.join('\n')); return; }
+    if (result.preview) {
+      pending = { kind: 'preview', preview: result.preview, mode };
+      say('ai', `${result.preview.label}(으)로 미리 보여드리고 있어요. 적용할까요?`);
+      showActions([{ label: '적용', say: '적용' }, { label: '취소', say: '취소' }]);
+      return;
+    }
+    if (result.applied) {
+      // 다음 턴에 "그거/돌려줘"로 이어 말할 수 있게 직전 대상을 갱신한다.
+      if (result.targetId) { const it = (context.furniture ?? []).find((f) => f.id === result.targetId); if (it) lastTarget = { id: it.id, title: it.title }; }
+      say('ai', `적용했어요 (${mode}): ${result.steps.map((s) => s.label ?? s.op).join(', ')}`);
+      return;
+    }
+    if (result.ambiguous?.length) {
+      pending = { kind: 'choice', commands: Array.isArray(commands) ? commands : [commands], index: result.index ?? 0, candidates: result.ambiguous, mode };
+      say('ai', `${result.reason}\n${result.ambiguous.map((a, i) => `${i + 1}) ${a.title}`).join('\n')}`);
+      return;
+    }
+    say('ai', result.reason ?? '적용하지 못했어요.');
+  }
+
+  // 대기 중인 질문에 대한 답이면 처리하고 true. 아니면 false(새 요청으로 넘긴다).
+  async function answerPending(text) {
+    const p = pending;
+    pending = null;
+    if (p?.kind === 'preview') {
+      if (isYes(text)) { const r = confirmPreview(p.preview, api); say('ai', `적용했어요: ${r.steps[0].label}`); return true; }
+      cancelPreview(api);
+      if (isNo(text)) { say('ai', '미리보기를 지웠어요. 마감은 그대로예요.'); return true; }
+      return false;   // 다른 요청: 미리보기는 지우고 새로 처리
+    }
+    if (p?.kind === 'choice') {
+      const k = parseChoice(text, p.candidates);
+      if (k < 0) return false;
+      const commands = p.commands.map((c, i) => (i === p.index ? withChoice(c, p.candidates[k]) : c));
+      const context = { ...getContext(), lastTarget };
+      report(await runCommands(commands, { api, context }), { commands, context, mode: p.mode });
+      return true;
+    }
+    return false;
+  }
 
   async function send(text) {
     text = String(text || '').trim();
@@ -145,6 +240,7 @@ export function createChatPanel({ mount, provider, api, getContext, storageKey =
     input.value = '';
     input.disabled = true;
     try {
+      if (pending && await answerPending(text)) return;
       const context = { ...getContext(), lastTarget };
       const { commands, reply, mode } = await provider.propose(text, context);
       if (!commands?.length) {
@@ -152,16 +248,7 @@ export function createChatPanel({ mount, provider, api, getContext, storageKey =
         say('ai', reply || '무슨 뜻인지 잘 모르겠어요. 다시 말해 줄래요?');
         return;
       }
-      const result = await runCommands(commands, { api, context });
-      if (result.info) { say('ai', result.info.join('\n')); return; }
-      if (result.applied) {
-        // 다음 턴에 "그거/돌려줘"로 이어 말할 수 있게 직전 대상을 갱신한다.
-        if (result.targetId) { const it = (context.furniture ?? []).find((f) => f.id === result.targetId); if (it) lastTarget = { id: it.id, title: it.title }; }
-        say('ai', `적용했어요 (${mode}): ${result.steps.map((s) => s.label ?? s.op).join(', ')}`);
-      } else {
-        const hint = result.ambiguous ? ` 후보: ${result.ambiguous.map((a) => a.title).join(', ')}` : '';
-        say('ai', (result.reason ?? '적용하지 못했어요.') + hint);
-      }
+      report(await runCommands(commands, { api, context }), { commands, context, mode });
     } catch (error) {
       say('ai', `문제가 생겼어요: ${error.message}`);
     } finally {
@@ -172,7 +259,8 @@ export function createChatPanel({ mount, provider, api, getContext, storageKey =
   form.addEventListener('submit', (event) => { event.preventDefault(); send(input.value); });
 
   const open = () => { panel.hidden = false; input.focus(); };
-  const close = () => { panel.hidden = true; };
+  // 닫으면 띄워 둔 미리보기도 지운다(적용하지 않은 마감이 화면에 남지 않게).
+  const close = () => { panel.hidden = true; if (pending?.kind === 'preview') cancelPreview(api); pending = null; clearActions(); };
   const toggle = () => { panel.hidden ? open() : close(); };
   panel.querySelector('.cortex-ai-close').addEventListener('click', close);
 
