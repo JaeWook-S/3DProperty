@@ -53,6 +53,20 @@ export const TOUR_MODELS = {
 };
 // The restored 집들이 load the same file as the set piece they reuse.
 for (const [kind, spec] of Object.entries(TOUR_FURNITURE_SPECS)) if (spec.reuses && TOUR_MODELS[spec.reuses]) TOUR_MODELS[kind] = TOUR_MODELS[spec.reuses];
+// Each 집들이 keeps its own kinds even where they load the same GLB (the monstera, the black
+// chair, reused pieces). A furniture catalog (인테리어 > 가구) lists that GLB once, as the first
+// kind that loads it.
+const modelKey = (definition) => `${definition.url}|${definition.root ?? ''}|${definition.prefix ?? ''}`;
+let listedKinds = null;
+/** The kind a furniture catalog shows for a set kind: the first one loading the same GLB. Other kinds pass through. */
+export function tourCatalogKind(kind) {
+  if (!TOUR_MODELS[kind]) return kind;
+  if (!listedKinds) {
+    listedKinds = new Map();
+    for (const [first, definition] of Object.entries(TOUR_MODELS)) if (!listedKinds.has(modelKey(definition))) listedKinds.set(modelKey(definition), first);
+  }
+  return listedKinds.get(modelKey(TOUR_MODELS[kind]));
+}
 // Parts that only appear as a styling prop (see `props` in the spec). `keepHeight` keeps a
 // hanging piece at its modeled height instead of standing it on the floor. `title` names the
 // prop on its product card (P); its product is looked up by the part name.

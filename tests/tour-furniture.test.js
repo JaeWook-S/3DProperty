@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CONCEPTS, PALETTES } from '../src/concepts/catalog.js';
 import { TOUR_FURNITURE_SPECS, TOUR_FURNITURE_SETS, TOUR_PIECES, conceptForTour } from '../src/concepts/tour-furniture-spec.js';
 import { expandPlacement } from '../src/concepts/furniture-spec.js';
-import { TOUR_MODELS, TOUR_PARTS, loadTourFurniture, prepareTourModel, installTourTemplates, tourFurnitureLoadError, tourProp } from '../src/concepts/tour-furniture.js';
+import { TOUR_MODELS, TOUR_PARTS, loadTourFurniture, prepareTourModel, installTourTemplates, tourFurnitureLoadError, tourProp, tourCatalogKind } from '../src/concepts/tour-furniture.js';
 import { createDressing } from '../src/concepts/dressing.js';
 import { TOURS } from '../src/house-tours/tours.js';
 import { stagingAssets } from '../src/walkthrough/staging-assets.js';
@@ -350,4 +350,23 @@ test('restored 집들이 style with the GLB props they reuse, titled for their o
   const [item] = staging.items;
   assert.equal(item.group.userData.productKind, 'mwSofa');
   assert.equal(item.group.userData.furnitureSet, 'pink-small');
+});
+
+test('the furniture catalog (인테리어 > 가구) lists each 집들이 GLB once; every 집들이 keeps its own kinds', () => {
+  const listed = Object.keys(TOUR_MODELS).filter(kind => tourCatalogKind(kind) === kind);
+  // One card per GLB file, and every file has its card.
+  assert.equal(new Set(listed.map(kind => TOUR_MODELS[kind].url)).size, listed.length);
+  assert.equal(new Set(Object.values(TOUR_MODELS).map(d => d.url)).size, listed.length);
+  for (const kind of Object.keys(TOUR_MODELS)) {
+    const shown = tourCatalogKind(kind);
+    assert.equal(TOUR_MODELS[shown].url, TOUR_MODELS[kind].url, kind);
+    assert.deepEqual(['w', 'd', 'h'].map(k => TOUR_FURNITURE_SPECS[shown][k]), ['w', 'd', 'h'].map(k => TOUR_FURNITURE_SPECS[kind][k]), kind);
+  }
+  // The monstera under fifteen names, the black chair and a reused sofa each show as their first kind.
+  for (const kind of ['swPlant', 'opPlant', 'pnPlant', 'trPlant']) assert.equal(tourCatalogKind(kind), 'mwPlant');
+  assert.deepEqual(['opChair', 'trChair', 'psSofa', 'opBed', 'trDiningTable'].map(tourCatalogKind), ['mwChair', 'mwChair', 'mwSofa', 'swBed', 'opDiningTable']);
+  assert.equal(tourCatalogKind('sofa3'), 'sofa3'); // kit and catalog kinds pass through
+  // The 집들이 themselves still place their own kinds.
+  assert.ok(planFor('olive-piano', 'expanded').placements.some(p => p.kind === 'opPlant'));
+  assert.ok(planFor('pink-small', 'expanded').placements.some(p => p.kind === 'psSofa'));
 });

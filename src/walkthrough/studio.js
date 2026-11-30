@@ -26,7 +26,7 @@ import { CATALOG_FURNITURE, installCatalogTemplate } from './catalog-furniture.j
 import { createInteriorStudio } from '../interior/interior-studio.js';
 import { KIT_KINDS, buildFurniture } from '../concepts/kit.js';
 import { FURNITURE, expandSaved } from '../concepts/furniture-spec.js';
-import { installTourTemplates } from '../concepts/tour-furniture.js';
+import { installTourTemplates, tourCatalogKind } from '../concepts/tour-furniture.js';
 
 const catalogByKind=new Map(CATALOG_FURNITURE.map(asset=>[asset.kind,asset]));
 // Code-built kit furniture (shared with concepts) is addable on every plan.
@@ -569,7 +569,8 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     walk(target){const place=places().find(p=>(p.source_room_id||p.id)===target)||places().find(p=>p.id===target);if(place){placeId=place.id;roomId=place.source_room_id||place.id;}fromInterior=true;return walk();},
     furniture:{
       items:()=>current().staging.items.filter(i=>!i.deleted),
-      kinds(){ensureKitTemplates(current().staging);return [...[...current().staging.templates].filter(([kind])=>!catalogByKind.has(kind)).map(([kind,source])=>({kind,title:source.title.replace(/^(안방|서쪽|가운데|동쪽|작은 방 \d) /,''),group:source.group,width:source.width,depth:source.depth,kit:KIT_KINDS.includes(kind),catalog:false})),
+      // One card per 집들이 GLB: kinds of other 집들이 that load the same model stay out of the catalog.
+      kinds(){ensureKitTemplates(current().staging);return [...[...current().staging.templates].filter(([kind])=>!catalogByKind.has(kind)&&tourCatalogKind(kind)===kind).map(([kind,source])=>({kind,title:source.title.replace(/^(안방|서쪽|가운데|동쪽|작은 방 \d) /,''),group:source.group,width:source.width,depth:source.depth,kit:KIT_KINDS.includes(kind),catalog:false})),
         ...CATALOG_FURNITURE.map(asset=>({kind:asset.kind,catalogId:asset.id,title:asset.title,preview:asset.previewUrl,width:asset.dimensions_m.width,depth:asset.dimensions_m.depth,catalog:true}))];},
       roomOf:i=>placementRoom(i).id,
       warnings:id=>{const i=current().staging.items.find(x=>x.id===id);return i?warnings(i):[];},
