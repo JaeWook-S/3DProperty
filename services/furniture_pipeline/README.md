@@ -84,6 +84,7 @@ bash start.sh
 - **치수 칸**: 형식이 정해져 있지 않습니다(예: 이케아 상품 페이지의 "폭 194 cm, 길이 210 cm …"를 그대로 붙여 넣기, 2,000자까지). 글은 줄바꿈만 LF로 맞춘 뒤 원문 그대로 GPT 프롬프트의 "사용자 치수 자료" 블록에 들어갑니다(그 안의 문장은 지시가 아닌 자료로 표시).
 - **치수를 넣은 경우**: SAM3·MoGe-3를 건너뛰고(전처리 → 사진 전체를 흰 마스크로) SuperMat이 사진 전체로 재질을 추정한 뒤 GPT를 호출합니다. Blender는 크기를 강제하지 않고 만든 모델을 재서(각 변 0 초과 10 m 이하, 바닥 중앙 원점) 그 크기를 자산 치수로 씁니다(`dimension_basis: manual`). 고정 테스트 모델(stub)은 글을 읽지 못하므로 폭 1.2 · 깊이 0.6 · 높이 0.75 m 테스트 테이블을 만듭니다.
 - **치수를 비운 경우**: 기존 경로(SAM3 → MoGe-3 → SuperMat → GPT → Blender) 그대로입니다.
+- **사진 형식**: JPG, PNG, WebP, AVIF(20MB·2,400만 픽셀 이하). AVIF는 API가 받자마자 EXIF 방향을 반영한 JPEG(품질 95)로 바꿔 `upload.jpg`로 저장하므로 뒤 단계(SAM3·MoGe-3·SuperMat·GPT)는 그대로입니다. AVIF를 읽으려면 API 환경의 Pillow가 11.3 이상이어야 합니다(`requirements/api.txt`).
 - **대기열**: 서버는 처리 중에도 업로드를 받아 줄을 세우고(최대 20개, 넘으면 429) GPU 하나로 순서대로 처리합니다. 서버를 재시작하면 대기·처리 중이던 작업은 "서버가 다시 시작돼 처리가 중단됐어요"로 끝납니다.
 - **가구 처리 화면**: 그 서버로 등록된 가구가 모두(사용자 구분 없음) 사진과 단계(대기 중 n번째 / 치수 추정 중 / 재질 추정 중 / 가구 3D 생성 중 / 실패)로 보입니다. 완성되면 목록에서 빠지고, 인테리어 → 가구 → **내 가구**에 생기며 "[우리 집에 놓기]" 알림이 뜹니다. 자동으로 집에 놓지는 않습니다. 놓은 가구는 P키 카드·인테리어 목록에서 "고객 소유"로 보이고 견적에서 빠집니다.
 
@@ -158,6 +159,7 @@ PIPELINE_CODE_PROVIDER=services.furniture_pipeline.pipeline.gpt_provider:generat
 - Blender 없음: `setup_blender.sh` 실행 후 API 재시작. 별도 설치를 쓰면 서버 `.env`의 `PIPELINE_BLENDER_EXECUTABLE`에 실행 파일 경로를 지정합니다. `PIPELINE_GENERATE_3D=false`는 측정만 실행합니다.
 - SuperMat 환경 없음: `setup_supermat.sh` 실행 후 기존 서버 시작 명령으로 재시작합니다. `/health.ready`는 기존처럼 SAM3/MoGe-3 환경을 확인하므로 SuperMat 준비 여부는 업로드 후 `generation.status`와 서버 로그에서 확인합니다.
 - SuperMat 가중치 없음: `setup_supermat.sh`를 다시 실행하면 `SuperMat/checkpoints/supermat.pth`를 Hugging Face에서 받습니다. 별도 경로를 사용하면 `.env`의 `PIPELINE_SUPERMAT_CHECKPOINT`로 지정합니다.
+- AVIF가 "서버가 AVIF를 읽을 수 없어요"로 거절됨: API 환경의 Pillow가 11.3 미만입니다. 서버에서 `.envs/furniture-api/bin/python -m pip install -r services/furniture_pipeline/requirements/api.txt` 실행 후 API를 재시작합니다(모델 환경은 다시 설치하지 않아도 됩니다).
 - 로그: 서버 API 터미널과 Mac `runtime/dev/run.*/` 확인. 없는 작업 ID를 조회한 404는 생성 실패가 아닙니다.
 - 첫 요청은 모델 다운로드로 오래 걸릴 수 있습니다. 공유 라이브러리 누락은 위 **Blender 설치 중 공유 라이브러리 오류**의 설치 명령을 따릅니다.
 

@@ -85,3 +85,50 @@ test('가구 등록 sends a photo with typed dimensions only on the button, then
   await expect(submit).toBeEnabled();
   expect(bodies[1]).not.toContain('name="dimensions_text"');
 });
+
+// 8×4 px AVIF (Pillow 11.3). Chromium decodes AVIF, so the preview reads its size like any photo.
+const SMALL_AVIF = Buffer.from(
+  'AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAADrbWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAAAAAAAOcGl0bQAAAAAAAQAAAB5pbG9jAAAAAEQAAAEAAQAAAAEAAAETAAAAGgAAAChpaW5mAAAAAAABAAAAGmluZmUCAAAAAAEAAGF2MDFDb2xvcgAAAABqaXBycAAAAEtpcGNvAAAAFGlzcGUAAAAAAAAACAAAAAQAAAAQcGl4aQAAAAADCAgIAAAADGF2MUOBAAwAAAAAE2NvbHJuY2x4AAEADQAGgAAAABdpcG1hAAAAAAAAAAEAAQQBAoMEAAAAIm1kYXQSAAoFGAh+wIQyDxQAAwwwxAAAdtm51Pkjng==',
+  'base64',
+);
+
+test('an AVIF photo previews and is sent like any other photo', async ({ page }) => {
+  test.setTimeout(180000);
+  const bodies = [];
+  await page.route('**/furniture-registration.js*', async route => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace("measurementEnabled = import.meta.env?.VITE_FURNITURE_MEASUREMENT_ENABLED !== '0'", 'measurementEnabled = true');
+    await route.fulfill({ response, body });
+  });
+  await page.route('**/api/furniture/**', async (route) => {
+    const url = route.request().url();
+    if (url.endsWith('/assets')) { await route.fulfill({ json: { assets: [] } }); return; }
+    if (url.endsWith('/jobs')) { await route.fulfill({ json: { jobs: [] } }); return; }
+    if (route.request().method() === 'POST') {
+      bodies.push(route.request().postDataBuffer().toString('latin1'));
+      await route.fulfill({ status: 202, json: { job_id: 'b'.repeat(32), status: 'queued', stage: 'queued', mode: 'measure', position: 0 } });
+      return;
+    }
+    await route.fulfill({ status: 404, json: { detail: 'not used' } });
+  });
+
+  await page.goto('/?variant=112a-expanded-archisketch&test=1&quality=light');
+  await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'complex', { timeout: 90000 });
+  await page.locator('#open-my-home').click();
+  await page.locator('#room-edit').click();
+  await page.locator('#open-furniture-registration').click();
+  const dialog = page.getByRole('dialog');
+  const accept = await page.locator('#furniture-image-file').getAttribute('accept');
+  expect(accept.split(',')).toEqual(expect.arrayContaining(['image/avif', '.avif']));
+
+  await page.locator('#furniture-image-file').setInputFiles({ name: 'sofa.avif', mimeType: 'image/avif', buffer: SMALL_AVIF });
+  await expect(page.locator('#furniture-image-preview')).toBeVisible();
+  await expect(page.locator('#furniture-image-metadata')).toContainText('8 × 4px');
+  const submit = dialog.locator('#submit-furniture');
+  await expect(submit).toBeEnabled();
+  await submit.click();
+  await expect(page.locator('#furniture-image-status')).toContainText('가구 처리에서 진행 상황', { timeout: 10000 });
+  expect(bodies).toHaveLength(1);
+  expect(bodies[0]).toContain('filename="sofa.avif"');
+  expect(bodies[0]).toContain('Content-Type: image/avif');
+});

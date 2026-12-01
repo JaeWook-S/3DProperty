@@ -1,8 +1,8 @@
 import { displayText } from '../display-text.js';
 export const MAX_FURNITURE_IMAGE_BYTES = 20 * 1024 * 1024;
 
-const MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
-const EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp']);
+const MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
+const EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp', 'avif']);
 
 function extensionOf(name = '') {
   const match = String(name).toLowerCase().match(/\.([a-z0-9]+)$/);
@@ -15,7 +15,7 @@ export function validateFurnitureImageFile(file) {
   if (file.size > MAX_FURNITURE_IMAGE_BYTES) return { ok: false, message: '이미지는 20MB 이하로 선택해 주세요.' };
   const mime = String(file.type || '').toLowerCase();
   const supported = mime ? MIME_TYPES.has(mime) : EXTENSIONS.has(extensionOf(file.name));
-  if (!supported) return { ok: false, message: 'JPG, PNG, WebP 이미지만 선택할 수 있어요.' };
+  if (!supported) return { ok: false, message: 'JPG, PNG, WebP, AVIF 이미지만 선택할 수 있어요.' };
   return { ok: true };
 }
 
@@ -98,7 +98,7 @@ export function furnitureStageLabel(job) {
 /** The form's markup; `ids` names each part (the dialog keeps its long-standing ids). */
 export function furnitureFormMarkup(ids) {
   return `<div class="fr-row"><button id="${ids.pick}" class="fr-pick" type="button" aria-controls="${ids.input}">사진 선택</button>
-  <input id="${ids.input}" class="fr-file" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" aria-label="등록할 가구 사진 선택" hidden></div>
+  <input id="${ids.input}" class="fr-file" type="file" accept="image/jpeg,image/png,image/webp,image/avif,.jpg,.jpeg,.png,.webp,.avif" aria-label="등록할 가구 사진 선택" hidden></div>
   <figure id="${ids.preview}" class="measurement-preview fr-preview" hidden><img alt=""><figcaption><strong id="${ids.name}"></strong><span id="${ids.metadata}"></span></figcaption></figure>
   <label class="fr-label" for="${ids.dimensions}">치수 <small>(선택) 비워 두면 사진에서 치수를 추정해요.</small></label>
   <textarea id="${ids.dimensions}" class="fr-dimensions" rows="5" maxlength="${MAX_DIMENSIONS_TEXT}" placeholder="형식은 자유예요. 상품 페이지의 치수를 그대로 붙여 넣어도 돼요.&#10;예) 폭&#10;194 cm&#10;길이&#10;210 cm&#10;높이&#10;100 cm"></textarea>

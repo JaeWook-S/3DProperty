@@ -13,7 +13,7 @@ import uuid
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError, features
 from starlette.responses import FileResponse, JSONResponse
 
 from services.furniture_pipeline.api.jobs import JobQueue, QueueFull
@@ -24,16 +24,32 @@ from services.furniture_pipeline.pipeline.build_assets import ASSET_ID, build_as
 LOG = logging.getLogger("uvicorn.error")
 FORMATS = {"JPEG": ".jpg", "PNG": ".png", "WEBP": ".webp"}
 MEDIA_TYPES = {".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
+# AVIF is read here (Pillow 11.3+) and kept as an upright JPEG, so SAM3, MoGe-3, SuperMat
+# and GPT, which take JPG/PNG/WebP, never see an AVIF file.
+CONVERTED = {"AVIF": "JPEG"}
+UNSUPPORTED = "JPG, PNG, WebP, AVIF 이미지만 사용할 수 있습니다."
+AVIF_UNREADABLE = "서버가 AVIF를 읽을 수 없어요(Pillow 11.3 이상 필요). JPG, PNG, WebP로 올려 주세요."
 MAX_DIMENSIONS_TEXT = 2000
 INTERRUPTED = "서버가 다시 시작돼 처리가 중단됐어요. 다시 등록해 주세요."
 FAILED_LISTED_FOR = timedelta(hours=24)
 
 
+def looks_like_avif(data):
+    """An ISO-BMFF file whose ftyp box names an AVIF brand (avif still image, avis sequence)."""
+    if bytes(data[4:8]) != b"ftyp":
+        return False
+    brands = bytes(data[8:min(int.from_bytes(data[:4], "big"), 64)])
+    return b"avif" in brands or b"avis" in brands
+
+
 def inspect_image(data):
+    if looks_like_avif(data) and not features.check("avif"):
+        LOG.warning("AVIF upload refused: this Pillow cannot read AVIF; reinstall requirements/api.txt")
+        raise HTTPException(415, AVIF_UNREADABLE)
     try:
         with Image.open(io.BytesIO(data)) as image:
-            if image.format not in FORMATS:
-                raise HTTPException(415, "JPG, PNG, WebP 이미지만 사용할 수 있습니다.")
+            if image.format not in FORMATS and image.format not in CONVERTED:
+                raise HTTPException(415, UNSUPPORTED)
             if image.width * image.height > 24_000_000:
                 raise HTTPException(413, "이미지 해상도는 2400만 픽셀 이하로 선택해 주세요.")
             info = {"format": image.format, "size_wh": list(image.size)}
@@ -44,6 +60,17 @@ def inspect_image(data):
         return info
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as error:
         raise HTTPException(415, "이미지 내용을 읽지 못했습니다.") from error
+
+
+def stored_upload(data, image_format):
+    """(bytes, suffix) to keep as upload.*: AVIF becomes an upright RGB JPEG, the rest stay as sent."""
+    if image_format not in CONVERTED:
+        return bytes(data), FORMATS[image_format]
+    with Image.open(io.BytesIO(data)) as image:
+        upright = ImageOps.exif_transpose(image).convert("RGB")  # what the pipeline would do on reading it
+    output = io.BytesIO()
+    upright.save(output, format=CONVERTED[image_format], quality=95)
+    return output.getvalue(), FORMATS[CONVERTED[image_format]]
 
 
 def write_job(directory, payload):
@@ -157,12 +184,15 @@ def create_app(settings=None, runner=None, asset_builder=None, queue_limit=20, t
             if not data:
                 raise HTTPException(400, "빈 이미지 파일입니다.")
             info = await asyncio.to_thread(inspect_image, data)
+            stored, suffix = await asyncio.to_thread(stored_upload, data, info["format"])
+            if info["format"] in CONVERTED:
+                info["stored_as"] = CONVERTED[info["format"]]
             job_id = uuid.uuid4().hex
             directory = settings.runtime_dir / job_id
             directory.mkdir(parents=True, exist_ok=False)
             # Never use a client-supplied name as a filesystem path.
-            target = directory / ("upload" + FORMATS[info["format"]])
-            target.write_bytes(data)
+            target = directory / ("upload" + suffix)
+            target.write_bytes(stored)
             job = {"job_id": job_id, "status": "queued", "stage": "queued", "mode": "dimensions_text" if text else "measure", "boot": boot,
                 "created_at": datetime.now(timezone.utc).isoformat(), "input": {
                 "filename": Path((image.filename or "image").replace("\\", "/")).name,

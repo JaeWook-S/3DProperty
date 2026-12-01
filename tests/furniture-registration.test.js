@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_FURNITURE_IMAGE_BYTES, MAX_DIMENSIONS_TEXT, formatFileSize, validateFurnitureImageFile, submitFurniture, fetchFurnitureJobs, dismissFurnitureJob, furnitureStageLabel, setupFurnitureRegistrationForm } from '../src/walkthrough/furniture-registration.js';
+import { MAX_FURNITURE_IMAGE_BYTES, MAX_DIMENSIONS_TEXT, formatFileSize, validateFurnitureImageFile, submitFurniture, fetchFurnitureJobs, dismissFurnitureJob, furnitureStageLabel, furnitureFormMarkup, setupFurnitureRegistrationForm } from '../src/walkthrough/furniture-registration.js';
 
 const file = (overrides = {}) => ({ name: 'chair.png', type: 'image/png', size: 2048, ...overrides });
 
@@ -8,6 +8,15 @@ test('furniture image validation accepts supported image types and extension fal
   assert.deepEqual(validateFurnitureImageFile(file()), { ok: true });
   assert.deepEqual(validateFurnitureImageFile(file({ name: 'SOFA.JPEG', type: '' })), { ok: true });
   assert.deepEqual(validateFurnitureImageFile(file({ name: 'table.webp', type: 'image/webp' })), { ok: true });
+});
+
+test('AVIF photos can be picked and pass validation, with or without a reported type', () => {
+  assert.deepEqual(validateFurnitureImageFile(file({ name: 'sofa.avif', type: 'image/avif' })), { ok: true });
+  assert.deepEqual(validateFurnitureImageFile(file({ name: 'SOFA.AVIF', type: '' })), { ok: true });
+  const accept = furnitureFormMarkup({ pick: 'p', input: 'i', preview: 'v', name: 'n', metadata: 'm', dimensions: 'd', submit: 's', status: 't' })
+    .match(/type="file" accept="([^"]+)"/)[1].split(',');
+  assert.ok(accept.includes('image/avif') && accept.includes('.avif'), accept.join(','));
+  assert.match(validateFurnitureImageFile(file({ name: 'notes.txt', type: 'text/plain' })).message, /AVIF/);
 });
 
 test('furniture image validation rejects empty, oversized and unsupported files', () => {

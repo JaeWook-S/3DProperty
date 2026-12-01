@@ -7,11 +7,13 @@ import sys
 import tempfile
 import threading
 import unittest
+from unittest import mock
 import uuid
 
 from fastapi.testclient import TestClient
 from PIL import Image
 
+from services.furniture_pipeline.api import main as api_main
 from services.furniture_pipeline.api.main import create_app
 from services.furniture_pipeline.config import MAX_UPLOAD_BYTES
 from services.furniture_pipeline.tests.test_measurement import settings_for
@@ -24,6 +26,14 @@ def post(client, data=None, **form):
 def image_bytes():
     data = io.BytesIO()
     Image.new("RGB", (64, 48), "white").save(data, format="PNG")
+    return data.getvalue()
+
+
+def avif_bytes(size=(40, 20), orientation=None):
+    image, data, exif = Image.new("RGBA", size, (200, 40, 40, 128)), io.BytesIO(), Image.Exif()
+    if orientation:
+        exif[0x0112] = orientation
+    image.save(data, format="AVIF", exif=exif.tobytes())
     return data.getvalue()
 
 
@@ -60,6 +70,31 @@ class ApiTests(unittest.TestCase):
             self.assertEqual(client.get("/api/furniture/jobs/not-an-id").status_code, 404)
             self.assertEqual(client.get("/api/furniture/jobs/" + "a" * 32).status_code, 404)
             self.assertFalse(client.get("/health").json()["busy"])
+
+    def test_avif_is_accepted_and_kept_as_an_upright_jpeg_for_the_pipeline(self):
+        seen = {}
+        def runner(settings, image, output, progress):
+            with Image.open(image) as saved:
+                seen.update(name=image.name, format=saved.format, mode=saved.mode, size=saved.size)
+            return {"outcome": "measured", "objects": [{"status": "ok", "width_m": 0.8, "depth_m": 0.6, "height_m": 0.75}]}
+        with tempfile.TemporaryDirectory() as directory, TestClient(create_app(settings_for(directory), runner)) as client:
+            # 40×20 with EXIF orientation 6 (phone held upright): the pipeline must get it upright, 20×40.
+            response = client.post("/api/furniture/measure", files={"image": ("sofa.avif", avif_bytes(orientation=6), "image/avif")})
+            self.assertEqual(response.status_code, 202, response.text)
+            job = response.json()
+            self.assertEqual((job["input"]["filename"], job["input"]["format"], job["input"]["stored_as"]), ("sofa.avif", "AVIF", "JPEG"))
+            self.assertTrue(client.app.state.queue.drain(5))
+            self.assertEqual(seen, {"name": "upload.jpg", "format": "JPEG", "mode": "RGB", "size": (20, 40)})
+            picture = client.get(f"/api/furniture/jobs/{job['job_id']}/image")
+            self.assertEqual((picture.status_code, picture.headers["content-type"]), (200, "image/jpeg"))
+
+    def test_avif_on_a_server_whose_pillow_cannot_read_it_says_so(self):
+        with tempfile.TemporaryDirectory() as directory, TestClient(create_app(settings_for(directory))) as client, \
+                mock.patch.object(api_main.features, "check", return_value=False):
+            response = client.post("/api/furniture/measure", files={"image": ("sofa.avif", avif_bytes(), "image/avif")})
+            self.assertEqual(response.status_code, 415)
+            self.assertIn("AVIF", response.json()["detail"])
+            self.assertEqual(list(Path(directory).rglob("upload.*")), [])
 
     def test_worker_failure_frees_gpu_slot_for_next_image(self):
         with tempfile.TemporaryDirectory() as directory:
