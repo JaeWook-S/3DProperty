@@ -20,6 +20,7 @@ export const FINISHES = Object.freeze([
   wp('silk-sage', '실크 세이지 그린', '#bcc5b0'),
   wp('silk-blue', '실크 더스티 블루', '#b8c3cd'),
   wp('silk-cool-gray', '실크 쿨 그레이', '#bfc3c6'), // the walls of the olive-piano 집들이
+  wp('silk-blush', '실크 블러쉬 핑크', '#e8d5cd'), // the kids' rooms of the pink-nursery 집들이
   wp('silk-linen', '실크 린넨 질감', '#e2d8c6', { detail: '실크 린넨 엠보', tags: ['실크', '질감'], recipe: { pattern: 'linen' } }),
   wp('silk-stripe', '실크 톤온톤 스트라이프', '#d9d1c4', { priceCode: 'WP-SILK-PATTERN', detail: '실크 53mm 스트라이프', tags: ['실크', '패턴'], recipe: { pattern: 'stripe', accent: '#cec5b6' } }),
   wp('silk-geo', '실크 다이아 엠보', '#e8e2d7', { priceCode: 'WP-SILK-PATTERN', detail: '실크 기하 패턴', tags: ['실크', '패턴'], recipe: { pattern: 'geometric', accent: '#dad1c1' } }),
@@ -33,6 +34,7 @@ export const FINISHES = Object.freeze([
   pa('terracotta', '페인트 테라코타', '#b9785a'),
   pa('green', '페인트 딥 포레스트', '#3f5446'),
   pa('navy', '페인트 미드나잇 네이비', '#2f3a4b'),
+  pa('mauve', '페인트 모브 토프', '#8f7b75'), // the walls of the mauve-gallery 집들이
   { id: 'pa-micro', name: '마이크로시멘트 라이트 그레이', category: 'paint', surfaces: ['wall', 'floor'], priceCode: 'PA-MICRO', detail: '미장 질감 매트 코팅', tags: ['미장'],
     recipe: { kind: 'tile', tile: [1.2, 1.2], cols: 1, rows: 1, grout: 0, groutDepth: 0, bevel: 0, color: '#bdb8b0', alt: '#a9a49c', body: 'concrete', finish: 'honed', variation: 0 }, physical: {} },
 
@@ -40,6 +42,9 @@ export const FINISHES = Object.freeze([
     recipe: { kind: 'tile', tile: [0.6, 0.6], color: '#b8b1a6', alt: '#a9a297', body: 'concrete', finish: 'matte', grout: 0.003, groutColor: '#c9c3b9' }, physical: {} },
   { id: 'tl-concrete', name: '포세린 600각 콘크리트', category: 'tile', surfaces: ['wall', 'floor'], priceCode: { wall: 'TL-WALL-600', floor: 'TL-FLOOR-600' }, detail: '600×600 무광 시멘트 질감', tags: ['포세린'],
     recipe: { kind: 'tile', tile: [0.6, 0.6], color: '#9d9a94', alt: '#8d8a84', body: 'concrete', finish: 'matte', grout: 0.003, groutColor: '#8f8b85' }, physical: {} },
+  // The stone walls of the stone-walnut 집들이.
+  { id: 'tl-dark-stone', name: '포세린 대형 다크 스톤', category: 'tile', surfaces: ['wall', 'floor'], priceCode: { wall: 'TL-WALL-SLAB', floor: 'TL-FLOOR-SLAB' }, detail: '600×1200 혼드 줄눈 1.5mm', tags: ['포세린', '대형'],
+    recipe: { kind: 'tile', tile: [0.6, 1.2], cols: 2, rows: 1, color: '#4a4a4c', alt: '#404042', body: 'concrete', finish: 'honed', grout: 0.0015, groutColor: '#3b3b3d' }, physical: {} },
   { id: 'tl-marble-bianco', name: '대리석 패턴 비앙코', category: 'tile', surfaces: ['wall', 'floor'], priceCode: { wall: 'TL-WALL-SLAB', floor: 'TL-FLOOR-SLAB' }, detail: '600×1200 폴리싱 줄눈 1.5mm', tags: ['대리석', '대형'],
     recipe: { kind: 'tile', tile: [0.6, 1.2], cols: 2, rows: 1, color: '#f2efea', alt: '#e4e0d8', vein: '#8a857d', body: 'marble', finish: 'polished', grout: 0.0015, groutColor: '#e9e5de', veins: 2 }, physical: { clearcoat: 0.6 } },
   { id: 'tl-calacatta', name: '대리석 패턴 칼라카타', category: 'tile', surfaces: ['wall', 'floor'], priceCode: { wall: 'TL-WALL-SLAB', floor: 'TL-FLOOR-SLAB' }, detail: '800×800 폴리싱 골드 베인', tags: ['대리석'],

@@ -48,7 +48,7 @@ test('the home page leads to 우리 집, 새로운 집 찾기 and 집들이, and
   await expect(page.locator('.hf-count')).not.toHaveText(slide);
   // Homes like 우리 집, then spaces and styles from the 집들이 photos; the complex photo stays the official one.
   const near = page.locator('.home-section', { has: page.locator('h2', { hasText: '우리 집과 비슷한 집들이' }) });
-  await expect(near.locator('.tp-card')).toHaveCount(4);
+  await expect(near.locator('.tp-card')).toHaveCount(3); // 우리 집 168C (51평 방 4): mountain-white, pink-nursery, river-view
   await expect(near.locator('.tp-card').first()).toHaveAttribute('data-tour', 'mountain-white');
   await expect(page.locator('.photos-space img')).toHaveCount(6);
   await expect(page.locator('.photos-style img')).toHaveCount(5);
@@ -107,7 +107,7 @@ test('one tag per group from each dropdown, homes like 우리 집, and three ord
   expect(await cards(page).evaluateAll((list) => list.slice(0, 3).map((c) => c.dataset.tour))).toEqual(['mountain-white', 'olive-piano', 'stone-walnut']);
   await expect(page.locator('#tours-page .tp-card img').first()).toHaveJSProperty('complete', true);
   expect(await page.locator('#tours-page .tp-card img').first().evaluate((img) => img.naturalWidth)).toBeGreaterThan(300);
-  await expect(page.locator('.tp-mine')).toContainText('아파트 34평 방 3');
+  await expect(page.locator('.tp-mine')).toContainText('아파트 51평 방 4'); // 우리 집: 168C 확장형
   // 인기순 by default; 최신순 puts the latest first; 우리 집과 비슷한 순 puts the closest first.
   await expect(page.locator('[data-sort=popular]')).toHaveAttribute('aria-checked', 'true');
   await expect(cards(page).first()).toHaveAttribute('data-tour', 'mountain-white');
@@ -152,9 +152,9 @@ test('one tag per group from each dropdown, homes like 우리 집, and three ord
   // 우리 집과 비슷한 집: apartments around 30평 with similar rooms, each saying what matches.
   await page.locator('#tours-similar').check();
   const similar = await cards(page).evaluateAll((list) => list.map((c) => c.dataset.tour));
-  expect(similar.sort()).toEqual(['golden-dog', 'gray-orange', 'green-marble', 'hotel-condo', 'mountain-white', 'olive-piano', 'pink-nursery', 'river-view']);
-  await expect(page.locator('#tours-page .tp-card[data-tour=pink-nursery] .tp-similar')).toHaveText('같은 조건: 아파트, 30평대, 방 3');
-  await expect(page.locator('#tours-page .tp-card[data-tour=mountain-white] .tp-similar')).toHaveText('같은 조건: 아파트, 30평대, 방 3');
+  expect(similar.sort()).toEqual(['mountain-white', 'pink-nursery', 'river-view']);
+  await expect(page.locator('#tours-page .tp-card[data-tour=river-view] .tp-similar')).toHaveText('같은 조건: 아파트, 40평 이상, 방 4');
+  await expect(page.locator('#tours-page .tp-card[data-tour=mountain-white] .tp-similar')).toHaveText('같은 조건: 아파트');
   // The plan picked here is where the theme is previewed and applied; 우리 집 stays 168C.
   await page.locator('.tp-head [data-home=basic]').click();
   expect(await page.evaluate(() => window.__tours.state().home)).toBe('basic');
@@ -175,7 +175,7 @@ test('the detail page explains what changes in 우리 집 before applying', asyn
   await page.locator('.td-aside [data-home=basic]').click();
   await expect(page.locator('.td-aside .fit-verdict')).toContainText('1개는 우리 집에 가져갈 수 없어요');
   await page.screenshot({ path: testInfo.outputPath('detail.png') });
-  await page.locator('#tour-apply-open').click();
+  await page.locator('#tour-apply-other').click(); // 112A 기본형, as picked
   await expect(page.locator('#tour-apply')).toBeVisible();
   // The olive-piano set's 105 cm round table does not fit the basic kitchen (its lounge chairs do).
   const excluded = page.locator('.tp-change-room li.s-excluded', { hasText: '블랙 원형 식탁' });
@@ -226,7 +226,7 @@ test('applying brings the 집들이 theme into 우리 집, and the toast can und
   await landing(page, '&variant=expanded');
   await page.evaluate(() => window.__tours.show('detail', 'mountain-white'));
   await page.locator('.td-aside [data-home=basic]').click();
-  await page.locator('#tour-apply-open').click();
+  await page.locator('#tour-apply-other').click(); // 다른 세대: 112A 기본형
   await page.locator('#tour-apply-confirm').click();
   await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'overview', { timeout: 90000 });
   expect(await page.evaluate(() => window.__walkthrough.getState().variant)).toBe('basic');

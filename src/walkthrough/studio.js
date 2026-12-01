@@ -30,6 +30,7 @@ import { FINISHES } from '../interior/finish-catalog.js';
 import { KIT_KINDS, buildFurniture } from '../concepts/kit.js';
 import { FURNITURE, expandSaved } from '../concepts/furniture-spec.js';
 import { installTourTemplates, tourCatalogKind } from '../concepts/tour-furniture.js';
+import { themeFinishes168c } from '../interior/theme-finishes.js';
 
 const catalogByKind=new Map(CATALOG_FURNITURE.map(asset=>[asset.kind,asset]));
 // Code-built kit furniture (shared with concepts) is addable on every plan.
@@ -634,11 +635,14 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
         const savedItems=expandSaved(data.items);
         ensureKitTemplates(target.staging);target.staging.restore(savedItems,rooms());
         for(const i of savedItems)if(rooms().some(r=>r.id===i?.roomId))assignments.set(i.id,i.roomId);
-        refreshItems();renderPlan();dirty(true);return true;
+        refreshItems();renderPlan();dirty(true);hooks.onLayoutRestored?.();return true;
       },
     },
     ...interiorHooks});
   interior=createInteriorStudio(hooks);interior.bindPlan($('layout-plan'));
+  // Room finishes a theme brings to 168C (src/interior/theme-finishes.js), through the interior editor.
+  hooks.themeFinishes={apply:(table,options)=>interior.applyThemeFinishes(table,options),restore:record=>interior.restoreThemeFinishes(record),clear:table=>interior.clearThemeFinishes(table),snapshot:()=>interior.themeFinishesSnapshot(),restoreSnapshot:snapshot=>interior.restoreFinishesSnapshot(snapshot)};
+  if(import.meta.env.DEV&&new URLSearchParams(location.search).has('test'))window.__themeFinishes={table:themeFinishes168c,...hooks.themeFinishes,interior};
   const openInterior=document.createElement('button');openInterior.id='open-interior';openInterior.type='button';openInterior.textContent='벽, 마감재 인테리어 →';openInterior.onclick=()=>setMode('interior');$('view-action-bar').append(openInterior);
   const extensions=[concepts,createWindowView(hooks),createHouseTours(hooks,concepts.api),interior];
   // Cortex AI: 자연어 편집 패널을 인테리어 모드에 붙이고, 헤더 'Cortex AI' 버튼으로 연다.

@@ -44,13 +44,14 @@ export const TAG_GROUPS = [
 ];
 
 export const LIGHTING = { day: '낮', sunset: '해질녘', night: '밤' };
-export const PLANS = { expanded: '112A 확장형', basic: '112A 기본형' };
+// Plans a theme can be applied to: 우리 집 (168C 확장형) first, then the 112A plans (다른 세대).
+export const PLANS = { '168c-expanded': '168C 확장형', basic: '112A 기본형', expanded: '112A 확장형' };
 export const HOME_TYPES = { apartment: '아파트', villa: '빌라', officetel: '오피스텔' };
 export const sizeBand = (pyeong) => (pyeong >= 40 ? '40s' : pyeong >= 30 ? '30s' : pyeong >= 20 ? '20s' : '10s');
 
-// 우리 집 as the gallery compares it. 112A is read as 공급 112㎡, about 34평; both plans keep
-// three bedrooms. Replace with the registered home's own record when homes can be added.
-export const MY_HOME = { type: 'apartment', pyeong: 34, rooms: 3 };
+// 우리 집 as the gallery compares it: 168C 확장형, 공급 168.95㎡ (model-info.json unit_area.supplyArea)
+// ≈ 51평, with 침실 1·2·3 and 안방.
+export const MY_HOME = { type: 'apartment', pyeong: 51, rooms: 4 };
 
 const unsplash = (id, photo, space, text) => ({ id, photo, space, text });
 // A photo from an 오늘의집 집들이 post, shown from 오늘의집's image server and linked to the post.

@@ -39,7 +39,13 @@ export function roomChange(from, to) {
  * source / target: { variant, rooms, doors } (rooms from navigationRooms).
  * Returns per-piece entries, per-room groups, counts and an overall verdict.
  */
+// Zones whose specs swap axes on 168C (src/concepts/plan-168c.js): sizes compare after the swap.
+const SWAPPED_168C = new Set(['Living front', 'Kitchen']);
 export function compareFit(concept, source, target) {
+  // Across unit types the two layouts sit in different frames: compare rooms, never metres.
+  const crossUnit = Boolean(source.unitType && target.unitType && source.unitType !== target.unitType);
+  const swapped = (room, id) => (room && target.unitType === '168C' && source.unitType !== '168C' && SWAPPED_168C.has(id)
+    ? { ...room, bounds_m: [room.bounds_m[1], room.bounds_m[0], room.bounds_m[3], room.bounds_m[2]] } : room);
   const existing = keptFor(concept);
   const from = planConcept(source.concept ?? concept, { ...source, existing:source.existing ?? existing });
   const to = planConcept(target.concept ?? concept, { ...target, existing:target.existing ?? existing });
@@ -48,7 +54,7 @@ export function compareFit(concept, source, target) {
   for (const s of from.placements) {
     const t = to.placements.find((p) => p.index === s.index);
     const sourceRoom = source.rooms.find((r) => r.id === s.room);
-    const targetRoom = target.rooms.find((r) => r.id === (t?.room ?? s.room));
+    const targetRoom = swapped(target.rooms.find((r) => r.id === (t?.room ?? s.room)), t?.room ?? s.room);
     const name = roomName(s.room, source.rooms);
     const change = roomChange(sourceRoom, targetRoom);
     const decor = Boolean(FURNITURE[s.kind].decor);
@@ -74,6 +80,10 @@ export function compareFit(concept, source, target) {
     } else if (t.room !== s.room) {
       entry.status = 'moved';
       entry.reason = entry.short = `${josa(roomName(t.room, target.rooms), '으로', '로')} 옮겨요.`;
+    } else if (crossUnit) {
+      entry.status = 'moved';
+      entry.reason = change ? `${name} 크기(${change.text})에 맞춰 같은 배치로 놓아요.` : '우리 집 방에 맞춰 같은 배치로 놓아요.';
+      entry.short = '배치는 그대로, 우리 집 방에 맞춰 놓아요.';
     } else {
       const moved = Math.hypot(t.x - s.x, t.z - s.z), turned = Math.abs(t.angle - s.angle) > 1e-3;
       if (moved < SAME && !turned) entry.status = 'same';
@@ -89,7 +99,21 @@ export function compareFit(concept, source, target) {
     }
     items.push(entry);
   }
-  const counts = { same: 0, moved: 0, replaced: 0, excluded: 0 };
+  // Pieces only the target plan has (168C: the 안방 bed and 침실 3) come over as added. They
+  // follow every source piece, so the indices above still pair up, and leave the verdict alone.
+  // A piece of the theme the base layout had no spot for, but 우리 집 does, is added too.
+  const targetRooms = (target.concept ?? concept).rooms ?? {};
+  const baseItems = (source.concept ?? concept).items.length;
+  for (const t of to.placements) {
+    if (from.placements.some((s) => s.index === t.index)) continue;
+    const name = targetRooms[t.room] ?? target.rooms.find((r) => r.id === t.room)?.name_ko ?? t.room;
+    const reason = t.index < baseItems ? '테마 기본 배치에는 자리가 없었지만 우리 집에는 놓을 수 있어요.'
+      : t.room === 'Master bedroom' && !FURNITURE[t.kind].decor && /Bed$/.test(t.kind)
+        ? '우리 집 안방에는 침대가 없어 새로 놓아요.' : `우리 집에만 있는 ${name}에 새로 놓아요.`;
+    items.push({ index: t.index, kind: t.kind, title: t.title, room: t.room, roomName: name, decor: Boolean(FURNITURE[t.kind].decor),
+      from: null, to: t, status: 'added', reason, short: reason });
+  }
+  const counts = { same: 0, moved: 0, replaced: 0, excluded: 0, added: 0 };
   for (const item of items) counts[item.status] += 1;
   const blocking = items.filter((i) => i.status === 'excluded' && !i.decor).length;
   // Swapped pieces and dropped decor change what the home looks like; shifted spots do not.
@@ -100,7 +124,7 @@ export function compareFit(concept, source, target) {
   for (const item of items) {
     let group = rooms.find((g) => g.id === item.room);
     if (!group) {
-      const change = roomChange(source.rooms.find((r) => r.id === item.room), target.rooms.find((r) => r.id === item.room));
+      const change = roomChange(source.rooms.find((r) => r.id === item.room), swapped(target.rooms.find((r) => r.id === item.room), item.room));
       group = { id: item.room, name: item.roomName, change: change?.text ?? null, items: [] };
       rooms.push(group);
     }

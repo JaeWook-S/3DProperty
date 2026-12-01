@@ -1,12 +1,13 @@
 // 최근 적용한 테마: the themes applied to 우리 집 (kept by src/walkthrough/my-home.js), shown in the
 // studio sidebar while looking around 우리 집 and on the home page, each with 다시 적용.
 import { CONCEPTS, PALETTES } from '../concepts/catalog.js';
-import { readThemes } from '../walkthrough/my-home.js';
+import { HOMES, readThemes } from '../walkthrough/my-home.js';
 import { TOURS, PLANS, tourById } from './tours.js';
 import { element, icon, image } from './ui.js';
 
 const MINUTE = 60e3, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
-const planShort = (plan) => PLANS[plan].replace('112A ', '');
+// A theme kept for any plan 우리 집 or a 집들이 can take (168C included), by its plan name.
+const planShort = (plan) => (PLANS[plan] ?? HOMES[plan]?.unit ?? plan).replace('112A ', '');
 
 /** Saved themes that still exist in the catalog, newest first. */
 export function themeHistory() {

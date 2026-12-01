@@ -521,6 +521,14 @@ export function createInteriorStudio(hooks) {
 
   // ---------------------------------------------------------------- estimate
   function scheduleEstimate() { clearTimeout(estimateTimer); estimateTimer = setTimeout(updateEstimate, 120); }
+  // 168C: the feature wall behind the dining table (z ≈ 9.97, facing north into the room,
+  // between the kitchen and the living room). The TV wall shares its plane with the whole
+  // corridor (one 32 m² face), so it cannot carry a feature finish on its own.
+  function accentWall() {
+    if (current()?.definition?.info?.unitType !== '168C') return null;
+    const faces = finishes.roomFaces('living-kitchen-hall', 'wall').filter(f => f.axis === 'z-');
+    return faces.length ? faces.reduce((a, b) => (Math.abs(b.offsetCm + 997) < Math.abs(a.offsetCm + 997) ? b : a)).key : null;
+  }
   function computeEstimate() {
     return buildEstimate({ db: priceDB, overrides, structure: structures.quantities(current()), finishes: finishes.quantities(), furniture: furnitureQuantities(), options: { tileMethod } });
   }
@@ -1210,6 +1218,55 @@ export function createInteriorStudio(hooks) {
     planWalls: () => planWalls({ changes: true }),
     hiddenOpenings: () => structures.hiddenOpenings(current()),
     ensureBound() { if (!bound || bound !== current() || boundScope !== scopeKey()) bind(); },
+    // 168C living room's feature wall for a theme's `accent` (behind the dining table), or null.
+    accentWall168c() { this.ensureBound(); return accentWall(); },
+    // A theme's room finishes ({ [roomId]: { wall, floor, accent? } }, src/interior/theme-finishes.js),
+    // laid on every floor and wall face of those rooms except `skip`. Returns what it replaced, face
+    // by face ([key, previous assignment or null, theme finish]), for restoreThemeFinishes. Works
+    // whether or not the interior tab was ever opened.
+    applyThemeFinishes(table, { skip = [] } = {}) {
+      this.ensureBound();
+      const record = [], accent = accentWall(), skipped = new Set(skip);
+      const lay = (keys, finishId) => {
+        const free = keys.filter(k => !skipped.has(k));
+        for (const key of free) { const prev = finishes.assignment(key); record.push([key, prev ? { ...prev } : null, finishId]); }
+        if (free.length) finishes.apply(free, finishId);
+      };
+      for (const [roomId, { wall, floor, accent: feature }] of Object.entries(table)) {
+        const walls = finishes.roomFaces(roomId, 'wall').map(f => f.key);
+        if (floor) lay(finishes.roomFaces(roomId, 'floor').map(f => f.key), floor);
+        if (wall) lay(walls.filter(k => !(feature && k === accent)), wall);
+        if (feature && walls.includes(accent)) lay([accent], feature);
+      }
+      renderFinishPanel(); scheduleEstimate();
+      return record;
+    },
+    // Puts back what a theme replaced, leaving faces the user has changed since. Returns those faces.
+    restoreThemeFinishes(record) {
+      this.ensureBound();
+      const changed = [];
+      for (const [key, prev, themed] of record ?? []) {
+        if (finishes.assignment(key)?.finishId !== themed) { changed.push(key); continue; }
+        if (prev) finishes.apply([key], prev.finishId, { rotation: prev.rotation }); else finishes.clear([key]);
+      }
+      renderFinishPanel(); scheduleEstimate();
+      return changed;
+    },
+    // A theme restored from a layout saved without its record: clears the faces that still hold its finishes.
+    clearThemeFinishes(table) {
+      this.ensureBound();
+      const accent = accentWall();
+      for (const [roomId, { wall, floor, accent: feature }] of Object.entries(table ?? {})) {
+        for (const f of finishes.roomFaces(roomId)) {
+          const expected = f.kind === 'floor' ? floor : feature && f.key === accent ? feature : wall;
+          if (expected && finishes.assignment(f.key)?.finishId === expected) finishes.clear([f.key]);
+        }
+      }
+      renderFinishPanel(); scheduleEstimate();
+    },
+    // Every face's finish, for 되돌리기 right after applying (src/concepts/concept-panel.js snapshot).
+    themeFinishesSnapshot() { this.ensureBound(); return finishes.snapshot(); },
+    restoreFinishesSnapshot(snapshot) { this.ensureBound(); finishes.restore(snapshot ?? null); renderFinishPanel(); scheduleEstimate(); },
     get appearanceMode() { return active && view === 'inside' ? 'tour' : 'overview'; },
     get qualityMode() { return active && view === 'inside' ? 'tour' : 'interior'; },
     onMode(mode) {
@@ -1242,7 +1299,7 @@ export function createInteriorStudio(hooks) {
       addPartition: (a, b, type = 'drywall', door = false) => { partitionType = type; partitionDoor = door; return addPartition(a, b); },
       move: (target, offset) => moveWall(target, offset), undo, redo, setTab, setTool, setView,
       faces: () => [...finishes.faces.values()].map(f => ({ key: f.key, kind: f.kind, roomId: f.roomId, label: f.label, area: f.area })),
-      applyFinish: (keys, id) => { record(); return finishes.apply(keys, id); }, preview: (keys, id) => finishes.setPreview(keys, id), clearPreview: () => finishes.clearPreview(),
+      applyFinish: (keys, id) => { record(); return finishes.apply(keys, id); }, assignment: key => finishes.assignment(key), preview: (keys, id) => finishes.setPreview(keys, id), clearPreview: () => finishes.clearPreview(),
       chooseRoom, chooseFace, setScope: s => { finishScope = s; renderFinishPanel(); },
       furniture: () => fnItems().map(i => ({ id: i.id, kind: i.kind, title: i.title, x: i.x, z: i.z, angle: i.angle, room: fnApi().roomOf(i), price: productOf(i).price })),
       addFurniture: kind => addFurniture(kind), selectFurniture, rotateFurniture: id => rotateFurniture(id), removeFurniture: id => removeFurniture(id), moveFurniture: (id, x, z) => { record(); fnApi().move(id, { x, z }, true); afterFurniture(); },

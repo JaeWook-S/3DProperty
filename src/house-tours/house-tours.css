@@ -143,6 +143,7 @@ body.touch-walking[data-house-tour] #tour-float:not([hidden]){display:flex}
 .tp-plan .pl-excluded{fill-opacity:.18;stroke:var(--bad);stroke-width:.08;stroke-dasharray:.16 .1}
 .tp-plan .pl-moved{stroke:#c58a2c;stroke-width:.08}
 .tp-plan .pl-replaced{stroke:var(--warn);stroke-width:.12}
+.tp-plan .pl-added{stroke:var(--brand);stroke-width:.1}
 .td-swatches{display:flex;gap:6px;margin-bottom:12px}
 .td-swatches i{width:40px;height:40px;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
 .td-palette p{margin:0;font-size:14px;color:var(--text)}
@@ -195,6 +196,7 @@ table.td-list{width:100%;border-collapse:collapse;font-size:14px}
 .tp-legend .l-moved:before{border:2px solid #c58a2c}
 .tp-legend .l-replaced:before{border:2px solid var(--warn);background:#f6e3c2}
 .tp-legend .l-excluded:before{border:2px dashed var(--bad)}
+.tp-legend .l-added:before{border:2px solid var(--brand)}
 .tp-changes h3{margin:0 0 10px;font-size:15px}
 .tp-change-room{margin-bottom:10px;border:1px solid var(--line);border-radius:6px}
 .tp-change-head{display:flex;justify-content:space-between;gap:10px;margin:0;padding:11px 14px;border-bottom:1px solid var(--line);font-size:14px}
@@ -205,6 +207,7 @@ table.td-list{width:100%;border-collapse:collapse;font-size:14px}
 .tp-change-room li em{padding-top:2px;font-size:12px;font-style:normal;font-weight:600;white-space:nowrap;color:var(--sub)}
 .tp-change-room li.s-replaced em{color:var(--warn)}
 .tp-change-room li.s-excluded em{color:var(--bad)}
+.tp-change-room li.s-added em{color:var(--brand)}
 .tp-same{margin:12px 0;font-size:13px}
 .tp-same summary{color:var(--text);font-weight:600;cursor:pointer}
 .tp-same p{margin:8px 0 0;line-height:1.75;color:var(--sub)}
@@ -243,7 +246,7 @@ body.studio #studio-sidebar .th-more{width:100%;margin-top:10px;height:34px;colo
 .tt-close{display:grid;place-items:center;padding:6px;border:0;background:none;color:#9aa3aa;cursor:pointer}
 
 /* --- render support (tools/house-tours/render-tours.mjs) ----------------------------------- */
-body.tour-capture #studio-ui,body.tour-capture #toast,body.tour-capture #walk-minimap,body.tour-capture #walk-themes,body.tour-capture #tour-float,body.tour-capture #crosshair,body.tour-capture #interaction,body.tour-capture #pause,body.tour-capture .touch-walk{display:none!important}
+body.tour-capture #studio-ui,body.tour-capture #toast,body.tour-capture #render-preview-toggle,body.tour-capture #common-area-start,body.tour-capture #walk-minimap,body.tour-capture #walk-themes,body.tour-capture #tour-float,body.tour-capture #crosshair,body.tour-capture #interaction,body.tour-capture #pause,body.tour-capture .touch-walk{display:none!important}
 body.tour-capture #viewport{inset:0!important}
 
 /* --- responsive -------------------------------------------------------------------------- */

@@ -11,12 +11,12 @@ const footprint = (fixture, bounds = fixture.bounds_m) => {
 // Match the live studio's coordinate adapter and fixed-fixture bounds; never scale furniture.
 export function tourPlanInput(concept, definition) {
   const {info, doors} = definition;
-  if(!definition.coordinateBased)return {variant:info.variant,rooms:navigationRooms(info),doors,existing:keptFor(concept)};
+  if(!definition.coordinateBased)return {variant:info.variant,unitType:info.unitType,rooms:navigationRooms(info),doors,existing:keptFor(concept)};
   const adapted = coordinateConceptInput(concept,info);
   const fixtures = info.fixtures || [];
   const king = fixtures.find(f=>f.id==='primary-king');
   const existing = concept.keep.includes('king') && king ? [footprint(king)] : [];
   const obstacles = fixtures.filter(f=>!f.movable&&f.bottom_m<=1.4&&f.top_m>=.1)
     .flatMap(f=>(f.collision_footprints_m||[f.bounds_m]).map(bounds=>footprint(f,bounds)));
-  return {...adapted,doors,existing,obstacles};
+  return {...adapted,unitType:info.unitType,doors,existing,obstacles};
 }

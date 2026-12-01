@@ -7,7 +7,8 @@ import { conceptForTour } from '../concepts/tour-furniture-spec.js';
 import { VARIANTS, resolveVariant } from '../walkthrough/variants.js';
 import { navigationRooms } from '../walkthrough/minimap-geometry.js';
 import { corners } from '../walkthrough/layout.js';
-import { HOMES, readHome } from '../walkthrough/my-home.js';
+import { HOMES, homePlan, readHome } from '../walkthrough/my-home.js';
+import { room3Name } from '../concepts/plan-168c.js';
 import { LOCATION } from '../walkthrough/location.js';
 import { element, svg, icon, picture, photo } from './ui.js';
 import { createHome } from './home.js';
@@ -34,22 +35,23 @@ const findComplexes = (text) => {
 };
 // A theme is laid out in full on the expanded plan; the fit check compares 우리 집 against that.
 const THEME_PLAN = 'expanded';
-// 우리 집이 테마를 아직 지원하지 않는 평면(168C)이면 집들이는 지금처럼 112A 확장형에서 보여 준다.
-// TODO(집들이 168C 지원): PLANS에 168C를 넣으면 이 대체는 필요 없어진다.
-const themeHome = (home) => (Object.hasOwn(PLANS, home) ? home : THEME_PLAN);
-// The plan picked here (기본형/확장형) is only where the theme is shown and applied: 우리 집 stays
-// 168C 확장형 (my-home.js) whatever plan a 집들이 is applied to.
-const keptHome = () => `, 우리 집(${HOMES[readHome()].unit})은 그대로예요`;
+// The plan picked on a 집들이 (168C 우리 집 by default, or a 112A plan) is where its preview is
+// shown. 우리 집에 적용하기 always applies to 우리 집 (168C); 다른 세대에 적용하기 to a 112A plan.
+// 우리 집 stays 168C 확장형 (my-home.js) whatever plan a 집들이 is applied to.
+const HOME = readHome();
+const OTHER_PLANS = Object.keys(PLANS).filter((plan) => plan !== HOME);
+const keptHome = () => `, 우리 집(${HOMES[HOME].unit})은 그대로예요`;
 const UNIT_BOUNDS = [-0.2, -0.2, 13.8, 10.3];
 const params = () => new URLSearchParams(location.search);
 const conceptOf = (tour) => conceptForTour(CONCEPTS.find((c) => c.id === tour.concept), tour.id);
 const householdLabel = (id) => tagLabel('household', id);
-const planShort = (plan) => PLANS[plan].replace('112A ', '');
+const planShort = (plan) => PLANS[plan];
 const dateLabel = (iso) => iso.replaceAll('-', '.');
-const STATUS = { same: '그대로', moved: '자리 맞춤', replaced: '바뀜', excluded: '제외' };
+const STATUS = { same: '그대로', moved: '자리 맞춤', replaced: '바뀜', excluded: '제외', added: '추가' };
 const plain = (event) => !(event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1);
-// The rooms of the 112A plan a preview can walk, labelled by what the theme makes of them.
+// The rooms a preview can walk, labelled by what the theme makes of them; 168C adds 침실 3.
 const WALK_ROOMS = ['Living front', 'Bedroom west', 'Bedroom center', 'Master bedroom'];
+const walkRooms = (plan) => (plan === '168c-expanded' ? [...WALK_ROOMS, 'Bedroom 3'] : WALK_ROOMS);
 
 const PLAN_INPUTS = Object.fromEntries(Object.keys(PLANS).map(key => {const definition=VARIANTS[resolveVariant(key)];return [key,{definition,variant:key,rooms:navigationRooms(definition.info),doors:definition.doors}];}));
 const fits = new Map();
@@ -121,7 +123,7 @@ function rank(list, sort) {
 
 export function createHouseTours(hooks, concepts) {
   const filters = () => Object.fromEntries(TAG_GROUPS.map((g) => [g.id, null]));
-  const state = { view: null, tourId: null, filters: filters(), sort: 'popular', onlySimilar: false, openFilter: null, focus: null, home: themeHome(readHome()), session: null, busy: false };
+  const state = { view: null, tourId: null, filters: filters(), sort: 'popular', onlySimilar: false, openFilter: null, focus: null, home: HOME, other: 'expanded', sheetTarget: 'home', session: null, busy: false };
 
   // --- header: 우리 집 · 새로운 집 찾기 · 집들이 -----------------------------------------------
   const navTours = element('button', { type: 'button', id: 'nav-tours', onclick: () => show('gallery'), text: '집들이' });
@@ -157,13 +159,19 @@ export function createHouseTours(hooks, concepts) {
   const floatBar = element('div', { id: 'tour-float', hidden: true });
   document.body.append(floatBar);
 
-  function homeSwitch(onPick, label = '우리 집') {
-    return element('div', { class: 'tp-home', role: 'radiogroup', 'aria-label': `${label} 평면` },
+  // Plan buttons: by default every plan, bound to the previewed plan (state.home); the 다른 세대
+  // sheet passes the 112A plans bound to state.other.
+  function homeSwitch(onPick, { label = '평면', plans = Object.keys(PLANS), key = 'home' } = {}) {
+    return element('div', { class: 'tp-home', role: 'radiogroup', 'aria-label': label },
       element('span', { class: 'tp-home-label', text: label }),
-      element('div', { class: 'tp-seg' }, Object.keys(PLANS).map((key) => element('button', {
-        type: 'button', role: 'radio', 'aria-checked': String(state.home === key), 'data-home': key,
-        onclick: () => { state.home = key; onPick(); }, text: planShort(key) }))));
+      element('div', { class: 'tp-seg' }, plans.map((plan) => element('button', {
+        type: 'button', role: 'radio', 'aria-checked': String(state[key] === plan), 'data-home': plan,
+        onclick: () => { state[key] = plan; onPick(); }, text: planShort(plan) }))));
   }
+  /** "우리 집" for 168C, else the plan's name. */
+  const planName = (plan) => (plan === HOME ? '우리 집' : PLANS[plan]);
+  // The sheet for the plan being previewed: 우리 집, or 다른 세대 when a 112A plan is picked.
+  const previewTarget = () => (state.home === HOME ? 'home' : 'other');
   const myHomeLine = () => `${HOMES[state.home].label} ${homeLine({ ...MY_HOME })}`;
 
   function card(tour) {
@@ -261,23 +269,24 @@ export function createHouseTours(hooks, concepts) {
   }
   function fitCard(tour) {
     const fit = fitFor(tour, state.home);
-    const preview = fit.items.filter((i) => i.status === 'replaced' || i.status === 'excluded').slice(0, 3);
+    const preview = fit.items.filter((i) => i.status === 'replaced' || i.status === 'excluded' || i.status === 'added').slice(0, 3);
     return element('div', { class: 'fit-card' },
       element('p', { class: 'fit-title', text: '이 테마를 우리 집에' }),
       element('p', { class: 'fit-lede', text: `${conceptOf(tour).title} ${PALETTES[tour.palette].name}` }),
       homeSwitch(() => renderDetail(tour)),
       verdictBox(fit),
-      element('ul', { class: 'fit-counts' }, Object.entries(STATUS).map(([key, label]) => element('li', { class: `c-${key}` }, label, element('b', { text: String(fit.counts[key]) })))),
+      element('ul', { class: 'fit-counts' }, Object.entries(STATUS).filter(([key]) => key !== 'added' || fit.counts.added).map(([key, label]) => element('li', { class: `c-${key}` }, label, element('b', { text: String(fit.counts[key]) })))),
       preview.length ? element('ul', { class: 'fit-preview' }, preview.map((item) => element('li', { class: `s-${item.status}` },
         element('strong', { text: item.to && item.to.kind !== item.kind ? `${item.title} → ${item.to.title}` : item.title }), element('small', { text: item.reason })))) : null,
-      element('button', { type: 'button', class: 'btn btn-primary btn-block', id: 'tour-apply-open', onclick: () => openSheet(tour), text: '우리 집에 적용하기' }),
-      element('button', { type: 'button', class: 'btn btn-block', id: 'tour-walk', onclick: () => startTour(tour), text: '우리 집에서 3D로 보기' }));
+      element('button', { type: 'button', class: 'btn btn-primary btn-block', id: 'tour-apply-open', onclick: () => openSheet(tour, 'home'), text: '우리 집에 적용하기' }),
+      element('button', { type: 'button', class: 'btn btn-block', id: 'tour-apply-other', onclick: () => openSheet(tour, 'other'), text: '다른 세대에 적용하기' }),
+      element('button', { type: 'button', class: 'btn btn-block', id: 'tour-walk', onclick: () => startTour(tour), text: `${planName(state.home)}에서 3D로 보기` }));
   }
 
   function fitLine(tour) {
     const fit = fitFor(tour, state.home), text = verdictText(fit);
-    return element('button', { type: 'button', class: `td-fit-line v-${fit.verdict}`, onclick: () => openSheet(tour) },
-      element('span', {}, element('small', { text: `이 테마를 우리 집(${planShort(state.home)})에 가져오면` }), element('strong', { text: text.title })),
+    return element('button', { type: 'button', class: `td-fit-line v-${fit.verdict}`, onclick: () => openSheet(tour, previewTarget()) },
+      element('span', {}, element('small', { text: `이 테마를 ${planName(state.home)}에 가져오면` }), element('strong', { text: text.title })),
       icon('right', 18));
   }
 
@@ -288,7 +297,7 @@ export function createHouseTours(hooks, concepts) {
     const near = similarity(tour.home);
     const byRoom = new Map();
     for (const p of mine.placements) { if (!byRoom.has(p.room)) byRoom.set(p.room, []); byRoom.get(p.room).push(p); }
-    const roomName = (room) => concept.rooms[room] ?? PLAN_INPUTS[state.home].rooms.find((r) => r.id === room)?.name_ko ?? room;
+    const roomName = (room) => concept.rooms[room] ?? (room === 'Bedroom 3' ? room3Name(concept) : null) ?? PLAN_INPUTS[state.home].rooms.find((r) => r.id === room)?.name_ko ?? room;
     const list = [...byRoom.entries()].map(([room, pieces]) => element('tr', {},
       element('th', { scope: 'row', text: roomName(room) }), element('td', { text: pieces.map((p) => p.title).join(', ') })));
     const photos = tour.photos.map((item, index) => element('figure', { class: 'td-photo' },
@@ -326,7 +335,7 @@ export function createHouseTours(hooks, concepts) {
               element('figure', {}, picture(tour, `${state.home}-overview`, `우리 집 전체에 적용한 모습 (${planShort(state.home)})`), element('figcaption', { text: '천장을 걷어낸 3D 단면' }))),
             element('div', { class: 'td-theme-actions' },
               element('button', { type: 'button', class: 'btn btn-primary', onclick: () => startTour(tour), text: '우리 집에서 3D로 보기' }),
-              element('button', { type: 'button', class: 'btn', onclick: () => openSheet(tour), text: '바뀌는 가구 보기' })),
+              element('button', { type: 'button', class: 'btn', onclick: () => openSheet(tour, previewTarget()), text: '바뀌는 가구 보기' })),
             element('div', { class: 'td-palette' },
               element('div', { class: 'td-swatches' }, ['fabric', 'fabric2', 'wood', 'accent', 'rug', 'white'].map((slot) => element('i', { style: `background:${palette.colors[slot]}` }))),
               element('p', {}, element('strong', { text: palette.name }), ` — ${palette.note}`)),
@@ -343,28 +352,33 @@ export function createHouseTours(hooks, concepts) {
   const sheet = element('dialog', { id: 'tour-apply', class: 'tp-sheet', 'aria-labelledby': 'tour-apply-title' });
   document.body.append(sheet);
   sheet.addEventListener('click', (event) => { if (event.target === sheet) sheet.close(); });
-  function openSheet(tour) {
+  // target 'home': 우리 집 (168C). 'other': a 112A plan, first the one being previewed, if any.
+  function openSheet(tour, target = 'home') {
+    state.sheetTarget = target;
+    if (target === 'other') state.other = OTHER_PLANS.includes(state.home) ? state.home : 'expanded';
     renderSheet(tour);
     if (!sheet.open) sheet.showModal();
   }
   function renderSheet(tour) {
-    const fit = fitFor(tour, state.home);
+    const other = state.sheetTarget === 'other', plan = other ? state.other : HOME;
+    const fit = fitFor(tour, plan);
     const sourceMarks = new Map(fit.items.filter((i) => i.status === 'excluded').map((i) => [i.index, 'pl-excluded']));
-    const targetMarks = new Map(fit.items.filter((i) => i.status === 'moved' || i.status === 'replaced').map((i) => [i.index, `pl-${i.status}`]));
+    const targetMarks = new Map(fit.items.filter((i) => i.status === 'moved' || i.status === 'replaced' || i.status === 'added').map((i) => [i.index, `pl-${i.status}`]));
     const groups = fit.rooms.map((room) => ({ ...room, changes: room.items.filter((i) => i.status !== 'same') })).filter((room) => room.changes.length);
     const same = fit.items.filter((i) => i.status === 'same');
-    const full = state.home === THEME_PLAN;
+    const full = plan === THEME_PLAN;
     sheet.replaceChildren(element('div', { class: 'tp-sheet-body' },
       element('header', { class: 'tp-sheet-head' },
-        element('div', {}, element('p', { class: 'tp-sheet-label', text: '우리 집에 적용하기' }), element('h2', { id: 'tour-apply-title', text: `${conceptOf(tour).title} ${PALETTES[tour.palette].name}` })),
+        element('div', {}, element('p', { class: 'tp-sheet-label', text: other ? '다른 세대에 적용하기' : '우리 집에 적용하기' }), element('h2', { id: 'tour-apply-title', text: `${conceptOf(tour).title} ${PALETTES[tour.palette].name}` })),
         element('button', { type: 'button', class: 'tp-close', 'aria-label': '닫기', onclick: () => sheet.close() }, icon('close', 18))),
-      homeSwitch(() => renderSheet(tour)),
+      other ? homeSwitch(() => renderSheet(tour), { label: '세대', plans: OTHER_PLANS, key: 'other' }) : null,
       verdictBox(fit),
       element('div', { class: 'tp-compare' },
         element('figure', {}, planDrawing(tour, THEME_PLAN, fit.from.placements, sourceMarks, '테마 기본 배치'), element('figcaption', { text: `테마 기본 배치 ${planShort(THEME_PLAN)}` })),
-        element('figure', {}, planDrawing(tour, state.home, fit.to.placements, targetMarks, '우리 집에 맞춘 평면'), element('figcaption', { text: `우리 집 ${planShort(state.home)}` }))),
+        element('figure', {}, planDrawing(tour, plan, fit.to.placements, targetMarks, `${planName(plan)}에 맞춘 평면`), element('figcaption', { text: other ? PLANS[plan] : `우리 집 ${PLANS[plan]}` }))),
       element('ul', { class: 'tp-legend', 'aria-label': '평면 표시' },
-        element('li', { class: 'l-moved', text: '자리 맞춤' }), element('li', { class: 'l-replaced', text: '바뀜' }), element('li', { class: 'l-excluded', text: '가져갈 수 없음' })),
+        element('li', { class: 'l-moved', text: '자리 맞춤' }), element('li', { class: 'l-replaced', text: '바뀜' }), element('li', { class: 'l-excluded', text: '가져갈 수 없음' }),
+        fit.counts.added ? element('li', { class: 'l-added', text: '추가' }) : null),
       groups.length ? element('section', { class: 'tp-changes' }, element('h3', { text: '바뀌는 점' }), groups.map((room) => element('div', { class: 'tp-change-room' },
         element('p', { class: 'tp-change-head' }, element('strong', { text: room.name }), room.change ? element('span', { text: room.change }) : null),
         element('ul', {}, room.changes.map((item) => element('li', { class: `s-${item.status}` },
@@ -374,10 +388,13 @@ export function createHouseTours(hooks, concepts) {
           element('em', { text: item.decor && item.status === 'excluded' ? '소품' : STATUS[item.status] }))))))) : null,
       same.length ? element('details', { class: 'tp-same' }, element('summary', { text: `${full ? '모든' : '그대로 가져가는'} 가구 ${same.length}개` }),
         element('p', { text: same.map((i) => i.title).join(', ') })) : null,
-      element('p', { class: 'tp-warning', text: '지금 우리 집 배치가 이 테마로 바뀌어요. 적용한 뒤 알림의 ‘되돌리기’로 원래 배치로 돌아갈 수 있어요.' }),
+      element('p', { class: 'tp-warning', text: other
+        ? `${PLANS[plan]} 배치가 이 테마로 바뀌어요. 우리 집(${HOMES[HOME].unit})은 그대로예요.`
+        : '지금 우리 집 배치가 이 테마로 바뀌어요. 적용한 뒤 알림의 ‘되돌리기’로 원래 배치로 돌아갈 수 있어요.' }),
       element('footer', { class: 'tp-sheet-foot' },
         element('button', { type: 'button', class: 'btn', onclick: () => sheet.close(), text: '취소' }),
-        element('button', { type: 'button', class: 'btn btn-primary', id: 'tour-apply-confirm', onclick: () => applyToHome(tour, state.home), text: `우리 집(${planShort(state.home)})에 적용하기` }))));
+        element('button', { type: 'button', class: 'btn btn-primary', id: 'tour-apply-confirm', onclick: () => applyToHome(tour, plan),
+          text: other ? `${PLANS[plan]}에 적용하기` : `우리 집(${PLANS[plan]})에 적용하기` }))));
   }
 
   // --- routing ----------------------------------------------------------------------
@@ -424,6 +441,14 @@ export function createHouseTours(hooks, concepts) {
     'Bedroom center': ([x1, z1, x2, z2]) => [[x2 - 0.46, z1 + 0.77, x1 + 0.1, z2 - 0.2], [x1 + 0.6, z2 - 0.3, x2 - 0.3, z1 + 0.3]],
     'Master bedroom': ([x1, z1, x2, z2]) => [[x1 + 0.36, z1 + 0.31, x2 - 0.53, z2 - 0.31], [x2 - 0.48, z2 - 0.41, x1 + 0.51, z1 + 0.41]],
   };
+  VIEWS['Bedroom 3'] = VIEWS['Bedroom west'];
+  // 168C's living room is turned a quarter (TV north, big window east, balcony south): from the
+  // window end of the sofa across the room toward the dining table and kitchen, else from the
+  // dining side toward the TV and window.
+  const VIEWS_168C = {
+    'Living front': ([x1, z1, x2, z2]) => [[x2 - 0.55, z2 - 0.1, x1 - 1.5, z1 + 1.6], [x1 + 0.5, z2 + 0.4, x2 - 0.8, z1 + 0.4]],
+  };
+  const is168c = () => hooks.current().definition.info.unitType === '168C';
   // `view` ([x, z, targetX, targetZ, drop] as room fractions) tries a spot first; used while tuning renders.
   function walkRoom(roomId, view = null, drop = 0.5) {
     const modelRoomId=concepts.roomId(roomId);
@@ -438,7 +463,7 @@ export function createHouseTours(hooks, concepts) {
     const bounds = (state.session && tourPlanInput(conceptOf(state.session.tour), hooks.current().definition).rooms.find(r => r.id === roomId)?.bounds_m) ?? room.bounds_m;
     const [x1, z1, x2, z2] = bounds;
     const views = [view && [x1 + view[0] * (x2 - x1), z1 + view[1] * (z2 - z1), x1 + view[2] * (x2 - x1), z1 + view[3] * (z2 - z1), view[4] ?? drop],
-      ...(VIEWS[roomId]?.(bounds) ?? []).map((v) => [...v, drop])];
+      ...(((is168c() && VIEWS_168C[roomId]) || VIEWS[roomId])?.(bounds) ?? []).map((v) => [...v, drop])];
     for (const spot of views.filter(Boolean)) if (hooks.standAt(...spot)) return true;
     return false;
   }
@@ -487,16 +512,16 @@ export function createHouseTours(hooks, concepts) {
   function renderSession() {
     const { tour } = state.session;
     const concept = conceptOf(tour);
-    const rooms = WALK_ROOMS.map((room) => element('button', { type: 'button', class: 'ts-room', onclick: () => walkRoom(room), text: concept.rooms[room] ?? room }));
+    const rooms = walkRooms(homePlan(hooks.current().key)).map((room) => element('button', { type: 'button', class: 'ts-room', onclick: () => walkRoom(room), text: concept.rooms[room] ?? (room === 'Bedroom 3' ? room3Name(concept) : room) }));
     session.replaceChildren(
       element('span', { class: 'ts-label' }, element('i', { text: '미리보기' }), concept.short),
       element('div', { class: 'ts-rooms' }, rooms),
       element('button', { type: 'button', class: 'ts-resume', onclick: () => hooks.resume(), title: 'WASD 이동 마우스 시선 Esc로 메뉴 돌아가기', text: '직접 걷기' }),
-      element('button', { type: 'button', class: 'ts-apply', onclick: () => openSheet(tour), text: '우리 집에 적용' }),
+      element('button', { type: 'button', class: 'ts-apply', onclick: () => openSheet(tour, 'home'), text: '우리 집에 적용' }),
       element('button', { type: 'button', class: 'ts-exit', onclick: () => endTour(), text: '나가기' }));
     floatBar.replaceChildren(
       element('button', { type: 'button', class: 'tf-exit', 'aria-label': '집들이로 돌아가기', onclick: () => endTour() }, icon('left', 16), '집들이'),
-      element('button', { type: 'button', class: 'tf-apply', onclick: () => openSheet(tour), text: '우리 집에 적용' }));
+      element('button', { type: 'button', class: 'tf-apply', onclick: () => openSheet(tour, 'home'), text: '우리 집에 적용' }));
     session.hidden = floatBar.hidden = false;
   }
 
@@ -517,14 +542,15 @@ export function createHouseTours(hooks, concepts) {
       done(before);
     } finally { state.busy = false; }
   }
-  const appliedTitle = (plan, again = '') => `${PLANS[plan]}에 ${again}적용했어요`;
+  const appliedTitle = (plan, again = '') => (plan === HOME ? `우리 집(${PLANS[plan]})에 ${again}적용했어요` : `${PLANS[plan]}에 ${again}적용했어요`);
+  const keptNote = (plan) => (plan === HOME ? '' : keptHome());
   function applyToHome(tour, home) {
     return applyTheme({ concept: tour.concept, palette: tour.palette, plan: home, tour: tour.id }, (before) => {
       const fit = fitFor(tour, home);
       const changed = fit.counts.replaced + fit.counts.excluded;
       count(tour.id, 'applies');
       showToast(appliedTitle(home),
-        `${conceptOf(tour).short} ${changed ? `${changed}개 바뀜 ` : ''}${fit.counts.moved ? `${fit.counts.moved}개 자리 맞춤` : '배치 그대로'}${keptHome()}`, before);
+        `${conceptOf(tour).short} ${changed ? `${changed}개 바뀜 ` : ''}${fit.counts.moved ? `${fit.counts.moved}개 자리 맞춤` : '배치 그대로'}${keptNote(home)}`, before);
     });
   }
   // 최근 적용한 테마 → 다시 적용, with the colors it had.
@@ -532,7 +558,7 @@ export function createHouseTours(hooks, concepts) {
     return applyTheme(entry, (before) => {
       const tour = entry.tour && tourById(entry.tour);
       showToast(appliedTitle(entry.plan, '다시 '),
-        `${tour ? tour.title : CONCEPTS.find((c) => c.id === entry.concept).title} ${PALETTES[entry.palette].name}${keptHome()}`, before);
+        `${tour ? tour.title : CONCEPTS.find((c) => c.id === entry.concept).title} ${PALETTES[entry.palette].name}${keptNote(entry.plan)}`, before);
     });
   }
   let toastTimer;
@@ -588,7 +614,9 @@ export function createHouseTours(hooks, concepts) {
 
   if (import.meta.env.DEV && params().has('test')) {
     window.__tours = {
-      show, hide, startTour: (id, room) => startTour(tourById(id), room), endTour, applyToHome: (id, home) => applyToHome(tourById(id), home),
+      // `plan` picks the previewed plan first (as the plan buttons do); by default 우리 집 (168C).
+      show, hide, startTour: (id, room, plan) => { if (plan) state.home = plan; return startTour(tourById(id), room); }, endTour, applyToHome: (id, home) => applyToHome(tourById(id), home),
+      openSheet: (id, target) => openSheet(tourById(id), target),
       reapply: (index) => reapply(themeHistory()[index]),
       fit: (id, home) => { const f = fitFor(tourById(id), home); return { verdict: f.verdict, counts: f.counts, changed: f.changed, blocking: f.blocking }; },
       state: () => ({ view: state.view, tourId: state.tourId, home: state.home, filters: { ...state.filters }, sort: state.sort, session: state.session?.tour.id ?? null }),
@@ -597,7 +625,8 @@ export function createHouseTours(hooks, concepts) {
       stageConcept: async (concept, palette, plan) => { const staged = await stage({ concept, palette, lighting: 'day' }, plan); state.session = staged; return Boolean(staged); },
       // Renders look level from a lower eye, like an interior photo.
       look: (roomId, view) => walkRoom(roomId, view, 0.12),
-      overview: () => { setLighting('day'); hooks.setMode('overview'); requestAnimationFrame(() => requestAnimationFrame(() => hooks.frame([2.8, 1.0, 10.8, 9.0], false))); },
+      // The hand-tuned 112A frame (about 58% of the unit's width); 168C the same share of its own.
+      overview: () => { setLighting('day'); hooks.setMode('overview'); const box = is168c() ? [4.4, 0.2, 16.9, 12.2] : [2.8, 1.0, 10.8, 9.0]; requestAnimationFrame(() => requestAnimationFrame(() => hooks.frame(box, false))); },
     };
   }
 

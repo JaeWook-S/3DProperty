@@ -21,12 +21,13 @@ const tourOf = (id) => TOURS.find(t => t.id === id);
 const FEATURED = ['mountain-white', 'stone-walnut', 'olive-piano'];
 const RESTORED = TOURS.filter(t => !t.featured).map(t => t.id);
 const conceptOf = (id) => CONCEPTS.find(c => c.id === tourOf(id).concept);
+// 112A set checks leave out the copies only 168C places (the 안방 bed, `only168c`).
 // A table or desk set is one plan kind; staging holds its table and chairs as separate pieces.
 // (The loft bed is both: a plan kind and its own piece, with a chair added under it.)
 const planOnly = (kind) => Boolean(TOUR_PIECES[kind]) && TOUR_PIECES[kind][0][0] !== kind;
 const pieceKinds = new Set(Object.entries(TOUR_PIECES).flatMap(([set, pieces]) => pieces.map(([kind]) => kind).filter(kind => kind !== set)));
-const kindsOf = (set) => Object.keys(TOUR_FURNITURE_SPECS).filter(kind => TOUR_FURNITURE_SPECS[kind].set === set && !pieceKinds.has(kind)).sort();
-const stagedKindsOf = (set) => Object.keys(TOUR_FURNITURE_SPECS).filter(kind => TOUR_FURNITURE_SPECS[kind].set === set && !planOnly(kind)).sort();
+const kindsOf = (set) => Object.keys(TOUR_FURNITURE_SPECS).filter(kind => TOUR_FURNITURE_SPECS[kind].set === set && !TOUR_FURNITURE_SPECS[kind].only168c && !pieceKinds.has(kind)).sort();
+const stagedKindsOf = (set) => Object.keys(TOUR_FURNITURE_SPECS).filter(kind => TOUR_FURNITURE_SPECS[kind].set === set && !TOUR_FURNITURE_SPECS[kind].only168c && !planOnly(kind)).sort();
 const gltf = new GLTFLoader();
 // Node checks the actual embedded geometry; the browser test decodes the images.
 gltf.register(() => ({ name: 'test-image-placeholder', loadTexture: async () => new Texture() }));
@@ -369,4 +370,34 @@ test('the furniture catalog (인테리어 > 가구) lists each 집들이 GLB onc
   // The 집들이 themselves still place their own kinds.
   assert.ok(planFor('olive-piano', 'expanded').placements.some(p => p.kind === 'opPlant'));
   assert.ok(planFor('pink-small', 'expanded').placements.some(p => p.kind === 'psSofa'));
+});
+
+// 168C 확장형 (우리 집): each 집들이 lays out with a bed of its own kind in 안방 (a set GLB; 168C
+// has no model bed to keep) and furniture in 침실 3.
+const source168c = JSON.parse(readFileSync(new URL('../assets/models/acro-river-park/168c/archisketch-vr-kitchen-v2/expanded/model-info.json', import.meta.url)));
+const def168c = () => { const { info, doors } = archisketchWebData(source168c); return { info, doors, coordinateBased: true }; };
+test('every 집들이 lays out on 168C with its own set bed in 안방 and furniture in 침실 3', () => {
+  for (const tour of TOURS) {
+    const concept = conceptForTour(conceptOf(tour.id), tour.id);
+    const input = tourPlanInput(concept, def168c());
+    const result = planConcept(input.concept, input);
+    const beds = result.placements.filter((p) => p.room === 'Master bedroom' && /^[a-z]{2}Bed$/.test(p.kind));
+    assert.equal(beds.length, 1, tour.id);
+    assert.ok(TOUR_MODELS[beds[0].kind], `${tour.id}: the bed is a GLB`);
+    assert.equal(TOUR_FURNITURE_SPECS[beds[0].kind].set, tour.id, `${tour.id}: the bed is the 집들이's own kind`);
+    assert.ok(result.placements.some((p) => p.room === 'Bedroom 3'), `${tour.id}: 침실 3`);
+  }
+});
+
+test('every 집들이 sets its dining table in the middle of the 168C dining space; set tables stay set tables', () => {
+  for (const tour of TOURS) {
+    const concept = conceptForTour(conceptOf(tour.id), tour.id);
+    const input = tourPlanInput(concept, def168c());
+    const spec = input.concept.items.find((i) => i.room === 'Kitchen');
+    const dining = planConcept(input.concept, input).placements.find((p) => p.room === 'Kitchen');
+    assert.ok(dining, `${tour.id}: a dining table`);
+    const [x1, z1, x2, z2] = input.rooms.find((r) => r.id === 'Kitchen').bounds_m;
+    assert.ok(Math.hypot(dining.x - (x1 + x2) / 2, dining.z - (z1 + z2) / 2) < 0.3, `${tour.id}: centred, got ${dining.x.toFixed(2)},${dining.z.toFixed(2)}`);
+    if (TOUR_FURNITURE_SPECS[spec.kind]) assert.equal(dining.kind, spec.kind, `${tour.id}: keeps its set table`);
+  }
 });

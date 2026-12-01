@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { TOUR_FURNITURE_SPECS, TOUR_PIECES } from '../src/concepts/tour-furniture-spec.js';
 
 // Staging holds the table and chairs of a set as separate pieces, never the set itself.
-const kindsOf = (set) => Object.keys(TOUR_FURNITURE_SPECS).filter(kind => TOUR_FURNITURE_SPECS[kind].set === set && !(TOUR_PIECES[kind] && TOUR_PIECES[kind][0][0] !== kind)).sort();
+const kindsOf = (set) => Object.keys(TOUR_FURNITURE_SPECS).filter(kind => TOUR_FURNITURE_SPECS[kind].set === set && !TOUR_FURNITURE_SPECS[kind].only168c && !(TOUR_PIECES[kind] && TOUR_PIECES[kind][0][0] !== kind)).sort();
 const setKinds = (page) => page.evaluate((specs) => [...new Set(window.__studio.inspect().items.filter(p => !p.deleted && specs[p.kind]).map(p => p.kind))].sort(), TOUR_FURNITURE_SPECS);
 const PREFIX = { 'mountain-white': 'mw', 'stone-walnut': 'sw', 'olive-piano': 'op' };
 const surfaces = (page) => page.evaluate(() => ({ finish: document.getElementById('finish').value, lighting: document.getElementById('lighting').value }));
@@ -23,7 +23,8 @@ test('each 집들이 furniture set renders with its textures, walls and floor, s
   expect(await page.evaluate(() => document.documentElement.dataset.entryState), consoleErrors.join('\n')).not.toBe('error');
 
   for (const [tour, palette, finish] of [['mountain-white', 'white-oak', 'oak'], ['stone-walnut', 'stone-walnut', 'walnut'], ['olive-piano', 'gray-olive', 'oak']]) {
-    await page.evaluate((id) => window.__tours.startTour(id), tour);
+    // These sets were laid out for 112A: preview them there (우리 집 168C has its own tests).
+    await page.evaluate((id) => window.__tours.startTour(id, undefined, 'expanded'), tour);
     const walk = await page.evaluate(() => window.__walkthrough.getState());
     expect(walk.standing).toBe(true);
     // The preview starts inside the living room.
@@ -49,17 +50,19 @@ test('each 집들이 furniture set renders with its textures, walls and floor, s
   }
   expect((await page.evaluate(() => window.__walkthrough.inspectInterior())).materials.some(name => name.startsWith('TVR_'))).toBe(false);
 
-  // Applied to 우리 집, the set survives a reload and a saved layout; another 집들이 brings only its own set.
+  // Applied and saved (배치 저장; applying alone does not save), the set survives a reload and comes
+  // back with the saved layout; another 집들이 brings only its own set.
   await page.evaluate(() => window.__tours.applyToHome('stone-walnut', 'expanded'));
   expect((await page.evaluate(() => window.__concepts.state())).applied.tour).toBe('stone-walnut');
+  await page.evaluate(() => document.getElementById('save-layout').click());
   await page.reload();
   await page.waitForFunction(() => window.__tours && window.__studio, null, { timeout: 90000 });
-  await expect.poll(() => setKinds(page)).toEqual(kindsOf('stone-walnut'));
-  await page.evaluate(() => document.getElementById('save-layout').click());
+  await page.evaluate(() => document.getElementById('restore-layout').click());
+  await expect.poll(() => setKinds(page), { timeout: 30000 }).toEqual(kindsOf('stone-walnut'));
   await page.evaluate(() => window.__tours.applyToHome('olive-piano', 'expanded'));
   expect(await setKinds(page)).toEqual(kindsOf('olive-piano'));
   await page.evaluate(() => document.getElementById('restore-layout').click());
-  await expect.poll(() => setKinds(page)).toEqual(kindsOf('stone-walnut'));
+  await expect.poll(() => setKinds(page), { timeout: 30000 }).toEqual(kindsOf('stone-walnut'));
   await page.evaluate(() => window.__tours.applyToHome('mountain-white', 'expanded'));
   expect(await setKinds(page)).toEqual(kindsOf('mountain-white'));
   expect((await page.evaluate(() => window.__walkthrough.inspectInterior())).materials.some(name => name.startsWith('TVR_'))).toBe(true);

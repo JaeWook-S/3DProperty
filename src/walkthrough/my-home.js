@@ -3,12 +3,11 @@
 // Until homes can be registered, 우리 집 is fixed to 168C 확장형 (decided 11/16). Opening another
 // plan, applying a 집들이 to any plan, or a value an earlier version saved in this browser
 // (`cortex-my-home`) never changes it.
-// `themes`: 집들이 themes can be laid out on this plan. Only the 112A plans for now; 168C is
-// to be added to the 집들이 (house-tours) side.
+// `themes`: 집들이 and concept themes can be laid out on this plan (both 112A plans and 168C 확장형).
 export const HOMES = {
   expanded: { complex: '아크로리버파크', unit: '112A 확장형', label: '아크로리버파크 112A 확장형', themes: true },
   basic: { complex: '아크로리버파크', unit: '112A 기본형', label: '아크로리버파크 112A 기본형', themes: true },
-  '168c-expanded': { complex: '아크로리버파크', unit: '168C 확장형', label: '아크로리버파크 168C 확장형' },
+  '168c-expanded': { complex: '아크로리버파크', unit: '168C 확장형', label: '아크로리버파크 168C 확장형', themes: true },
   '168c-basic': { complex: '아크로리버파크', unit: '168C 기본형', label: '아크로리버파크 168C 기본형' },
 };
 export const DEFAULT_HOME = '168c-expanded';

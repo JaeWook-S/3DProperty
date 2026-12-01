@@ -9,6 +9,8 @@ import { rememberTheme } from '../walkthrough/my-home.js';
 import { coordinateConceptInput, conceptRoomId } from './coordinate-plan.js';
 import { conceptForTour } from './tour-furniture-spec.js';
 import { installTourTemplates, tourFurnitureLoadError, tourProp } from './tour-furniture.js';
+import { themeFinishes168c } from '../interior/theme-finishes.js';
+import { TOURS } from '../house-tours/tours.js';
 import './concepts.css';
 
 // Recommended concepts for the 112A unit (W7-06): the "컨셉 보기" tab ranks concepts by
@@ -81,12 +83,14 @@ const PLAN_FILL = {
 };
 
 export function createConceptStudio(hooks) {
-  const state = { open: false, view: 'list', household: null, mood: null, applied: new Map(), matchFloor: true };
+  const state = { open: false, view: 'list', household: null, mood: null, applied: new Map(), matchFloor: true, themeRecord: new Map() };
   const variant = () => hooks.current().key;
   // Theme history retains the public basic/expanded identifiers used by house tours.
   const themePlan = () => hooks.current().definition.info.unitType === '112A'
-    ? hooks.current().definition.info.variant : variant();
-  const supported=()=>!hooks.current().definition.structureOnly&&hooks.current().definition.unitType!=='168C';
+    ? hooks.current().definition.info.variant : is168c() ? '168c-expanded' : variant();
+  // 168C 확장형 (우리 집) takes themes too; its 기본형 does not.
+  const is168c = () => hooks.current().definition.unitType === '168C' && hooks.current().definition.info.variant === 'expanded';
+  const supported=()=>!hooks.current().definition.structureOnly&&(hooks.current().definition.unitType!=='168C'||is168c());
   const modelRoomId=id=>conceptRoomId(id,hooks.current().definition.info);
   const scope = () => hooks.layoutScope || variant();
   const storedScope=()=>scope().startsWith('unit:')?scope():variant();
@@ -121,6 +125,27 @@ export function createConceptStudio(hooks) {
   }
   const ranked = () => rankConcepts({ household: state.household, mood: state.mood }, summaries());
 
+  // --- 168C room finishes (src/interior/theme-finishes.js) --------------------------------
+  // On 168C a theme brings real finish products per room instead of the whole-home wall tint and
+  // floor preset. The theme owns only the faces it laid: per scope it keeps what each face held
+  // before (state.themeRecord). A palette change, another theme, 기본 배치로 되돌리기 and the
+  // studio's 초기 배치 put those faces back; faces the user changed since stay the user's.
+  const tourPalette = (tour) => TOURS.find((t) => t.id === tour)?.palette ?? null;
+  const tableFor = (applied) => applied && themeFinishes168c(applied.palette, applied.tour ?? null, tourPalette(applied.tour));
+  function applyRoomFinishes(applied) {
+    if (!is168c() || !hooks.themeFinishes) return;
+    const table = tableFor(applied);
+    if (!table) return;
+    const kept = state.themeRecord.has(scope()) ? hooks.themeFinishes.restore(state.themeRecord.get(scope())) : [];
+    state.themeRecord.set(scope(), hooks.themeFinishes.apply(table, { skip: kept }));
+  }
+  function clearRoomFinishes(applied) {
+    if (!is168c() || !hooks.themeFinishes) return;
+    if (state.themeRecord.has(scope())) hooks.themeFinishes.restore(state.themeRecord.get(scope()));
+    else if (applied) hooks.themeFinishes.clear(tableFor(applied));
+    state.themeRecord.delete(scope());
+  }
+
   // --- material tints for model furniture a concept keeps --------------------------------
   const originalTints = new Map();
   function tintModel(colors) {
@@ -151,7 +176,7 @@ export function createConceptStudio(hooks) {
     const applied = appliedHere();
     if (applied) applyPalette(PALETTES[applied.palette].colors);
     dress(applied);
-    tintModel(applied ? { ...PALETTES[applied.palette].colors, wall: PALETTES[applied.palette].wall } : null);
+    tintModel(applied ? { ...PALETTES[applied.palette].colors, wall: is168c() ? undefined : PALETTES[applied.palette].wall } : null);
     hooks.invalidate();
   }
   // The viewer's finish presets reset material colors; repaint once a finish settles.
@@ -205,7 +230,7 @@ export function createConceptStudio(hooks) {
     state.applied.set(scope(), tour ? { concept: concept.id, palette, tour } : { concept: concept.id, palette });
     if (url) rememberTheme({ concept: concept.id, palette, plan: themePlan(), tour });
     applyPalette(PALETTES[palette].colors);
-    if (state.matchFloor) setFinish(PALETTES[palette].finish);
+    if (is168c()) applyRoomFinishes(appliedHere()); else if (state.matchFloor) setFinish(PALETTES[palette].finish);
     hooks.refreshLayout();
     paint();
     if (frame && !walking()) frameUnit();
@@ -223,7 +248,7 @@ export function createConceptStudio(hooks) {
     applied.palette = paletteId;
     rememberTheme({ concept: applied.concept, palette: paletteId, plan: themePlan(), tour: applied.tour ?? null });
     applyPalette(PALETTES[paletteId].colors);
-    if (state.matchFloor) setFinish(PALETTES[paletteId].finish);
+    if (is168c()) applyRoomFinishes(applied); else if (state.matchFloor) setFinish(PALETTES[paletteId].finish);
     paint();
     writeURL();
     hooks.status(`색감을 '${PALETTES[paletteId].name}'(으)로 바꿨어요.`);
@@ -237,7 +262,7 @@ export function createConceptStudio(hooks) {
     const applied = appliedHere();
     state.applied.delete(scope());
     paint();
-    if (applied && state.matchFloor) setFinish('original');
+    if (is168c()) clearRoomFinishes(applied); else if (applied && state.matchFloor) setFinish('original');
     if (resetLayout) hooks.refreshLayout();
     hooks.invalidate();
     writeURL();
@@ -478,17 +503,37 @@ export function createConceptStudio(hooks) {
   });
 
   // Saved layouts remember their concept and palette alongside the furniture.
+  // On 168C the theme's per-face record is saved with it, so 기본 배치로 되돌리기 after a reload
+  // still puts back only what the theme laid.
   $('save-layout')?.addEventListener('click', () => {
-    try { localStorage.setItem(STORAGE_KEY(storedScope()), JSON.stringify(appliedHere())); } catch { /* storage unavailable */ }
+    const applied = appliedHere(), record = state.themeRecord.get(scope());
+    try { localStorage.setItem(STORAGE_KEY(storedScope()), JSON.stringify(applied && record ? { ...applied, themeRecord: record } : applied)); } catch { /* storage unavailable */ }
   });
-  $('restore-layout')?.addEventListener('click', () => {
+  // A saved theme, without the record kept beside it (restored into state.themeRecord).
+  function savedTheme() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY(storedScope()))); } catch { /* storage unavailable */ }
-    if (saved && CONCEPTS.some((c) => c.id === saved.concept) && PALETTES[saved.palette]) state.applied.set(scope(), saved);
+    if (!saved || !CONCEPTS.some((c) => c.id === saved.concept) || !PALETTES[saved.palette]) return null;
+    const { themeRecord, ...applied } = saved;
+    if (themeRecord) state.themeRecord.set(scope(), themeRecord); else state.themeRecord.delete(scope());
+    return applied;
+  }
+  $('restore-layout')?.addEventListener('click', () => {
+    const saved = savedTheme();
+    if (saved) state.applied.set(scope(), saved);
     else state.applied.delete(scope());
     paint(); writeURL(); render();
   });
   $('reset-layout')?.addEventListener('click', () => clear({ resetLayout: false }));
+  // A saved layout restored on opening a plan (studio restoreSaved) brings back the theme saved
+  // with it, so props and colors match what was saved. Its room finishes come back with the
+  // saved interior.
+  hooks.onLayoutRestored = () => {
+    const saved = savedTheme();
+    if (!saved) return;
+    state.applied.set(scope(), saved);
+    paint(); render();
+  };
 
   const hooksApi = {
     onMode(mode) {
@@ -518,7 +563,7 @@ export function createConceptStudio(hooks) {
 
   if (import.meta.env.DEV && params.has('test')) {
     window.__concepts = {
-      apply, setPalette, clear, open, close,
+      apply, setPalette, clear, open, close, snapshot: () => hooksApi.api.snapshot(), restore: (s) => hooksApi.api.restore(s),
       state: () => ({ open: state.open, view: state.view, household: state.household, mood: state.mood, applied: appliedHere() }),
       plan: (id, tour) => plan(conceptForTour(CONCEPTS.find((c) => c.id === id), tour)),
       ranked: () => ranked().map((r) => ({ id: r.concept.id, fit: r.fit, palette: r.palette })),
@@ -532,12 +577,21 @@ export function createConceptStudio(hooks) {
     roomId: modelRoomId,
     applied: (key = scope()) => state.applied.get(key)
       ?? (key === variant() || key === themePlan() ? appliedHere() : null),
-    snapshot: () => ({ variant: variant(), scope: scope(), items: hooks.current().staging.snapshot(), applied: appliedHere() && { ...appliedHere() }, finish: $('finish')?.value ?? 'original' }),
+    snapshot: () => {
+      // On 168C, reading the finishes binds the interior first, which may restore the saved layout;
+      // the furniture and theme are read after it so the snapshot is one consistent home.
+      const finishes = is168c() && hooks.themeFinishes ? { finishes: hooks.themeFinishes.snapshot(), themeRecord: state.themeRecord.get(scope()) ?? null } : {};
+      return { variant: variant(), scope: scope(), items: hooks.current().staging.snapshot(), applied: appliedHere() && { ...appliedHere() }, finish: $('finish')?.value ?? 'original', ...finishes };
+    },
     restore(snap, { url = true } = {}) {
       if (!snap || snap.variant !== variant() || (snap.scope !== undefined && snap.scope !== scope())) return false;
       ensureTemplates();
       hooks.current().staging.restore(snap.items, hooks.rooms());
       if (snap.applied) state.applied.set(scope(), { ...snap.applied }); else state.applied.delete(scope());
+      if (is168c() && hooks.themeFinishes && 'finishes' in snap) {
+        hooks.themeFinishes.restoreSnapshot(snap.finishes);
+        if (snap.themeRecord) state.themeRecord.set(scope(), snap.themeRecord); else state.themeRecord.delete(scope());
+      }
       paint();
       setFinish(snap.finish);
       hooks.refreshLayout();

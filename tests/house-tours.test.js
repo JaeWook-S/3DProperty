@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { TOURS, TAG_GROUPS, MY_HOME, matchTours, similarity, isSimilar, sizeBand, homeLine } from '../src/house-tours/tours.js';
+import { TOURS, TAG_GROUPS, MY_HOME, PLANS as TOUR_PLANS, matchTours, similarity, isSimilar, sizeBand, homeLine } from '../src/house-tours/tours.js';
 import { compareFit, verdictText, josa, roomChange, fitsAsIs } from '../src/house-tours/fit.js';
 import { CONCEPTS, PALETTES } from '../src/concepts/catalog.js';
 import { navigationRooms } from '../src/walkthrough/minimap-geometry.js';
@@ -76,15 +76,21 @@ test('the three 집들이 rebuilt with GLB furniture are featured and listed fir
   assert.equal(TOURS.length, 15);
 });
 
+test('집들이 plans: 168C (우리 집) first, then the two 112A plans', () => {
+  assert.deepEqual(Object.keys(TOUR_PLANS), ['168c-expanded', 'basic', 'expanded']);
+  assert.deepEqual(Object.values(TOUR_PLANS), ['168C 확장형', '112A 기본형', '112A 확장형']);
+});
+
 test('homes like 우리 집 are found by 주거형태, 평수 and rooms', () => {
-  assert.deepEqual(MY_HOME, { type: 'apartment', pyeong: 34, rooms: 3 });
-  const same = similarity({ type: 'apartment', pyeong: 33, rooms: 3 });
+  // 우리 집 is 168C 확장형: 공급 168.95㎡ ≈ 51평, 침실 1·2·3 and 안방.
+  assert.deepEqual(MY_HOME, { type: 'apartment', pyeong: 51, rooms: 4 });
+  const same = similarity({ type: 'apartment', pyeong: 45, rooms: 4 });
   assert.equal(same.score, 5);
-  assert.deepEqual(same.same, ['아파트', '30평대', '방 3']);
-  assert.equal(similarity({ type: 'apartment', pyeong: 45, rooms: 4 }).score, 3); // next band up
+  assert.deepEqual(same.same, ['아파트', '40평 이상', '방 4']);
+  assert.equal(similarity({ type: 'apartment', pyeong: 33, rooms: 3 }).score, 3); // next band down
   assert.equal(similarity({ type: 'villa', pyeong: 15, rooms: 1 }).score, 0);
   const near = TOURS.filter((t) => isSimilar(t.home)).map((t) => t.id);
-  assert.deepEqual(near.sort(), ['golden-dog', 'gray-orange', 'green-marble', 'hotel-condo', 'mountain-white', 'olive-piano', 'pink-nursery', 'river-view']);
+  assert.deepEqual(near.sort(), ['mountain-white', 'pink-nursery', 'river-view']);
   // A different home changes the answer.
   const small = TOURS.find((t) => t.id === 'stone-walnut').home;
   assert.equal(isSimilar(small), false);

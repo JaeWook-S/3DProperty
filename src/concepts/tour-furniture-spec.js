@@ -163,50 +163,52 @@ const SETS = {
 // `replace` maps kit kinds to the GLB kinds they reuse; `props` names styling parts directly.
 const REUSED = {
   // White and oak furniture, a beige bedroom, small framed prints.
-  'pink-nursery': { prefix: 'pn', label: '크림 파스텔', concept: 'kids-play',
+  'pink-nursery': { prefix: 'pn', label: '크림 파스텔', concept: 'kids-play', bed168c: 'mwBed',
     replace: { plant: 'mwPlant', rugSmall: 'mwSmallRug', armchair: 'mwArmchair' }, props: { nightLamp: 'mwNightstand', art: 'mwFrame' } },
   // Light fabric sofa, a big plant, a white-shaded lamp; walnut and black around them.
-  'river-view': { prefix: 'rv', label: '월넛 네이비', concept: 'family-lounge',
+  'river-view': { prefix: 'rv', label: '월넛 네이비', concept: 'family-lounge', bed168c: 'swBed',
     replace: { sofa4: 'mwSofa', plant: 'mwPlant', floorLamp: 'mwFloorLamp', bookshelf: 'mwBookcase' },
     props: { sideLamp: 'swSideTable', nightLamp: 'swNightstand', art: 'swFrame' } },
   // A white lamp on a small black table by the sofa, plants, white and light wood.
-  'golden-dog': { prefix: 'gd', label: '세이지 화이트', concept: 'pet-lounge',
+  'golden-dog': { prefix: 'gd', label: '세이지 화이트', concept: 'pet-lounge', bed168c: 'mwBed',
     replace: { plant: 'mwPlant', coffeeRound: 'mwCoffeeTable' }, props: { sideLamp: 'mwSideTable', nightLamp: 'mwNightstand', art: 'mwFrame' } },
   // A beige sofa, a wood-framed guest bed, a white-shaded lamp and black frames.
-  'hotel-condo': { prefix: 'hc', label: '그레이지 테라코타', concept: 'hotel-minimal',
+  'hotel-condo': { prefix: 'hc', label: '그레이지 테라코타', concept: 'hotel-minimal', bed168c: 'mwBed',
     replace: { sofaLow: 'mwSofa', queenBed: 'swGuestBed', floorLamp: 'mwFloorLamp', plant: 'mwPlant' }, props: { nightLamp: 'swNightstand', art: 'swFrame' } },
   // A cream sofa, a black low table on a grey rug, black shelving and black frames.
-  'mauve-gallery': { prefix: 'mg', label: '그레이지 테라코타', concept: 'newlywed',
+  'mauve-gallery': { prefix: 'mg', label: '그레이지 테라코타', concept: 'newlywed', bed168c: 'opBed',
     replace: { sofa3: 'mwSofa', coffeeRect: 'swCoffeeTable', rugRect: 'opRug', plant: 'mwPlant', bookshelf: 'mwBookcase' }, props: { art: 'swFrame' } },
   // A white sofa on a pale patterned rug, a light wood table, a white bedside table.
-  'pink-small': { prefix: 'ps', label: '세이지 화이트', concept: 'newlywed',
+  'pink-small': { prefix: 'ps', label: '세이지 화이트', concept: 'newlywed', bed168c: 'mwBed',
     replace: { sofa3: 'mwSofa', coffeeRect: 'mwCoffeeTable', rugRect: 'mwRug', floorLamp: 'mwFloorLamp', plant: 'mwPlant' },
     props: { nightLamp: 'mwNightstand', art: 'mwFrame' } },
   // White walls, plants, light frames.
-  'cat-gray': { prefix: 'cg', label: '그레이지 테라코타', concept: 'pet-lounge',
+  'cat-gray': { prefix: 'cg', label: '그레이지 테라코타', concept: 'pet-lounge', bed168c: 'mwBed',
     replace: { plant: 'mwPlant' }, props: { nightLamp: 'mwNightstand', art: 'mwFrame' } },
   // Oak everywhere: an oak-and-white bed, a beige rug, light fabric and an oak table.
-  'oak-officetel': { prefix: 'oo', label: '오트밀 라이트 오크', concept: 'wfh-studio',
+  'oak-officetel': { prefix: 'oo', label: '오트밀 라이트 오크', concept: 'wfh-studio', bed168c: 'mwBed',
     replace: { singleBed: 'mwSingleBed', rugRound: 'mwRug', sofa3: 'mwSofa', coffeeRound: 'mwCoffeeTable', floorLamp: 'mwFloorLamp', plant: 'mwPlant' },
     props: { nightLamp: 'mwNightstand', art: 'mwFrame' } },
   // Plants everywhere, a grey rug, black metal shelving and lamps, a dark bedside chest.
-  'plant-jungle': { prefix: 'pj', label: '세이지 화이트', concept: 'newlywed',
+  'plant-jungle': { prefix: 'pj', label: '세이지 화이트', concept: 'newlywed', bed168c: 'mwBed',
     replace: { plant: 'mwPlant', rugRect: 'opRug', floorLamp: 'swFloorLamp', bookshelf: 'mwBookcase' }, props: { nightLamp: 'swNightstand', art: 'swFrame' } },
   // An ivory sofa on a white rug; dark wood and black steel as in stone-walnut.
-  'gray-orange': { prefix: 'go', label: '아이보리 차콜', concept: 'hotel-minimal',
+  'gray-orange': { prefix: 'go', label: '아이보리 차콜', concept: 'hotel-minimal', bed168c: 'swBed',
     replace: { sofaLow: 'mwSofa', rugRect: 'swRug', plant: 'mwPlant', floorLamp: 'swFloorLamp', sideboard: 'swSideboard', deskSet: 'swDeskSet' },
     props: { sideLamp: 'swSideTable', nightLamp: 'swNightstand', art: 'swFrame' } },
   // Concrete greys with black: black shelving (three 80 cm bookcases fill the 2.4 m wall), a
   // black lamp and a black side table.
-  'green-marble': { prefix: 'gm', label: '차콜 딥그린', concept: 'wfh-studio',
+  'green-marble': { prefix: 'gm', label: '차콜 딥그린', concept: 'wfh-studio', bed168c: 'swBed',
     replace: { bookshelfWide: 'mwBookcase', bookshelf: 'mwBookcase', floorLamp: 'swFloorLamp', plant: 'mwPlant' },
     props: { sideLamp: 'mwSideTable', nightLamp: 'swNightstand', art: 'swFrame' }, tweak: { gmBookcase: { allowClose: true } },
     add: [-0.82, 0.82].map((z) => ({ after: 'gmBookcase', item: { kind: 'gmBookcase', room: L, face: 'east', x: ['min', 0.04], z: ['mid', z], optional: true, allowClose: true } })) },
   // A black round table with black chairs, big plants.
-  'terrazzo-red': { prefix: 'tr', label: '그레이지 테라코타', concept: 'newlywed',
+  'terrazzo-red': { prefix: 'tr', label: '그레이지 테라코타', concept: 'newlywed', bed168c: 'opBed',
     replace: { plant: 'mwPlant', dining4: 'opDiningSet' }, props: { art: 'swFrame' } },
 };
-for (const [tour, { prefix, label, concept, replace, props = {}, tweak = {}, add = [] }] of Object.entries(REUSED)) {
+// A copy only 168C places (the 안방 bed) is marked so 112A set checks leave it out.
+const only168c = (kind) => { const spec = TOUR_FURNITURE_SPECS[kind]; if (!Object.hasOwn(spec, 'only168c')) spec.only168c = true; return kind; };
+for (const [tour, { prefix, label, concept, replace, props = {}, tweak = {}, add = [], bed168c, plan168c = null }] of Object.entries(REUSED)) {
   const copy = (source) => {
     const kind = `${prefix}${source.slice(2)}`;
     if (!TOUR_FURNITURE_SPECS[kind]) {
@@ -216,7 +218,8 @@ for (const [tour, { prefix, label, concept, replace, props = {}, tweak = {}, add
     }
     return kind;
   };
-  SETS[tour] = { concept, label, fallback: true, replace: Object.fromEntries(Object.entries(replace).map(([kit, source]) => [kit, copy(source)])), tweak, props, add, dropKeep: [] };
+  SETS[tour] = { concept, label, fallback: true, replace: Object.fromEntries(Object.entries(replace).map(([kit, source]) => [kit, copy(source)])), tweak, props, add, dropKeep: [],
+    bed168c: only168c(copy(bed168c)), plan168c };
 }
 
 /** The 집들이 that have their own furniture set, in loading order. */
@@ -224,6 +227,13 @@ export const TOUR_FURNITURE_SETS = Object.keys(SETS);
 /** The name a restored 집들이 gives the set pieces and styling it reuses, or null. */
 export const tourLabel = (tour) => SETS[tour]?.label ?? null;
 export const setOfKind = (kind) => TOUR_FURNITURE_SPECS[kind]?.set ?? null;
+// 168C 우리 집 has no model bed: the 안방 bed a restored 집들이 brings (its own copy of a set bed,
+// `bed168c` above). Featured sets already add their own bed and drop the model one.
+export const tourBed168c = (tour) => SETS[tour]?.bed168c ?? null;
+/** 168C-only overrides of a 집들이 (`plan168c: { bedroom3 }`), or null. */
+export const tour168c = (tour) => SETS[tour]?.plan168c ?? null;
+/** The set piece a 집들이 uses in place of a kit kind (for furniture only 168C adds), or the kind. */
+export const tourKind = (tour, kind) => SETS[tour]?.replace[kind] ?? kind;
 /**
  * Styling prop kind -> set model for a 집들이, or null for the kit prop. `over` names what the
  * prop belongs to (art over a 'sofa', 'bed', ...); `art:sofa` wins over plain `art`.
