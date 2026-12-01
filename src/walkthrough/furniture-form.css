@@ -1,0 +1,19 @@
+/* The furniture registration form, shared by the 가구 등록 dialog and the 가구 처리 page. */
+.fr-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.fr-preview { display: flex; gap: 12px; align-items: center; margin: 12px 0 0; }
+.fr-preview[hidden] { display: none; }
+.fr-preview img { width: 96px; height: 96px; object-fit: cover; border: 1px solid var(--line); border-radius: 6px; }
+.fr-preview figcaption { display: grid; gap: 2px; min-width: 0; }
+.fr-preview figcaption strong { overflow-wrap: anywhere; }
+.fr-preview figcaption span { color: var(--sub); font-size: 13px; }
+.fr-label { display: block; margin-top: 14px; color: var(--ink); font-weight: 700; }
+.fr-label small { margin-left: 4px; color: var(--sub); font-size: 13px; font-weight: 400; }
+.fr-dimensions { display: block; box-sizing: border-box; width: 100%; min-height: 112px; margin-top: 6px; padding: 10px 12px;
+  border: 1px solid var(--line-strong); border-radius: 6px; color: var(--text); font: inherit; line-height: 1.6; resize: vertical; }
+.fr-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+.fr-actions .fr-submit { width: auto; min-width: 120px; }
+.fr-submit[disabled], .fr-pick[disabled] { opacity: .45; cursor: not-allowed; }
+.fr-status { min-height: 1.5em; margin: 8px 0 0; color: var(--sub); }
+.fr-status[data-state=error] { color: var(--bad); }
+.fr-status[data-state=ready] { color: var(--ink); }
+.fr-note { margin: 12px 0 0; color: var(--sub); font-size: 13px; }

@@ -21,6 +21,7 @@ import { createWindowView } from '../window-view/window-view.js';
 import { createHouseTours } from '../house-tours/house-tours.js';
 import { myHomeUrl, readHome } from './my-home.js';
 import { createFurnitureDialog } from './furniture-dialog.js';
+import { createFurnitureProcessing } from './furniture-processing.js';
 import { fetchGeneratedAssets, generatedKind, installGeneratedTemplate, loadGeneratedModel } from './generated-furniture.js';
 import { CATALOG_FURNITURE, installCatalogTemplate } from './catalog-furniture.js';
 import { createInteriorStudio } from '../interior/interior-studio.js';
@@ -91,20 +92,14 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   }
   const registrationButton=$('open-furniture-registration');
   let registrationDialog;
+  // 가구 처리 (src/walkthrough/furniture-processing.js) listens here for new registrations.
+  const furnitureEvents={submitted:()=>{}};
   function openRegistration(){
     if(registrationButton.hidden)return;
     if(!registrationDialog){
-      let token, targetRoom;
       registrationDialog=createFurnitureDialog({
-        getViewerLink:()=>({viewerBase:myHomeUrl(location.href),variant:readHome()}),
-        onMeasurementStart(){
-          token=operationToken();
-          targetRoom=mode==='interior'?($('ix-fn-room').value||current().definition.info.defaultRoom):roomId;
-        },
-        async onMeasurementComplete(job){
-          const assets=job.result?.generation?.assets||[];
-          if(assets.length&&viewingHome&&operationCurrent(token))await importGeneratedAssets(assets,true,targetRoom);
-        },
+        // The piece is made in the background; 가구 처리 shows its progress.
+        onSubmitted(job){status('등록했어요. 가구 처리에서 진행 상황을 볼 수 있어요.');furnitureEvents.submitted(job);},
       });
       registrationDialog.addEventListener('close',()=>{
         const url=new URL(location.href);
@@ -590,7 +585,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
       }
     }catch(error){if(requested)status(error.message);}
   }
-  const hooks={ui,current,goHome,findHome,get buildingSelected(){return buildingSelected;},
+  const hooks={ui,current,goHome,findHome,furnitureEvents,openRegistration,get buildingSelected(){return buildingSelected;},
     async loadVariant(key){
       const canonical=resolveVariant(key),unit=actualUnit();
       if(unit&&!getUnitModelVariants(unit).includes(canonical)){status('선택한 세대에서는 이 평면을 지원하지 않아요. 새로운 집 찾기에서 다른 체험 평면을 선택해 주세요.');return false;}
@@ -645,6 +640,18 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   if(import.meta.env.DEV&&new URLSearchParams(location.search).has('test'))window.__themeFinishes={table:themeFinishes168c,...hooks.themeFinishes,interior};
   const openInterior=document.createElement('button');openInterior.id='open-interior';openInterior.type='button';openInterior.textContent='벽, 마감재 인테리어 →';openInterior.onclick=()=>setMode('interior');$('view-action-bar').append(openInterior);
   const extensions=[concepts,createWindowView(hooks),createHouseTours(hooks,concepts.api),interior];
+  // 가구 처리 (top menu): furniture made in the background lands in 인테리어 → 가구 → 내 가구, and a
+  // notice offers to place it in 우리 집 (nothing is placed on its own).
+  createFurnitureProcessing({ui,furnitureEvents,
+    installGenerated:async assets=>{const imported=await importGeneratedAssets(assets,false);interior.refreshFurniture();return imported;},
+    async placeGenerated(asset){
+      hooks.closeTours?.();  // the notice can come up over 집들이
+      if(await goHome()===false)return false;
+      await importGeneratedAssets([asset],false);
+      interior.open('furniture');
+      await interior.api.addFurniture(generatedKind(asset));
+      return true;
+    }});
   // Cortex AI: 자연어 편집 패널을 인테리어 모드에 붙이고, 헤더 'Cortex AI' 버튼으로 연다.
   // 좌표는 코드가 계산하므로 방 중심, 허물 수 있는 벽, 창 위치, 가구 크기를 컨텍스트에 싣는다.
   const cortexRooms=()=>rooms().map(r=>({id:r.id,name:r.name_ko||r.name||r.id,kind:r.kind??null,

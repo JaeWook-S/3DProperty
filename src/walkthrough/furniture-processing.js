@@ -1,0 +1,137 @@
+// 가구 처리: register furniture and watch the server make it, from the top menu.
+// The list is the server's (shared by everyone on that GPU server). A finished piece leaves the
+// list, lands in 우리 집 인테리어 → 가구 → 내 가구, and a notice offers [우리 집에 놓기].
+import './furniture-form.css';
+import './furniture-processing.css';
+import { displayText } from '../display-text.js';
+import { bindFurnitureForm } from './furniture-dialog.js';
+import { createFurnitureJobs } from './furniture-jobs.js';
+import { dismissFurnitureJob, furnitureFormMarkup, furnitureStageLabel, setupFurnitureRegistrationForm } from './furniture-registration.js';
+
+const FORM_IDS = { pick: 'fp-pick', input: 'fp-file', preview: 'fp-preview', name: 'fp-name', metadata: 'fp-metadata',
+  dimensions: 'fp-dimensions', submit: 'fp-submit', status: 'fp-status' };
+const STEPS = { measure: ['치수 추정', '재질 추정', '가구 3D 생성'], dimensions_text: ['재질 추정', '가구 3D 생성'] };
+const STEP_OF = { '치수 추정 중': '치수 추정', '재질 추정 중': '재질 추정', '가구 3D 생성 중': '가구 3D 생성' };
+
+function element(tag, attributes = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attributes)) {
+    if (value === undefined || value === null || value === false) continue;
+    if (key === 'text') node.textContent = displayText(value);
+    else if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
+    else node.setAttribute(key, value === true ? '' : value);
+  }
+  node.append(...children.filter(Boolean));
+  return node;
+}
+
+/**
+ * hooks: ui (studio root), furnitureEvents ({submitted}), installGenerated(assets), placeGenerated(asset),
+ * measurementEnabled (false: no menu, no polling).
+ */
+export function createFurnitureProcessing({ ui, furnitureEvents, installGenerated = async () => {}, placeGenerated = async () => false,
+  measurementEnabled = import.meta.env?.VITE_FURNITURE_MEASUREMENT_ENABLED !== '0', jobsOptions = {} }) {
+  if (!measurementEnabled) return { open() {}, close() {}, refresh() {}, get jobs() { return []; } };
+  const header = ui.querySelector('.studio-header');
+  const badge = element('span', { class: 'nav-badge', hidden: true, 'aria-hidden': 'true' });
+  const navButton = element('button', { type: 'button', id: 'nav-furniture', onclick: () => open() }, '가구 처리', badge);
+  header.querySelector('nav')?.append(navButton);
+
+  const list = element('ul', { class: 'fp-list', 'aria-live': 'polite' });
+  const empty = element('p', { class: 'fp-empty', text: '처리 중인 가구가 없어요.' });
+  const count = element('span', { class: 'fp-count' });
+  const register = element('section', { class: 'fp-register', 'aria-labelledby': 'fp-register-title' },
+    element('h2', { id: 'fp-register-title', text: '가구 등록' }));
+  register.insertAdjacentHTML('beforeend', furnitureFormMarkup(FORM_IDS));
+  const page = element('section', { id: 'furniture-processing', hidden: true },
+    element('div', { class: 'fp-inner' },
+      element('h1', { id: 'fp-title', tabindex: '-1', text: '가구 처리' }),
+      element('p', { class: 'fp-lead', text: '사진과 치수를 넣어 등록하면 서버에서 차례로 만들어요. 다 만들어지면 우리 집 인테리어의 내 가구에 생겨요.' }),
+      register,
+      element('section', { class: 'fp-queue', 'aria-labelledby': 'fp-list-title' },
+        element('h2', { id: 'fp-list-title' }, '처리 중 ', count), list, empty)));
+  ui.append(page);
+  const toast = element('div', { id: 'furniture-ready-toast', role: 'status', hidden: true });
+  ui.append(toast);
+
+  const jobs = createFurnitureJobs({ ...jobsOptions, onChange: render, onCompleted: completed });
+  setupFurnitureRegistrationForm(bindFurnitureForm(page, FORM_IDS), { onSubmitted: () => jobs.refresh() });
+  furnitureEvents.submitted = () => jobs.refresh();
+
+  function steps(job, label) {
+    const names = STEPS[job.mode] ?? STEPS.measure, current = STEP_OF[label];
+    const at = names.indexOf(current);
+    return element('ol', { class: 'fp-steps', 'aria-hidden': 'true' }, ...names.map((name, index) =>
+      element('li', { 'data-state': job.status === 'queued' || at < 0 ? 'todo' : index < at ? 'done' : index === at ? 'current' : 'todo', text: name })));
+  }
+  function item(job) {
+    const label = furnitureStageLabel(job), failed = job.status === 'failed';
+    return element('li', { class: 'fp-job', 'data-job-id': job.job_id, 'data-status': job.status },
+      element('img', { src: job.image_url, alt: `${job.filename ?? '가구'} 사진`, loading: 'lazy' }),
+      element('div', { class: 'fp-job-body' },
+        element('strong', { class: 'fp-name', text: job.filename ?? '가구 사진' }),
+        element('span', { class: 'fp-mode', text: job.mode === 'dimensions_text' ? '치수 직접 입력' : '사진에서 치수 추정' }),
+        element('span', { class: 'fp-stage', text: failed ? `실패: ${job.error || '이유를 알 수 없어요.'}` : label }),
+        failed ? null : steps(job, label)),
+      failed ? element('button', { type: 'button', class: 'fp-dismiss', text: '지우기', onclick: () => dismiss(job.job_id) }) : null);
+  }
+  function render(current) {
+    const active = current.filter((job) => job.status === 'queued' || job.status === 'running').length;
+    badge.textContent = active ? String(active) : '';
+    badge.hidden = active === 0;
+    navButton.setAttribute('aria-label', active ? `가구 처리, ${active}개 처리 중` : '가구 처리');
+    count.textContent = current.length ? String(current.length) : '';
+    list.replaceChildren(...current.map(item));
+    empty.hidden = current.length > 0;
+  }
+  async function dismiss(id) {
+    try { await dismissFurnitureJob(id); } catch { /* the next refresh shows it again */ }
+    await jobs.refresh();
+  }
+
+  let toastTimer;
+  async function completed({ assets }) {
+    try { await installGenerated(assets); } catch { /* the notice still offers to place it */ }
+    const asset = assets[0];
+    toast.replaceChildren(
+      element('div', { class: 'fr-toast-text' }, element('strong', { text: '새 가구가 완성됐어요' }), element('span', { text: asset.title })),
+      element('button', { type: 'button', class: 'fp-place', text: '우리 집에 놓기', onclick: async () => {
+        closeToast(); close(); if (await placeGenerated(asset) === false) return; } }),
+      element('button', { type: 'button', class: 'fp-toast-close', 'aria-label': '알림 닫기', text: '닫기', onclick: closeToast }));
+    toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(closeToast, 20000);
+  }
+  function closeToast() { toast.hidden = true; clearTimeout(toastTimer); }
+
+  // --- routing: ?view=furniture opens the page; other menu items close it -----------------
+  function writeRoute(view, push) {
+    const url = new URL(location.href);
+    if (view) url.searchParams.set('view', view); else url.searchParams.delete('view');
+    if (url.href !== location.href) history[push ? 'pushState' : 'replaceState'](history.state, '', url);
+  }
+  function open({ push = true } = {}) {
+    page.hidden = false;
+    document.body.dataset.furnitureProcessing = 'open';
+    navButton.setAttribute('aria-current', 'page');
+    writeRoute('furniture', push);
+    jobs.refresh();
+    page.querySelector('#fp-title').focus({ preventScroll: true });
+  }
+  function close({ push = false } = {}) {
+    if (page.hidden) return;
+    page.hidden = true;
+    delete document.body.dataset.furnitureProcessing;
+    navButton.removeAttribute('aria-current');
+    writeRoute(null, push);
+  }
+  header.addEventListener('click', (event) => {
+    if (event.target.closest('#nav-furniture')) return;
+    if (event.target.closest('button,a') && !page.hidden) close({ push: true });
+  }, true);
+  const sync = () => { if (new URLSearchParams(location.search).get('view') === 'furniture') open({ push: false }); else close(); };
+  window.addEventListener('popstate', sync);
+  sync();
+  jobs.start();
+  return { open, close, refresh: () => jobs.refresh(), get jobs() { return jobs.jobs; } };
+}

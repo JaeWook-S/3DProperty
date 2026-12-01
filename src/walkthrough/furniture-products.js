@@ -40,6 +40,11 @@ export function safeProductUrl(value) {
 }
 
 export function resolveFurnitureProduct(config, item) {
+  // Furniture made from the customer's own photos (가구 등록) is theirs: not for sale, no price.
+  if (String(item.kind ?? '').startsWith('generated:')) {
+    return { key: item.kind, name: displayText(item.title || '내 가구'), seller: '고객 소유', url: null, price: null,
+      currency: 'KRW', placeholder: false, owned: true, priceLabel: '' };
+  }
   // A 집들이 piece that reuses another set's GLB falls back to that piece's product.
   const candidates = [item.id, item.group?.userData.catalog_id, item.kind, item.group?.userData.productKind];
   const key = candidates.find(id => id && Object.hasOwn(config.products, id));

@@ -5,11 +5,10 @@ const ONE_PIXEL_PNG = Buffer.from(
   'base64',
 );
 
-test('register furniture uploads a selected image and handles measurement progress and failure', async ({ page }, testInfo) => {
+test('가구 등록 sends a photo with typed dimensions only on the button, then clears for the next piece', async ({ page }, testInfo) => {
   test.setTimeout(180000);
-  const writes = [];
+  const writes = [], bodies = [];
   const jobId = 'a'.repeat(32);
-  let pollCount = 0;
   let rejectUpload = false;
   await page.route('**/furniture-registration.js*', async route => {
     const response = await route.fetch();
@@ -19,20 +18,20 @@ test('register furniture uploads a selected image and handles measurement progre
     await route.fulfill({ response, body });
   });
   await page.route('**/api/furniture/**', async (route) => {
-    if (route.request().url().endsWith('/assets')) { await route.fulfill({ json: { assets: [] } }); return; }
+    const url = route.request().url();
+    if (url.endsWith('/assets')) { await route.fulfill({ json: { assets: [] } }); return; }
+    if (url.endsWith('/jobs')) { await route.fulfill({ json: { jobs: [] } }); return; }
     if (route.request().method() === 'POST') {
       expect(route.request().headers()['content-type']).toContain('multipart/form-data');
-      expect(route.request().postDataBuffer().toString()).toContain('my-chair.png');
-      await route.fulfill({ status: rejectUpload ? 503 : 202, json: rejectUpload ? { detail: '측정 서버 설정이 필요합니다.' } : { job_id: jobId } });
-    } else {
-      pollCount += 1;
-      await route.fulfill({ json: pollCount === 1 ? { status: 'running', stage: 'sam3' } : {
-        status: 'completed', result: { outcome: 'measured', objects: [{ status: 'ok', width_m: 0.8, depth_m: 0.6, height_m: 0.75 }] },
-      } });
+      bodies.push(route.request().postDataBuffer().toString());
+      await route.fulfill({ status: rejectUpload ? 503 : 202, json: rejectUpload ? { detail: '측정 서버 설정이 필요합니다.' }
+        : { job_id: jobId, status: 'queued', stage: 'queued', mode: 'dimensions_text', position: 0 } });
+      return;
     }
+    await route.fulfill({ status: 404, json: { detail: 'not used' } });
   });
   page.on('request', (request) => {
-    if (!['GET', 'HEAD'].includes(request.method())) writes.push(`${request.method()} ${request.url()}`);
+    if (!['GET', 'HEAD'].includes(request.method())) writes.push(`${request.method()} ${new URL(request.url()).pathname}`);
   });
 
   await page.goto('/?variant=112a-expanded-archisketch&test=1&quality=light');
@@ -42,37 +41,47 @@ test('register furniture uploads a selected image and handles measurement progre
   const entry = page.locator('#open-furniture-registration');
   await expect(entry).toBeVisible();
   await page.locator('#room-edit').click();
-  await expect(page.locator('[data-pane="furniture"]')).toBeVisible();
   await entry.click();
-  const button=page.getByRole('dialog').locator('#register-furniture');
-  await expect(button).toBeVisible();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.locator('#register-furniture')).toHaveText('사진 선택');
   await expect(page.locator('#furniture-image-file')).toBeHidden();
+  await expect(dialog.getByText('치수 파일 가져오기')).toHaveCount(0);
+  await expect(dialog.locator('#choose-asset')).toHaveCount(0);
+  const submit = dialog.locator('#submit-furniture');
+  await expect(submit).toHaveText('가구 등록');
+  await expect(submit).toBeDisabled();
 
   const chooserPromise = page.waitForEvent('filechooser');
-  await button.click();
-  const chooser = await chooserPromise;
-  await chooser.setFiles({ name: 'my-chair.png', mimeType: 'image/png', buffer: ONE_PIXEL_PNG });
-
+  await dialog.locator('#register-furniture').click();
+  await (await chooserPromise).setFiles({ name: 'my-bed.png', mimeType: 'image/png', buffer: ONE_PIXEL_PNG });
   await expect(page.locator('#furniture-image-preview')).toBeVisible();
-  await expect(page.locator('#furniture-image-name')).toHaveText('my-chair.png');
+  await expect(page.locator('#furniture-image-name')).toHaveText('my-bed.png');
   await expect(page.locator('#furniture-image-metadata')).toContainText('1 × 1px');
-  await expect(button).toBeDisabled();
-  await expect(page.locator('#furniture-image-status')).toContainText('가구 영역을 찾는 중', { timeout: 10000 });
-  await expect(page.locator('#furniture-image-status')).toContainText('가구 1개를 측정했어요', { timeout: 10000 });
-  await expect(button).toBeEnabled();
-  await expect(page.locator('#furniture-image-preview img')).toHaveAttribute('src', /^blob:/);
-  expect(writes).toEqual([`POST http://127.0.0.1:5173/api/furniture/measure`]);
-  await page.screenshot({ path: testInfo.outputPath('furniture-registration-ready.png') });
+  expect(writes).toEqual([]);  // choosing a photo sends nothing
 
-  await page.locator('#furniture-image-file').setInputFiles({
-    name: 'not-an-image.txt', mimeType: 'text/plain', buffer: Buffer.from('not an image'),
-  });
+  const text = '침대 발판 높이\n43 cm\n침대 머리판 높이\n100 cm\n길이\n210 cm\n폭\n194 cm';
+  await page.locator('#furniture-dimensions').fill(text);
+  await submit.click();
+  await expect(page.locator('#furniture-image-status')).toContainText('가구 처리에서 진행 상황', { timeout: 10000 });
+  expect(writes).toEqual(['POST /api/furniture/measure']);
+  expect(bodies[0]).toContain('my-bed.png');
+  expect(bodies[0]).toContain('name="dimensions_text"');
+  expect(bodies[0].replace(/\r\n/g, '\n')).toContain(text);  // form data sends line breaks as CRLF
+  await expect(page.locator('#furniture-image-preview')).toBeHidden();
+  await expect(page.locator('#furniture-dimensions')).toHaveValue('');
+  await expect(submit).toBeDisabled();
+  await expect(dialog).toBeVisible();  // stays open for the next piece
+  await page.screenshot({ path: testInfo.outputPath('furniture-registration-submitted.png') });
+
+  await page.locator('#furniture-image-file').setInputFiles({ name: 'not-an-image.txt', mimeType: 'text/plain', buffer: Buffer.from('x') });
   await expect(page.locator('#furniture-image-status')).toContainText('JPG, PNG, WebP');
-  await expect(page.locator('#furniture-image-name')).toHaveText('my-chair.png');
-  expect(writes).toHaveLength(1);
 
   rejectUpload = true;
   await page.locator('#furniture-image-file').setInputFiles({ name: 'my-chair.png', mimeType: 'image/png', buffer: ONE_PIXEL_PNG });
+  await expect(submit).toBeEnabled();
+  await submit.click();
   await expect(page.locator('#furniture-image-status')).toContainText('측정 서버 설정이 필요합니다.');
-  await expect(button).toBeEnabled();
+  await expect(page.locator('#furniture-image-name')).toHaveText('my-chair.png');
+  await expect(submit).toBeEnabled();
+  expect(bodies[1]).not.toContain('name="dimensions_text"');
 });

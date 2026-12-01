@@ -147,3 +147,19 @@ test('cutaway surfaces do not occlude the split view while real walls and tour g
   plane.constant = 0;
   assert.equal(pickFurniture(active, active.camera, { clippingPlanes: [plane] }), null);
 });
+
+test("a customer's own (generated) piece reads as 고객 소유: no price, no shop, no example badge", () => {
+  const config = parseFurnitureProducts(readFileSync(new URL('../public/furniture-products.yaml', import.meta.url), 'utf8'));
+  const mine = resolveFurnitureProduct(config, { id: 'added-3', title: '내 가구 · my-desk', kind: `generated:${'d'.repeat(32)}-000` });
+  assert.equal(mine.owned, true);
+  assert.equal(mine.price, null);
+  assert.equal(mine.priceLabel, '');
+  assert.equal(mine.url, null);
+  assert.equal(mine.placeholder, false);
+  assert.equal(mine.seller, '고객 소유');
+  assert.equal(mine.name, '내 가구, my-desk');
+  // Everything else is unchanged.
+  const sofa = resolveFurnitureProduct(config, { id: 'model-sofa', title: '소파', kind: 'sofa' });
+  assert.notEqual(sofa.owned, true);
+  assert.equal(typeof sofa.price, 'number');
+});

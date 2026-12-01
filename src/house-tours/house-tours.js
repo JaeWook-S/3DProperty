@@ -431,6 +431,8 @@ export function createHouseTours(hooks, concepts) {
     else hide();
   }
   window.addEventListener('popstate', syncFromURL);
+  // 가구 처리's [우리 집에 놓기] leaves 집들이 before going home.
+  hooks.closeTours = () => hide({ push: true });
 
   // --- previewing a theme in 우리 집, in 3D ------------------------------------------------
   const VIEWS = {

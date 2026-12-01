@@ -1,0 +1,47 @@
+/* 가구 처리 page, its menu badge and the "finished" notice. Tokens: docs/design.md */
+#nav-furniture { position: relative; }
+#nav-furniture .nav-badge { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 5px; border-radius: 9px;
+  background: var(--brand); color: #fff; font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; }
+#nav-furniture .nav-badge[hidden] { display: none; }
+#furniture-processing { position: absolute; inset: 72px 0 0 0; z-index: 41; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--bg); color: var(--ink); pointer-events: auto; }
+#furniture-processing[hidden] { display: none; }
+#furniture-processing .fp-inner { max-width: 880px; margin: 0 auto; padding: 36px 24px 64px; }
+#furniture-processing h1 { margin: 0; outline: none; font-size: 26px; font-weight: 700; letter-spacing: -.8px; }
+#furniture-processing h2 { margin: 0 0 12px; font-size: 20px; font-weight: 700; letter-spacing: -.5px; }
+#furniture-processing .fp-lead { margin: 8px 0 0; color: var(--sub); font-size: 15px; }
+#furniture-processing :is(.fp-register, .fp-queue) { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--line); }
+#furniture-processing :is(button) { border: 1px solid var(--line-strong); border-radius: 6px; padding: 8px 14px; background: #fff;
+  color: var(--ink); font: inherit; cursor: pointer; }
+#furniture-processing .primary { border-color: var(--brand); background: var(--brand); color: #fff; }
+#furniture-processing .fp-count { color: var(--faint); font-weight: 400; }
+#furniture-processing .fp-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+#furniture-processing .fp-job { display: grid; grid-template-columns: 88px 1fr auto; gap: 14px; align-items: center; padding: 12px;
+  border: 1px solid var(--line); border-radius: 8px; }
+#furniture-processing .fp-job img { width: 88px; height: 88px; object-fit: cover; border-radius: 6px; background: var(--surface); }
+#furniture-processing .fp-job-body { display: grid; gap: 4px; min-width: 0; }
+#furniture-processing .fp-name { overflow-wrap: anywhere; }
+#furniture-processing .fp-mode { color: var(--sub); font-size: 13px; }
+#furniture-processing .fp-stage { color: var(--ink); font-weight: 700; }
+#furniture-processing .fp-job[data-status=failed] .fp-stage { color: var(--bad); font-weight: 400; }
+#furniture-processing .fp-steps { display: flex; gap: 6px; flex-wrap: wrap; margin: 2px 0 0; padding: 0; list-style: none; font-size: 12px; }
+#furniture-processing .fp-steps li { padding: 2px 8px; border-radius: 10px; background: var(--surface); color: var(--faint); }
+#furniture-processing .fp-steps li[data-state=done] { background: var(--brand-soft); color: var(--text); }
+#furniture-processing .fp-steps li[data-state=current] { background: var(--brand); color: #fff; }
+#furniture-processing .fp-empty { margin: 0; color: var(--sub); }
+#furniture-processing .fp-empty[hidden] { display: none; }
+#furniture-ready-toast { position: fixed; right: 20px; bottom: 20px; z-index: 60; display: flex; gap: 10px; align-items: center;
+  max-width: min(440px, calc(100vw - 40px)); padding: 14px 16px; border: 1px solid var(--line-strong); border-radius: 8px;
+  background: #fff; color: var(--ink); box-shadow: 0 8px 24px rgb(0 0 0 / 12%); pointer-events: auto; }
+#furniture-ready-toast[hidden] { display: none; }
+#furniture-ready-toast .fr-toast-text { display: grid; gap: 2px; min-width: 0; }
+#furniture-ready-toast .fr-toast-text span { color: var(--sub); font-size: 13px; overflow-wrap: anywhere; }
+#furniture-ready-toast button { flex: none; border: 1px solid var(--line-strong); border-radius: 6px; padding: 7px 12px; background: #fff; font: inherit; cursor: pointer; }
+#furniture-ready-toast .fp-place { border-color: var(--brand); background: var(--brand); color: #fff; }
+@media (max-width: 640px) {
+  #furniture-processing .fp-inner { padding: 24px 16px 48px; }
+  #furniture-processing .fp-job { grid-template-columns: 64px 1fr; }
+  #furniture-processing .fp-job img { width: 64px; height: 64px; }
+  #furniture-processing .fp-dismiss { grid-column: 1 / -1; justify-self: end; }
+  #furniture-ready-toast { right: 12px; left: 12px; bottom: 12px; max-width: none; flex-wrap: wrap; }
+}

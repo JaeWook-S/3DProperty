@@ -64,6 +64,7 @@ export function createFurnitureHover({ viewport, renderer, camera, getActive, el
     const product = resolveFurnitureProduct(config, selection.item);
     el('name').textContent = product.name;
     el('price').textContent = product.priceLabel;
+    el('price').hidden = Boolean(product.owned);
     el('seller').textContent = product.seller;
     el('example').hidden = !product.placeholder;
     el('status').textContent = error; el('status').hidden = !error;

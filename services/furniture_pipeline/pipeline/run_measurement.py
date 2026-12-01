@@ -53,12 +53,12 @@ def run_worker(command, settings, timeout=None):
             raise WorkerError(f"Worker exited with code {code}; see server terminal traceback.")
 
 
-def run_measurement(settings, image_path, run_dir, progress=lambda stage: None):
-    started = time.monotonic()
+def preprocess_image(settings, image_path, run_dir, progress=lambda stage: None):
+    """Upright (EXIF) RGB copy, shrunk to the configured side, that every path measures on.
+
+    Returns (canonical input_rgb.png path, options).
+    """
     image_path, run_dir = Path(image_path).resolve(), Path(run_dir).resolve()
-    missing = settings.missing_environments()
-    if missing:
-        raise WorkerError("Model environments are missing. Run setup_gpu_envs.sh: " + ", ".join(missing))
     options = load_options(settings.settings_file)
     run_dir.mkdir(parents=True, exist_ok=True)
     config_path = run_dir / "settings.json"
@@ -74,8 +74,35 @@ def run_measurement(settings, image_path, run_dir, progress=lambda stage: None):
         "image": str(image_path), "original_size_wh": list(original_size),
         "inference_size_wh": list(image.size), "sam3_checkpoint": settings.sam3_checkpoint or "facebook/sam3",
     }), encoding="utf-8")
-    masks = run_dir / "sam3_masks.npz"
     print(f"[measurement {run_dir.name}] input={image.size} saved={canonical}", flush=True)
+    return canonical, options
+
+
+def measure_from_text(settings, image_path, run_dir, dimensions_text, progress=lambda stage: None):
+    """Dimensions the user typed: no SAM3 or MoGe-3. SuperMat reads the whole photo (an all-white mask)."""
+    started = time.monotonic()
+    run_dir = Path(run_dir).resolve()
+    canonical, _ = preprocess_image(settings, image_path, run_dir, progress)
+    mask = run_dir / "mask_000.png"
+    with Image.open(canonical) as image:
+        Image.new("L", image.size, 255).save(mask)
+    result = {"outcome": "dimensions_text", "elapsed_seconds": round(time.monotonic() - started, 2),
+              "objects": [{"index": 0, "status": "ok", "label": None, "dimensions_text": dimensions_text, "mask_path": str(mask)}],
+              "artifacts": {"directory": str(run_dir), "input": str(canonical)}}
+    (run_dir / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
+    print(f"[measurement {run_dir.name}] user dimensions text, SAM3/MoGe-3 skipped", flush=True)
+    return result
+
+
+def run_measurement(settings, image_path, run_dir, progress=lambda stage: None):
+    started = time.monotonic()
+    image_path, run_dir = Path(image_path).resolve(), Path(run_dir).resolve()
+    missing = settings.missing_environments()
+    if missing:
+        raise WorkerError("Model environments are missing. Run setup_gpu_envs.sh: " + ", ".join(missing))
+    canonical, options = preprocess_image(settings, image_path, run_dir, progress)
+    config_path = run_dir / "settings.json"
+    masks = run_dir / "sam3_masks.npz"
     progress("sam3")
     command = [str(settings.sam3_python), str(SERVICE_ROOT / "pipeline/sam3_infer.py"),
                "--image", str(canonical), "--output", str(masks), "--settings", str(config_path),

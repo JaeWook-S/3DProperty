@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_FURNITURE_IMAGE_BYTES, formatFileSize, validateFurnitureImageFile, measureFurnitureImage, setupFurnitureImageRegistration } from '../src/walkthrough/furniture-registration.js';
+import { MAX_FURNITURE_IMAGE_BYTES, MAX_DIMENSIONS_TEXT, formatFileSize, validateFurnitureImageFile, submitFurniture, fetchFurnitureJobs, dismissFurnitureJob, furnitureStageLabel, setupFurnitureRegistrationForm } from '../src/walkthrough/furniture-registration.js';
 
 const file = (overrides = {}) => ({ name: 'chair.png', type: 'image/png', size: 2048, ...overrides });
 
@@ -23,76 +23,137 @@ test('file sizes use compact readable units', () => {
   assert.equal(formatFileSize(2 * 1024 ** 2), '2.0 MB');
 });
 
-const imageFile = () => new File(['image bytes'], 'chair.png', { type: 'image/png' });
+const imageFile = (name = 'chair.png') => new File(['image bytes'], name, { type: 'image/png' });
 const reply = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const jobId = 'a'.repeat(32);
 
-test('measurement sends multipart image then polls the same job until completed', async () => {
-  const calls = [], stages = [];
-  const replies = [reply({ job_id: jobId }, 202), reply({ status: 'running', stage: 'sam3' }), reply({ status: 'completed', result: { outcome: 'measured', objects: [] } })];
-  const result = await measureFurnitureImage(imageFile(), {
-    pollIntervalMs: 0, onStage: (stage) => stages.push(stage),
-    fetchImpl: async (url, options) => { calls.push({ url, options }); return replies.shift(); },
-  });
+test('registration sends the image and the typed dimensions verbatim, or no dimensions when blank', async () => {
+  const calls = [];
+  const fetchImpl = async (url, options) => { calls.push({ url, options }); return reply({ job_id: jobId, status: 'queued', position: 0 }, 202); };
+  const text = '침대 발판 높이\n43 cm\n폭\n194 cm';
+  const job = await submitFurniture(imageFile(), `\n${text}  `, { fetchImpl });
+  assert.equal(job.job_id, jobId);
   assert.equal(calls[0].url, '/api/furniture/measure');
   assert.equal(calls[0].options.method, 'POST');
   assert.equal(calls[0].options.body.get('image').name, 'chair.png');
-  assert.equal(calls[1].url, `/api/furniture/jobs/${jobId}`);
-  assert.deepEqual(stages, ['uploaded', 'sam3']);
-  assert.equal(result.status, 'completed');
+  assert.equal(calls[0].options.body.get('dimensions_text'), text);
+  await submitFurniture(imageFile(), '  \n ', { fetchImpl });
+  assert.equal(calls[1].options.body.has('dimensions_text'), false);
 });
 
-test('measurement reports upload rejection and worker failure instead of success', async () => {
-  await assert.rejects(measureFurnitureImage(imageFile(), { fetchImpl: async () => reply({ detail: '서버 설치 필요' }, 503) }), /서버 설치 필요/);
-  const replies = [reply({ job_id: jobId }, 202), reply({ status: 'failed', error: 'CUDA memory exhausted' })];
-  await assert.rejects(measureFurnitureImage(imageFile(), { pollIntervalMs: 0, fetchImpl: async () => replies.shift() }), /CUDA memory exhausted/);
+test('registration reports the server reason, rejects bad job IDs and over-long dimensions before sending', async () => {
+  await assert.rejects(submitFurniture(imageFile(), '', { fetchImpl: async () => reply({ detail: '처리할 가구가 많아요. 잠시 뒤 다시 등록해 주세요.' }, 429) }), /처리할 가구가 많아요/);
+  await assert.rejects(submitFurniture(imageFile(), '', { fetchImpl: async () => reply({ job_id: '../unsafe' }, 202) }), /작업 ID/);
+  let sent = 0;
+  await assert.rejects(submitFurniture(imageFile(), '가'.repeat(MAX_DIMENSIONS_TEXT + 1), { fetchImpl: async () => { sent += 1; return reply({}); } }), /2,000자/);
+  assert.equal(sent, 0);
 });
 
-test('measurement respects aborted polling and rejects invalid server job IDs', async () => {
-  const controller = new AbortController();
-  controller.abort();
-  await assert.rejects(measureFurnitureImage(imageFile(), { signal: controller.signal, pollIntervalMs: 0, fetchImpl: async () => reply({ job_id: jobId }, 202) }), { name: 'AbortError' });
-  await assert.rejects(measureFurnitureImage(imageFile(), { fetchImpl: async () => reply({ job_id: '../unsafe' }, 202) }), /작업 ID/);
+test('job list and dismiss use the queue API', async () => {
+  const calls = [];
+  const fetchImpl = async (url, options = {}) => { calls.push([url, options.method || 'GET']); return url.endsWith('/dismiss') ? reply({ ok: true }) : reply({ jobs: [{ job_id: jobId, status: 'running', stage: 'sam3' }] }); };
+  assert.deepEqual((await fetchFurnitureJobs({ fetchImpl })).map(job => job.job_id), [jobId]);
+  await dismissFurnitureJob(jobId, { fetchImpl });
+  assert.deepEqual(calls, [['/api/furniture/jobs', 'GET'], [`/api/furniture/jobs/${jobId}/dismiss`, 'POST']]);
+  await assert.rejects(fetchFurnitureJobs({ fetchImpl: async () => reply({ jobs: 'nope' }) }), /목록/);
+  await assert.rejects(dismissFurnitureJob('../x', { fetchImpl }), /작업 ID/);
 });
 
-test('web-only registration previews the image and never sends it to the server', async t => {
-  const originalImage = globalThis.Image;
-  const originalWindow = globalThis.window;
-  globalThis.Image = class {
-    naturalWidth = 640;
-    naturalHeight = 480;
-    set src(value) { queueMicrotask(() => this.onload()); }
-  };
-  const pageListeners = {};
-  globalThis.window = { addEventListener: (event, callback) => { pageListeners[event] = callback; } };
+test('stages read as waiting, dimensions, materials, 3D or failure', () => {
+  const label = (status, stage, extra = {}) => furnitureStageLabel({ status, stage, ...extra });
+  assert.equal(label('queued', 'queued', { position: 2 }), '대기 중 (2번째)');
+  assert.equal(label('queued', 'queued', { position: 0 }), '곧 시작해요');
+  for (const stage of ['preprocessing', 'sam3', 'moge3_postprocessing']) assert.equal(label('running', stage, { mode: 'measure' }), '치수 추정 중');
+  assert.equal(label('running', 'preprocessing', { mode: 'dimensions_text' }), '재질 추정 중');
+  for (const stage of ['supermat', 'supermat_disabled', 'material_prompt']) assert.equal(label('running', stage), '재질 추정 중');
+  for (const stage of ['code_generation', 'gpt_stub', 'blender_export']) assert.equal(label('running', stage), '가구 3D 생성 중');
+  assert.equal(label('failed', 'failed', { error: 'x' }), '실패');
+  assert.equal(label('running', 'something-new'), '처리 중');
+});
+
+// A tiny element double: enough DOM for the form (no jsdom in this repo).
+function element(extra = {}) {
+  return { dataset: {}, listeners: {}, hidden: false, disabled: false, value: '', textContent: '', src: '',
+    addEventListener(event, callback) { this.listeners[event] = callback; }, removeAttribute(name) { this[name] = ''; }, click() { this.clicked = (this.clicked || 0) + 1; }, ...extra };
+}
+function formElements() {
+  return { pick: element(), input: element(), preview: element({ hidden: true }), previewImage: element(), name: element(), metadata: element(),
+    dimensions: element(), submit: element(), status: element() };
+}
+function fakeBrowser(t) {
+  const originalImage = globalThis.Image, originalWindow = globalThis.window;
+  globalThis.Image = class { naturalWidth = 640; naturalHeight = 480; set src(value) { queueMicrotask(() => this.onload()); } };
+  const listeners = {};
+  globalThis.window = { addEventListener: (event, callback) => { listeners[event] = callback; } };
   t.after(() => {
-    pageListeners.pagehide?.();
+    listeners.pagehide?.();
     if (originalImage === undefined) delete globalThis.Image; else globalThis.Image = originalImage;
     if (originalWindow === undefined) delete globalThis.window; else globalThis.window = originalWindow;
   });
-  let uploads = 0;
-  t.mock.method(globalThis, 'fetch', async () => { uploads += 1; throw new Error('Must not upload in web-only mode'); });
-  const element = () => ({ dataset: {}, listeners: {}, addEventListener(event, callback) { this.listeners[event] = callback; } });
-  const button = element(), input = element(), panel = element(), preview = element(), name = element(), metadata = element(), status = element();
-  const starts = [], completed = [];
-  setupFurnitureImageRegistration({ button, input, panel, preview, name, metadata, status, measurementEnabled: false,
-    onMeasurementStart: file => starts.push(file.name), onMeasurementComplete: job => completed.push(job),
-  });
-  assert.match(button.textContent, /사진 미리보기/);
-  input.files = [imageFile()];
-  await input.listeners.change();
-  assert.equal(panel.hidden, false);
-  assert.equal(name.textContent, 'chair.png');
-  assert.match(metadata.textContent, /640 × 480px/);
-  assert.match(preview.src, /^blob:/);
-  assert.match(status.textContent, /이 기기에서만 사진을 미리 봅니다/);
-  assert.equal(button.disabled, false);
-  assert.equal(uploads, 0);
-  assert.deepEqual(starts, ['chair.png']);
-  assert.deepEqual(completed, []);
-  // The file picker remains usable for another local preview.
-  input.files = [imageFile()];
-  await input.listeners.change();
-  assert.equal(starts.length, 2);
-  assert.equal(uploads, 0);
+}
+
+test('the form sends only on [가구 등록], once, then clears itself for the next piece', async t => {
+  fakeBrowser(t);
+  const el = formElements(), sent = [], submitted = [];
+  let release;
+  const fetchImpl = async (url, options) => { sent.push(options.body); await new Promise(resolve => { release = resolve; }); return reply({ job_id: jobId, status: 'queued' }, 202); };
+  setupFurnitureRegistrationForm(el, { measurementEnabled: true, fetchImpl, onSubmitted: job => submitted.push(job.job_id) });
+  assert.equal(el.submit.disabled, true);
+  el.input.files = [imageFile('bed.png')];
+  await el.input.listeners.change();
+  assert.equal(sent.length, 0, 'choosing a photo never uploads');
+  assert.equal(el.preview.hidden, false);
+  assert.equal(el.name.textContent, 'bed.png');
+  assert.match(el.metadata.textContent, /640 × 480px/);
+  assert.equal(el.submit.disabled, false);
+  el.dimensions.value = '폭\n194 cm';
+  const first = el.submit.listeners.click();
+  el.submit.listeners.click();  // a second press while sending is ignored
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(sent.length, 1);
+  assert.equal(el.submit.disabled, true);
+  assert.equal(el.pick.disabled, true);
+  release();
+  await first;
+  assert.equal(sent[0].get('dimensions_text'), '폭\n194 cm');
+  assert.deepEqual(submitted, [jobId]);
+  assert.equal(el.preview.hidden, true);
+  assert.equal(el.dimensions.value, '');
+  assert.equal(el.name.textContent, '');
+  assert.equal(el.submit.disabled, true);
+  assert.equal(el.pick.disabled, false);
+  assert.match(el.status.textContent, /가구 처리에서 진행 상황/);
+});
+
+test('a failed registration keeps the photo and dimensions and says why', async t => {
+  fakeBrowser(t);
+  const el = formElements();
+  setupFurnitureRegistrationForm(el, { measurementEnabled: true, fetchImpl: async () => reply({ detail: '서버 모델 환경 설치가 필요합니다' }, 503) });
+  el.input.files = [imageFile()];
+  await el.input.listeners.change();
+  el.dimensions.value = '폭 80 cm';
+  await el.submit.listeners.click();
+  assert.equal(el.preview.hidden, false);
+  assert.equal(el.dimensions.value, '폭 80 cm');
+  assert.equal(el.status.dataset.state, 'error');
+  assert.match(el.status.textContent, /서버 모델 환경/);
+  assert.equal(el.submit.disabled, false);
+});
+
+test('an invalid file keeps the previous photo; web-only mode previews but never sends', async t => {
+  fakeBrowser(t);
+  let sent = 0;
+  const el = formElements();
+  setupFurnitureRegistrationForm(el, { measurementEnabled: false, fetchImpl: async () => { sent += 1; return reply({}); } });
+  el.input.files = [imageFile()];
+  await el.input.listeners.change();
+  assert.equal(el.preview.hidden, false);
+  assert.equal(el.submit.disabled, true);
+  assert.match(el.status.textContent, /측정 서버/);
+  el.input.files = [new File(['x'], 'notes.txt', { type: 'text/plain' })];
+  await el.input.listeners.change();
+  assert.match(el.status.textContent, /JPG, PNG, WebP/);
+  assert.equal(el.name.textContent, 'chair.png');
+  await el.submit.listeners.click();
+  assert.equal(sent, 0);
 });

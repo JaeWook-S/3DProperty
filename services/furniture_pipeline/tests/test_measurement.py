@@ -129,5 +129,32 @@ class MeasurementTests(unittest.TestCase):
                 run_worker([sys.executable, "-c", "import time; time.sleep(10)"], replace(settings, worker_timeout=1))
 
 
+class TextMeasurementTests(unittest.TestCase):
+    def test_text_measurement_skips_sam3_and_moge3(self):
+        from unittest.mock import patch
+        from services.furniture_pipeline.pipeline.run_measurement import measure_from_text
+        with tempfile.TemporaryDirectory() as temporary:
+            image = Path(temporary) / "upload.jpg"
+            exif = Image.Exif()
+            exif[0x0112] = 6  # rotated 90 degrees: upright is 40 x 60
+            Image.new("RGB", (60, 40), "red").save(image, exif=exif)
+            directory = Path(temporary) / ("c" * 32)
+            directory.mkdir()
+            stages = []
+            with patch("services.furniture_pipeline.pipeline.run_measurement.run_worker") as worker:
+                result = measure_from_text(settings_for(temporary), image, directory, "폭\n194 cm", progress=stages.append)
+            worker.assert_not_called()
+            self.assertEqual(result["outcome"], "dimensions_text")
+            [record] = result["objects"]
+            self.assertEqual((record["index"], record["status"], record["label"], record["dimensions_text"]), (0, "ok", None, "폭\n194 cm"))
+            with Image.open(directory / "input_rgb.png") as canonical, Image.open(record["mask_path"]) as mask:
+                self.assertEqual(canonical.size, (40, 60))
+                self.assertEqual(mask.size, canonical.size)
+                self.assertEqual(mask.convert("L").getextrema(), (255, 255))
+            self.assertEqual(Path(result["artifacts"]["input"]), (directory / "input_rgb.png").resolve())
+            self.assertEqual(stages, ["preprocessing"])
+            self.assertEqual(json.loads((directory / "result.json").read_text(encoding="utf-8"))["outcome"], "dimensions_text")
+
+
 if __name__ == "__main__":
     unittest.main()

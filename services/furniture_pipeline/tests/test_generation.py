@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from services.furniture_pipeline.api.main import create_app
-from services.furniture_pipeline.pipeline.build_assets import build_assets, dimensions_for, validate_glb
+from services.furniture_pipeline.pipeline.build_assets import STUB_TEXT_DIMENSIONS, build_assets, dimensions_for, validate_glb
 from services.furniture_pipeline.tests.test_api import image_bytes
 from services.furniture_pipeline.tests.test_measurement import settings_for
 
@@ -47,10 +47,97 @@ def fake_material(settings, image, directory, record, index, dimensions, measure
         "prompt_path": str(Path(directory) / "blender_prompt.txt"), "prompt": prompt}
 
 
+BED_TEXT = "침대 발판 높이\n43 cm\n폭\n194 cm\n길이\n210 cm"
+SEEN_HANDOFFS = []
+
+
+def recording_provider(handoff):
+    """A non-stub code provider for tests: records the handoff, returns minimal valid source."""
+    SEEN_HANDOFFS.append(handoff)
+    return "def create_model(dimensions):\n    return None\n"
+
+
+def text_material(settings, image, directory, record, index, dimensions, measurement, progress=lambda stage: None, dimensions_text=None):
+    return fake_material(settings, image, directory, record, index, dimensions, measurement, progress) | {"dimensions_text_seen": dimensions_text}
+
+
 class GenerationTests(unittest.TestCase):
     def setUp(self):
         self.enterContext(contextlib.redirect_stdout(io.StringIO()))
         self.enterContext(patch.dict(os.environ, {'PIPELINE_CODE_PROVIDER': 'stub'}))
+
+    def run_text_build(self, temporary, provider, measured=None, source_filename="bed-photo.jpg"):
+        directory = Path(temporary) / JOB_ID
+        directory.mkdir()
+        image = directory / "upload.png"
+        image.write_bytes(image_bytes())
+        settings = replace(settings_for(temporary), generate_3d=True, blender_executable=Path(shutil.which("true")))
+        inputs = []
+        def export(command, settings, timeout):
+            inputs.append(json.loads(Path(command[command.index("--input") + 1]).read_text()))
+            fake_export(command, settings, timeout)
+            report = {"blender_version": "test-only"} | ({"dimensions_m": measured} if measured else {})
+            Path(command[command.index("--report") + 1]).write_text(json.dumps(report))
+        record = {"index": 0, "status": "ok", "label": None, "dimensions_text": BED_TEXT, "mask_path": str(directory / "mask_000.png")}
+        with patch.dict(os.environ, {"PIPELINE_CODE_PROVIDER": provider}), \
+                patch("services.furniture_pipeline.pipeline.build_assets.prepare_material_prompt", side_effect=text_material) as material, \
+                patch("services.furniture_pipeline.pipeline.build_assets.run_worker", side_effect=export):
+            result = build_assets(settings, image, directory, {"outcome": "dimensions_text", "objects": [record]}, source_filename=source_filename)
+        return directory, result, inputs, material
+
+    def test_text_mode_handoff_keeps_text_and_uses_measured_size(self):
+        measured = {"width": 1.94, "depth": 2.1, "height": 1.0}
+        SEEN_HANDOFFS.clear()
+        with tempfile.TemporaryDirectory() as temporary:
+            directory, result, inputs, material = self.run_text_build(temporary, f"{__name__}:recording_provider", measured)
+            handoff = json.loads((directory / "gpt_input.json").read_text())
+            self.assertIsNone(handoff["dimensions_m"])
+            self.assertEqual(handoff["dimensions_text"], BED_TEXT)
+            self.assertEqual(handoff["objects"][0]["dimensions_text"], BED_TEXT)
+            self.assertEqual(SEEN_HANDOFFS[0]["dimensions_text"], BED_TEXT)
+            self.assertEqual(material.call_args.kwargs["dimensions_text"], BED_TEXT)
+            self.assertIsNone(material.call_args.args[5])
+            self.assertEqual(inputs, [{"dimensions_m": None}])
+            [asset] = result["assets"]
+            self.assertEqual((asset["dimension_basis"], asset["scale_status"]), ("manual", "manual"))
+            self.assertEqual(asset["dimensions_m"], measured)
+            self.assertEqual((asset["title"], asset["source_filename"]), ("내 가구 · bed-photo", "bed-photo.jpg"))
+            self.assertEqual(asset["provenance"]["weights_id"], "SuperMat")
+            self.assertIn("user dimensions text", asset["provenance"]["method"])
+
+    def test_text_mode_with_stub_builds_default_test_table(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            _, result, inputs, _ = self.run_text_build(temporary, "stub")
+            self.assertEqual(STUB_TEXT_DIMENSIONS, {"width": 1.2, "depth": 0.6, "height": 0.75})
+            self.assertEqual(inputs, [{"dimensions_m": STUB_TEXT_DIMENSIONS}])
+            [asset] = result["assets"]
+            self.assertEqual(asset["dimensions_m"], STUB_TEXT_DIMENSIONS)
+            self.assertTrue(asset["title"].startswith("테스트 테이블"))
+
+    def test_measure_path_asset_unchanged_except_title_fields(self):
+        expected_keys = {"schema_version", "asset_id", "revision", "units", "coordinate_space", "front_axis", "pivot", "dimensions_m",
+            "dimension_basis", "scale_status", "confidence", "geometry_kind", "model_uri", "model_sha256", "manifest_uri", "object_index",
+            "title", "generation_provider", "provenance", "export"}
+        for provider, title in (("stub", "테스트 테이블 · chair"), (f"{__name__}:recording_provider", "내 가구 · chair-photo")):
+            with tempfile.TemporaryDirectory() as temporary:
+                directory = Path(temporary) / JOB_ID
+                directory.mkdir()
+                image = directory / "upload.png"
+                image.write_bytes(image_bytes())
+                settings = replace(settings_for(temporary), generate_3d=True, blender_executable=Path(shutil.which("true")))
+                with patch.dict(os.environ, {"PIPELINE_CODE_PROVIDER": provider}), \
+                        patch("services.furniture_pipeline.pipeline.build_assets.prepare_material_prompt", side_effect=fake_material), \
+                        patch("services.furniture_pipeline.pipeline.build_assets.run_worker", side_effect=fake_export):
+                    result = build_assets(settings, image, directory, {"objects": [RECORD]}, source_filename="chair-photo.png")
+                [asset] = result["assets"]
+                self.assertEqual(set(asset), expected_keys | {"source_filename"})
+                self.assertEqual((asset["title"], asset["source_filename"]), (title, "chair-photo.png"))
+                self.assertEqual(asset["dimensions_m"], {"width": .8, "depth": .6, "height": .75})
+                self.assertEqual((asset["dimension_basis"], asset["scale_status"]), ("estimated", "metric-estimated"))
+                self.assertTrue(asset["provenance"]["method"].startswith("SAM3+MoGe-3 dimensions / "))
+                handoff = json.loads((directory / "gpt_input.json").read_text())
+                self.assertNotIn("dimensions_text", handoff)
+                self.assertEqual(handoff["dimensions_m"], {"width": .8, "depth": .6, "height": .75})
 
     def test_failed_null_or_invalid_dimensions_are_not_fabricated(self):
         self.assertEqual(dimensions_for(RECORD), {"width": .8, "depth": .6, "height": .75})
@@ -141,6 +228,7 @@ class GenerationTests(unittest.TestCase):
             def builder(*args, **kwargs): raise RuntimeError('Blender missing')
             with TestClient(create_app(settings, runner, builder)) as client, self.assertLogs('uvicorn.error', level='ERROR'):
                 accepted = client.post('/api/furniture/measure', files={'image': ('chair.png', image_bytes(), 'image/png')}).json()
+                self.assertTrue(client.app.state.queue.drain(30))  # uploads queue; wait for the worker
                 job = client.get(accepted['status_url']).json()
                 self.assertEqual(job['status'], 'completed')
                 self.assertEqual(job['result']['objects'][0]['width_m'], .8)
@@ -156,6 +244,7 @@ class GenerationTests(unittest.TestCase):
                     TestClient(create_app(settings, runner)) as client, self.assertLogs('uvicorn.error', level='ERROR'):
                 for _ in range(2):
                     response = client.post('/api/furniture/measure', files={'image': ('chair.png', image_bytes(), 'image/png')})
+                    self.assertTrue(client.app.state.queue.drain(30))  # uploads queue; wait for the worker
                     self.assertEqual(response.status_code, 202)
                     job = client.get(response.json()['status_url']).json()
                     self.assertEqual(job['status'], 'completed')
@@ -174,6 +263,7 @@ class GenerationTests(unittest.TestCase):
                     patch('services.furniture_pipeline.pipeline.build_assets.run_worker', side_effect=fake_export), \
                     TestClient(create_app(settings, runner)) as client:
                 accepted = client.post('/api/furniture/measure', files={'image': ('chair.png', image_bytes(), 'image/png')}).json()
+                self.assertTrue(client.app.state.queue.drain(30))  # uploads queue; wait for the worker
                 assets = client.get('/api/furniture/assets').json()['assets']
                 self.assertEqual(len(assets), 1)
                 asset = assets[0]

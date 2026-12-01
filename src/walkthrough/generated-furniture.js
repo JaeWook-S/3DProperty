@@ -89,6 +89,8 @@ export async function loadGeneratedModel(asset) {
 export function installGeneratedTemplate(staging, asset, group) {
   const { width, depth, height } = validateGeneratedAsset(asset).dimensions_m;
   const kind = generatedKind(asset);
-  staging.addTemplate(kind, { title: displayText(asset.title) || '테스트 생성 가구', label: '테스트', group, width, depth, height });
+  // The fixed stub table stays a test model; anything else came from the customer's photo.
+  const stub = asset.revision === 'stub-blender-v1';
+  staging.addTemplate(kind, { title: displayText(asset.title) || (stub ? '테스트 생성 가구' : '내 가구'), label: stub ? '테스트' : '내 가구', group, width, depth, height });
   return kind;
 }

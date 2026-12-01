@@ -10,12 +10,14 @@ from PIL import Image
 
 from services.furniture_pipeline.config import PROJECT_ROOT, SERVICE_ROOT
 from services.furniture_pipeline.pipeline.run_measurement import run_worker
-from services.furniture_pipeline.pipeline.supermat_prompt import blender_contract
+from services.furniture_pipeline.pipeline.supermat_prompt import blender_contract, blender_text_contract
 
 
 def prepare_material_prompt(settings, image_path, run_dir, record, index, dimensions,
-                            measurement, progress=lambda stage: None):
+                            measurement, progress=lambda stage: None, dimensions_text=None):
+    """`dimensions_text` (what the user typed) replaces measured `dimensions` in the prompt, verbatim."""
     run_dir = Path(run_dir).resolve()
+    contract = blender_text_contract(dimensions_text) if dimensions_text else blender_contract(dimensions)
     if not settings.supermat_enabled:
         progress("supermat_disabled")
         return {"status": "disabled", "enabled": False,
@@ -23,7 +25,7 @@ def prepare_material_prompt(settings, image_path, run_dir, record, index, dimens
                 "image_path": str(image_path), "reference_image_path": str(image_path), "maps": {},
                 "prompt": "SuperMat inference is disabled. No inferred material maps are available. "
                           "Use only the reference photo and dimensions; do not claim measured materials.\n" +
-                          blender_contract(dimensions)}
+                          contract}
     if not settings.supermat_python.is_file():
         raise RuntimeError("SuperMat 환경이 없습니다. GPU 서버에서 bash services/furniture_pipeline/scripts/setup_supermat.sh를 실행하세요.")
     if not settings.supermat_checkpoint.is_file():
@@ -73,16 +75,22 @@ def prepare_material_prompt(settings, image_path, run_dir, record, index, dimens
 
     progress("material_prompt")
     prompt_path, summary_path = directory / "prompt.txt", directory / "material_summary.json"
+    if dimensions_text:
+        text_file = directory / "dimensions_text.txt"
+        text_file.write_text(dimensions_text, encoding="utf-8")
+        dimension_args = ["--dimensions-text-file", str(text_file)]
+    else:
+        dimension_args = ["--width-m", str(dimensions["width"]), "--depth-m", str(dimensions["depth"]),
+                          "--height-m", str(dimensions["height"])]
     run_worker([str(settings.supermat_python), str(SERVICE_ROOT / "pipeline/supermat_prompt.py"),
-                "--maps", str(maps_dir), "--image", str(foreground),
-                "--width-m", str(dimensions["width"]), "--depth-m", str(dimensions["depth"]),
-                "--height-m", str(dimensions["height"]),
+                "--maps", str(maps_dir), "--image", str(foreground), *dimension_args,
                 "--out", str(prompt_path), "--summary-out", str(summary_path)], settings)
     prompt = prompt_path.read_text(encoding="utf-8")
     summary = json.loads(summary_path.read_text(encoding="utf-8"))
     if not prompt.strip() or not summary.get("regions"):
         raise ValueError("SuperMat prompt or material summary is empty")
-    print(f"[SuperMat {run_dir.name}] object={index} dimensions_m={json.dumps(dimensions)} prompt={prompt_path}", flush=True)
+    print(f"[SuperMat {run_dir.name}] object={index} dimensions_m={json.dumps(dimensions)}"
+          f"{' (user dimensions text)' if dimensions_text else ''} prompt={prompt_path}", flush=True)
     return {"status": "completed", "enabled": True, "image_path": str(foreground), "reference_image_path": str(reference),
             "mask_path": str(mask_file), "maps": maps,
             "summary_path": str(summary_path), "prompt_path": str(prompt_path), "prompt": prompt}

@@ -50,6 +50,7 @@ export function createFurnitureInfo({ viewport, camera, getActive, eligible, wal
     const product = resolveFurnitureProduct(config, selection.item);
     el('name').textContent = product.name;
     el('price').textContent = product.priceLabel;
+    el('price').hidden = Boolean(product.owned);
     el('seller').textContent = product.seller;
     el('example').hidden = !product.placeholder;
     if (product.url) link.href = product.url; else link.removeAttribute('href');

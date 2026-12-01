@@ -34,14 +34,8 @@ function probeImage(url) {
   });
 }
 
-const STAGES = {
-  uploaded: '이미지를 전송했어요. 측정을 시작합니다…',
-  preprocessing: '이미지를 준비하는 중…',
-  sam3: '가구 영역을 찾는 중…',
-  moge3_postprocessing: '가구 치수를 계산하는 중…',
-  gpt_stub: '가구 모델을 준비하는 중…',
-  blender_export: '3D 파일을 저장하는 중…',
-};
+export const MAX_DIMENSIONS_TEXT = 2000;
+const JOB_ID = /^[a-f0-9]{32}$/;
 
 async function readResponse(response) {
   const body = await response.json().catch(() => null);
@@ -53,122 +47,129 @@ async function readResponse(response) {
   return body;
 }
 
-function pause(milliseconds, signal) {
-  return new Promise((resolve, reject) => {
-    const stop = () => { clearTimeout(timer); reject(new DOMException('Aborted', 'AbortError')); };
-    const timer = setTimeout(() => { signal?.removeEventListener('abort', stop); resolve(); }, milliseconds);
-    if (signal?.aborted) stop();
-    else signal?.addEventListener('abort', stop, { once: true });
-  });
-}
-
 // The browser talks to Vite's same-origin proxy, not directly to a GPU host.
-export async function measureFurnitureImage(file, {
-  fetchImpl = globalThis.fetch, signal, onStage = () => {}, pollIntervalMs = 2000,
-  timeoutMs = 65 * 60 * 1000,
-} = {}) {
+/** Queue one piece: the photo, and the dimensions as typed (any format) when there are any. */
+export async function submitFurniture(file, dimensionsText = '', { fetchImpl = globalThis.fetch, signal } = {}) {
+  const text = String(dimensionsText ?? '').trim();
+  if (text.length > MAX_DIMENSIONS_TEXT) throw new Error(`치수는 ${MAX_DIMENSIONS_TEXT.toLocaleString('ko-KR')}자 이하로 입력해 주세요.`);
   const form = new FormData();
   form.append('image', file, file.name);
-  const accepted = await readResponse(await fetchImpl('/api/furniture/measure', { method: 'POST', body: form, signal }));
-  if (!/^[a-f0-9]{32}$/.test(accepted.job_id)) throw new Error('측정 작업 ID를 확인하지 못했습니다.');
-  onStage('uploaded');
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    await pause(pollIntervalMs, signal);
-    const job = await readResponse(await fetchImpl(`/api/furniture/jobs/${accepted.job_id}`, { signal, cache: 'no-store' }));
-    if (job.status === 'completed') return job;
-    if (job.status === 'failed') throw new Error(job.error || '가구 측정에 실패했습니다. 서버 터미널을 확인해 주세요.');
-    if (!['accepted', 'running'].includes(job.status)) throw new Error('알 수 없는 측정 상태입니다.');
-    onStage(job.stage);
-  }
-  throw new Error(`측정 응답 대기 시간이 지났습니다. 서버 터미널에서 작업 ${accepted.job_id}을 확인해 주세요.`);
+  if (text) form.append('dimensions_text', text);
+  const job = await readResponse(await fetchImpl('/api/furniture/measure', { method: 'POST', body: form, signal }));
+  if (!JOB_ID.test(job.job_id)) throw new Error('등록한 가구의 작업 ID를 확인하지 못했습니다.');
+  return job;
 }
 
-export function setupFurnitureImageRegistration({
-  button, input, panel, preview, name, metadata, status,
-  onMeasurementStart = () => {}, onMeasurementComplete = () => {},
+/** Pieces waiting or being made, and failures nobody cleared (shared by everyone on the server). */
+export async function fetchFurnitureJobs({ fetchImpl = globalThis.fetch, signal } = {}) {
+  const body = await readResponse(await fetchImpl('/api/furniture/jobs', { signal, cache: 'no-store' }));
+  if (!Array.isArray(body.jobs)) throw new Error('가구 처리 목록을 읽지 못했습니다.');
+  return body.jobs.filter(job => JOB_ID.test(job?.job_id));
+}
+
+export async function fetchFurnitureJob(id, { fetchImpl = globalThis.fetch, signal } = {}) {
+  if (!JOB_ID.test(id)) throw new Error('작업 ID가 올바르지 않습니다.');
+  return readResponse(await fetchImpl(`/api/furniture/jobs/${id}`, { signal, cache: 'no-store' }));
+}
+
+export async function dismissFurnitureJob(id, { fetchImpl = globalThis.fetch } = {}) {
+  if (!JOB_ID.test(id)) throw new Error('작업 ID가 올바르지 않습니다.');
+  return readResponse(await fetchImpl(`/api/furniture/jobs/${id}/dismiss`, { method: 'POST' }));
+}
+
+const STAGE_GROUPS = {
+  dimensions: ['sam3', 'moge3_postprocessing'],
+  materials: ['supermat', 'supermat_disabled', 'material_prompt'],
+  model: ['code_generation', 'gpt_stub', 'blender_export'],
+};
+/** What a job is doing, in the words of the 가구 처리 screen. */
+export function furnitureStageLabel(job) {
+  if (job.status === 'failed') return '실패';
+  if (job.status === 'completed') return '완성';
+  if (job.status === 'queued') return job.position > 0 ? `대기 중 (${job.position}번째)` : job.position === 0 ? '곧 시작해요' : '대기 중';
+  // Typed dimensions skip SAM3/MoGe-3: preparing the photo already belongs to the material step.
+  if (job.stage === 'preprocessing') return job.mode === 'dimensions_text' ? '재질 추정 중' : '치수 추정 중';
+  if (STAGE_GROUPS.dimensions.includes(job.stage)) return '치수 추정 중';
+  if (STAGE_GROUPS.materials.includes(job.stage)) return '재질 추정 중';
+  if (STAGE_GROUPS.model.includes(job.stage)) return '가구 3D 생성 중';
+  return '처리 중';
+}
+
+/** The form's markup; `ids` names each part (the dialog keeps its long-standing ids). */
+export function furnitureFormMarkup(ids) {
+  return `<div class="fr-row"><button id="${ids.pick}" class="fr-pick" type="button" aria-controls="${ids.input}">사진 선택</button>
+  <input id="${ids.input}" class="fr-file" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" aria-label="등록할 가구 사진 선택" hidden></div>
+  <figure id="${ids.preview}" class="measurement-preview fr-preview" hidden><img alt=""><figcaption><strong id="${ids.name}"></strong><span id="${ids.metadata}"></span></figcaption></figure>
+  <label class="fr-label" for="${ids.dimensions}">치수 <small>(선택) 비워 두면 사진에서 치수를 추정해요.</small></label>
+  <textarea id="${ids.dimensions}" class="fr-dimensions" rows="5" maxlength="${MAX_DIMENSIONS_TEXT}" placeholder="형식은 자유예요. 상품 페이지의 치수를 그대로 붙여 넣어도 돼요.&#10;예) 폭&#10;194 cm&#10;길이&#10;210 cm&#10;높이&#10;100 cm"></textarea>
+  <div class="fr-actions"><button id="${ids.submit}" class="fr-submit primary" type="button" disabled>가구 등록</button></div>
+  <p id="${ids.status}" class="measurement-status fr-status" role="status" aria-live="polite"></p>`;
+}
+
+/**
+ * Photo + optional dimensions; nothing is sent until [가구 등록]. A successful registration clears
+ * the form for the next piece; the work goes on in the background (가구 처리).
+ */
+export function setupFurnitureRegistrationForm(el, {
+  onSubmitted = () => {}, fetchImpl = globalThis.fetch,
   measurementEnabled = import.meta.env?.VITE_FURNITURE_MEASUREMENT_ENABLED !== '0',
-}) {
-  let selectedFile = null;
-  let previewUrl = null;
-  let busy = false;
-  const lifetime = new AbortController();
-
-  function message(text, state) {
-    status.textContent = displayText(text);
-    status.dataset.state = state;
+} = {}) {
+  let selectedFile = null, previewUrl = null, busy = false, checking = 0;
+  const message = (text, state) => { el.status.textContent = displayText(text); el.status.dataset.state = state; };
+  const refresh = () => { el.submit.disabled = busy || !selectedFile || !measurementEnabled; el.pick.disabled = busy; };
+  function reset() {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = null; selectedFile = null;
+    el.preview.hidden = true;
+    el.previewImage.removeAttribute('src');
+    el.name.textContent = ''; el.metadata.textContent = ''; el.dimensions.value = '';
+    refresh();
   }
-
-  button.textContent = measurementEnabled ? '사진 업로드' : '사진 미리보기';
-
-  button.addEventListener('click', () => {
-    // Reset only the native control so selecting the same file emits change.
-    // The last successful preview remains when the picker is canceled.
-    input.value = '';
-    input.click();
+  el.pick.addEventListener('click', () => {
+    // Reset only the native control so choosing the same file again emits change.
+    el.input.value = '';
+    el.input.click();
   });
-
-  input.addEventListener('change', async () => {
-    const file = input.files?.[0];
-    input.value = '';
+  el.input.addEventListener('change', async () => {
+    const file = el.input.files?.[0];
+    el.input.value = '';
     if (!file || busy) return;
     const validation = validateFurnitureImageFile(file);
-    if (!validation.ok) {
-      message(validation.message, 'error');
-      return;
-    }
-
-    const candidateUrl = URL.createObjectURL(file);
-    busy = true;
-    button.disabled = true;
+    if (!validation.ok) { message(validation.message, 'error'); return; }
+    const candidateUrl = URL.createObjectURL(file), token = ++checking;
     message('이미지를 확인하는 중…', 'loading');
     try {
-      const dimensions = await probeImage(candidateUrl);
+      const size = await probeImage(candidateUrl);
+      if (token !== checking) { URL.revokeObjectURL(candidateUrl); return; }
       if (previewUrl) URL.revokeObjectURL(previewUrl);
-      previewUrl = candidateUrl;
-      selectedFile = file;
-      preview.src = previewUrl;
-      preview.alt = `등록할 가구 미리보기: ${file.name}`;
-      name.textContent = file.name;
-      metadata.textContent = `${dimensions.width} × ${dimensions.height}px ${formatFileSize(file.size)} ${file.type || extensionOf(file.name).toUpperCase()}`;
-      panel.hidden = false;
+      previewUrl = candidateUrl; selectedFile = file;
+      el.previewImage.src = previewUrl;
+      el.previewImage.alt = `등록할 가구 미리보기: ${file.name}`;
+      el.name.textContent = file.name;
+      el.metadata.textContent = `${size.width} × ${size.height}px ${formatFileSize(file.size)} ${file.type || extensionOf(file.name).toUpperCase()}`;
+      el.preview.hidden = false;
+      message(measurementEnabled ? '치수를 넣거나 비워 두고 [가구 등록]을 눌러 주세요.'
+        : '이 기기에서는 사진만 미리 볼 수 있어요. 가구 등록은 측정 서버가 연결된 곳에서 할 수 있어요.', measurementEnabled ? '' : 'offline');
     } catch {
       URL.revokeObjectURL(candidateUrl);
-      busy = false;
-      button.disabled = false;
       message('이미지 내용을 읽지 못했습니다. 다른 파일을 선택해 주세요.', 'error');
-      return;
-    }
-    try {
-      onMeasurementStart(selectedFile);
-      if (!measurementEnabled) {
-        message('이 기기에서만 사진을 미리 봅니다.', 'offline');
-        return;
-      }
-      message('이미지를 전송하는 중…', 'loading');
-      const job = await measureFurnitureImage(selectedFile, {
-        signal: lifetime.signal,
-        onStage: (stage) => message(STAGES[stage] || '가구를 측정하는 중…', 'loading'),
-      });
-      const objects = job.result?.objects || [];
-      const measured = objects.filter((object) => object.status === 'ok');
-      if (measured.length) message(`가구 ${measured.length}개를 측정했어요.`, 'ready');
-      else if (!objects.length) message('가구를 찾지 못했어요. 가구가 잘 보이는 사진을 선택해 주세요.', 'error');
-      else message('가구 영역은 찾았지만 치수를 계산하지 못했어요. 다른 각도의 사진을 선택해 주세요.', 'error');
-      await onMeasurementComplete(job, selectedFile);
-      if (job.result?.generation?.status === 'failed') message(`측정 결과는 보존했습니다. 3D 변환 실패: ${job.result.generation.message || '서버 Blender 로그를 확인하세요.'}`, 'error');
-    } catch (error) {
-      if (error.name !== 'AbortError') message(error.message || '측정 서버에 연결하지 못했습니다.', 'error');
-    } finally {
-      busy = false;
-      button.disabled = false;
-    }
+    } finally { refresh(); }
   });
-
-  window.addEventListener('pagehide', () => {
-    lifetime.abort();
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-  }, { once: true });
-
-  return { get selectedFile() { return selectedFile; } };
+  el.submit.addEventListener('click', async () => {
+    if (busy || !selectedFile || !measurementEnabled) return;
+    busy = true; refresh();
+    message('가구를 등록하는 중…', 'loading');
+    try {
+      const job = await submitFurniture(selectedFile, el.dimensions.value, { fetchImpl });
+      busy = false;
+      reset();
+      message('등록했어요. 가구 처리에서 진행 상황을 볼 수 있어요.', 'ready');
+      onSubmitted(job);
+    } catch (error) {
+      message(error.message || '측정 서버에 연결하지 못했습니다.', 'error');
+    } finally { busy = false; refresh(); }
+  });
+  globalThis.window?.addEventListener('pagehide', () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, { once: true });
+  refresh();
+  return { reset, get selectedFile() { return selectedFile; } };
 }

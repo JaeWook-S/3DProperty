@@ -139,6 +139,20 @@ class GPTProviderTests(unittest.TestCase):
             self.assertNotIn(KEY, json.dumps(report))
             self.assertEqual((Path(directory) / "gpt_output.py").read_text(), SOURCE)
 
+    def test_text_mode_request_carries_text_and_no_numeric_dimensions(self):
+        text = "침대 발판 높이\n43 cm\n폭\n194 cm"
+        with tempfile.TemporaryDirectory() as directory:
+            handoff = self.handoff(directory)
+            handoff.update(dimensions_m=None, dimensions_text=text)
+            handoff["objects"][0].update(dimensions_m=None, dimensions_text=text, label=None)
+            request = gpt_provider.build_request(handoff, gpt_provider.GPTOptions())
+            texts = "\n".join(part["text"] for part in request["input"][0]["content"] if part["type"] == "input_text")
+            self.assertIn(text, texts)
+            self.assertNotIn('"width": 0.8', texts)
+            self.assertIn("None", request["instructions"])
+            self.assertNotIn("specified width/depth/height", request["instructions"])
+            self.assertEqual(len([part for part in request["input"][0]["content"] if part["type"] == "input_image"]), 1)
+
     def test_single_markdown_fence_is_extracted_through_existing_provider_interface(self):
         with tempfile.TemporaryDirectory() as directory, self.transport(response_body(f"```python\n{SOURCE}```")), \
                 patch.dict(os.environ, {"PIPELINE_CODE_PROVIDER": PROVIDER}):
@@ -216,6 +230,7 @@ class GPTProviderTests(unittest.TestCase):
                     TestClient(create_app(settings, runner)) as client, self.assertLogs("uvicorn.error", level="ERROR") as logs:
                 for _ in range(2):
                     accepted = client.post("/api/furniture/measure", files={"image": ("chair.png", image_bytes(), "image/png")}).json()
+                    self.assertTrue(client.app.state.queue.drain(30))  # uploads queue; wait for the worker
                     job = client.get(accepted["status_url"]).json()
                     self.assertEqual(job["status"], "completed")
                     self.assertEqual(job["result"]["objects"][0]["width_m"], .8)
@@ -244,6 +259,7 @@ class GPTProviderTests(unittest.TestCase):
                     patch("services.furniture_pipeline.pipeline.material_prompt.run_worker", side_effect=material_worker), \
                     self.transport() as (requests, _), TestClient(create_app(settings, runner)) as client:
                 accepted = client.post("/api/furniture/measure", files={"image": ("chair.png", image_bytes(), "image/png")}).json()
+                self.assertTrue(client.app.state.queue.drain(30))  # uploads queue; wait for the worker
                 job = client.get(accepted["status_url"]).json()
                 generation = job["result"]["generation"]
                 self.assertEqual(generation["status"], "completed", generation)

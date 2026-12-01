@@ -1,5 +1,11 @@
 # Cortex 서비스 웹 연동 — S3
 
+## 2026-12-01 — 가구 등록 대기열과 치수 직접 입력
+
+- 가구 등록은 사진(+선택 치수 글)을 **[가구 등록]**을 눌렀을 때만 `POST /api/furniture/measure`(`image`, `dimensions_text`)로 보냅니다. 응답은 즉시 202(대기열)이고, 대화상자는 측정 결과·GLB 미리보기·JSON 가져오기를 더 이상 보여 주지 않습니다.
+- 진행 상황은 위쪽 메뉴 **가구 처리**(`?view=furniture`)가 `GET /api/furniture/jobs`를 처리 중일 때 3초마다 읽어 보여 줍니다. 완성된 가구는 `GET /api/furniture/jobs/{id}`의 `result.generation.assets`로 템플릿에 추가되고 알림의 [우리 집에 놓기]로만 배치됩니다.
+- 생성 가구(`generated:*`)는 상품 정보에서 고객 소유로 처리됩니다(가격 없음, 견적 제외). API 세부는 `services/furniture_pipeline/README.md`의 "웹에서 테스트".
+
 ## 2026-10-23 — 현재 기본 진입과 SSH 주소 계약
 
 기본 흐름은 **지도·검색 → 아크로리버파크 단지 3D → 동·층 → 2D 평면 측정 / 실내 3D**다. 다른 위치는 준비 중 목업이며 실제 층·호 타입과 체험 평면을 구분한다. 가구 추론 API는 현재 웹 전용 기본값에서 비활성이고 GPU 승인은 별도다.

@@ -7,9 +7,10 @@ test('API-offline registration previews in my home and stays off the search view
  await page.route('https://**/*',route=>route.abort());
  await page.goto('/?furniture=1');await expect(page.getByRole('dialog',{name:'가구 등록'})).toBeVisible({timeout:90000});
  const file={name:'chair.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64')};
- await expect(page.locator('#register-furniture')).toContainText('사진 미리보기');
+ await expect(page.locator('#register-furniture')).toContainText('사진 선택');
  await page.locator('#furniture-image-file').setInputFiles(file);
- await expect(page.locator('#furniture-image-status')).toContainText('이 기기에서만 사진을 미리 봅니다');
+ await expect(page.locator('#furniture-image-status')).toContainText('사진만 미리 볼 수 있어요');
+ await expect(page.locator('#submit-furniture')).toBeDisabled();
  await expect(page.locator('#furniture-image-preview')).toBeVisible();
  await page.goto('/?serviceView=3d&locationId=acro-river-park&building=104&floor=16&unit=1604');
  const viewer=page.frameLocator('#service-viewer');

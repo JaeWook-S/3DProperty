@@ -1,4 +1,4 @@
-"""SAM3/MoGe dimensions → SuperMat prompt → code provider → Blender → web GLB."""
+"""SAM3/MoGe dimensions (or the user's dimensions text) → SuperMat prompt → code provider → Blender → web GLB."""
 import hashlib
 import json
 import math
@@ -14,6 +14,8 @@ from services.furniture_pipeline.pipeline.run_measurement import run_worker
 
 ASSET_ID = re.compile(r"([a-f0-9]{32})-([0-9]{3})")
 MAX_GLB_BYTES = 10 * 1024 * 1024
+# The fixed test table cannot read the user's text; it is built at this size instead.
+STUB_TEXT_DIMENSIONS = {"width": 1.2, "depth": 0.6, "height": 0.75}
 
 
 def dimensions_for(record):
@@ -50,7 +52,7 @@ def validate_glb(path):
     return hashlib.sha256(data).hexdigest()
 
 
-def build_assets(settings, image_path, run_dir, measurement, progress=lambda stage: None):
+def build_assets(settings, image_path, run_dir, measurement, progress=lambda stage: None, source_filename=None):
     run_dir, image_path = Path(run_dir), Path(image_path)
     if not re.fullmatch(r"[a-f0-9]{32}", run_dir.name):
         raise ValueError("Generation requires a measurement job UUID")
@@ -60,28 +62,33 @@ def build_assets(settings, image_path, run_dir, measurement, progress=lambda sta
         "message": "고정 테스트 테이블입니다. 사진을 재현한 모델이나 GPT 생성 결과가 아닙니다." if stub else "연결된 코드 생성기의 Blender 모델입니다."}
     # This integration test intentionally creates one furniture asset per upload.
     # Keep all measurement records; use the first record with valid dimensions.
-    selected = next(((index, record, dimensions) for index, record in enumerate(measurement.get("objects", []))
-                     if (dimensions := dimensions_for(record))), None)
+    # Typed dimensions: the provider builds from the text and Blender measures the result
+    # (the fixed test table, which cannot read text, uses a default size).
+    selected = next(((index, record, dimensions_for(record)) for index, record in enumerate(measurement.get("objects", []))
+                     if record.get("status") == "ok" and (record.get("dimensions_text") or dimensions_for(record))), None)
     if selected is None:
         outcome["message"] = "정상적인 측정 치수가 없어 모델을 생성하지 않았습니다."
         return outcome
     index, record, dimensions = selected
+    text = record.get("dimensions_text") or None
+    if text:
+        dimensions = dict(STUB_TEXT_DIMENSIONS) if stub else None
     if index >= 1000:
         raise ValueError("Furniture object index exceeds the asset ID limit")
     material = prepare_material_prompt(settings, image_path, run_dir, record, index, dimensions,
-                                       measurement, progress=progress)
+                                       measurement, progress=progress, **({"dimensions_text": text} if text else {}))
     outcome["material"] = {key: value for key, value in material.items() if key != "prompt"}
     outcome["material"].update(object_index=index, dimensions_m=dimensions)
     material_inferred = material.get("status") != "disabled"
     handoff = {"schema_version": "3dproperty.blender-input.v1", "provider": info["provider"],
         "image_path": str(image_path), "image_sha256": hashlib.sha256(image_path.read_bytes()).hexdigest(),
         "reference_image_path": material.get("reference_image_path", material["image_path"]),
-        "dimensions_m": dimensions, "prompt": material["prompt"],
+        "dimensions_m": dimensions, **({"dimensions_text": text} if text else {}), "prompt": material["prompt"],
         "code_contract": {"entrypoint": "create_model(dimensions)", "units": "m",
             "dimensions_keys": ["width", "depth", "height"], "blender_axes": {"X": "width", "Y": "depth", "Z": "height"},
             "pivot": "bottom-center", "source_format": "python", "export_owner": "blender_runner.py"},
         "objects": [{"object_index": index, "label": record.get("label"), "dimensions_m": dimensions,
-                     "material": material, "prompt": material["prompt"]}]}
+                     **({"dimensions_text": text} if text else {}), "material": material, "prompt": material["prompt"]}]}
     (run_dir / "gpt_input.json").write_text(json.dumps(handoff, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
     progress("gpt_stub" if stub else "code_generation")
     source = provide_blender_code(handoff)
@@ -101,15 +108,21 @@ def build_assets(settings, image_path, run_dir, measurement, progress=lambda sta
         sha256 = validate_glb(model)
         export = json.loads(report.read_text(encoding="utf-8"))
         revision = "stub-blender-v1" if stub else "provider-blender-v1"
+        size = export["dimensions_m"] if dimensions is None else dimensions  # measured by blender_runner.py
+        typed = bool(text)
+        name = Path(source_filename).stem if source_filename else (record.get("label") or "가구")
+        title = f"테스트 테이블 · {record.get('label') or '가구'}" if stub else f"내 가구 · {name}"
+        measured_by = "user dimensions text / " if typed else "SAM3+MoGe-3 dimensions / "
+        weights = ("SuperMat" if material_inferred else "none") if typed else "SAM3 + MoGe-3" + (" + SuperMat" if material_inferred else "")
         asset = {"schema_version": "cortex.furniture.v0", "asset_id": asset_id, "revision": revision, "units": "m",
-            "coordinate_space": "gltf-y-up", "front_axis": "+Z", "pivot": "bottom-center", "dimensions_m": dimensions,
-            "dimension_basis": "estimated", "scale_status": "metric-estimated", "confidence": None,
+            "coordinate_space": "gltf-y-up", "front_axis": "+Z", "pivot": "bottom-center", "dimensions_m": size,
+            "dimension_basis": "manual" if typed else "estimated", "scale_status": "manual" if typed else "metric-estimated", "confidence": None,
             "geometry_kind": "glb", "model_uri": f"/api/furniture/assets/{asset_id}/model.glb", "model_sha256": sha256,
             "manifest_uri": f"/api/furniture/assets/{asset_id}/asset.json", "object_index": index,
-            "title": f"{'테스트 테이블' if stub else '생성 가구'} · {record.get('label') or '가구'}", "generation_provider": info["provider"],
+            "title": title, **({"source_filename": source_filename} if source_filename else {}), "generation_provider": info["provider"],
             "provenance": {"sample_id": run_dir.name,
-                "method": "SAM3+MoGe-3 dimensions / " + ("SuperMat material prompt / " if material_inferred else "material inference disabled / ") + ("fixed Blender test table (GPT not called)" if stub else info["provider"]),
-                "implementation_revision": revision, "weights_id": "SAM3 + MoGe-3" + (" + SuperMat" if material_inferred else ""),
+                "method": measured_by + ("SuperMat material prompt / " if material_inferred else "material inference disabled / ") + ("fixed Blender test table (GPT not called)" if stub else info["provider"]),
+                "implementation_revision": revision, "weights_id": weights,
                 "scale_reference_used": False, "scale_reference_description": None}, "export": export}
         (directory / "asset.json").write_text(json.dumps(asset, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
         outcome["assets"].append(asset)

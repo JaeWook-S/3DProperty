@@ -419,8 +419,8 @@ export function createInteriorStudio(hooks) {
   const fnItem = id => fnItems().find(i => i.id === id) ?? null;
   const productOf = item => resolveFurnitureProduct(productConfig, item);
   const roomName = id => { const r = rooms().find(x => x.id === id); return r?.name_ko ?? r?.name ?? ''; };
-  const FN_CATEGORIES = [['all', '전체'], ['seat', '소파, 의자'], ['table', '테이블'], ['bed', '침대'], ['storage', '수납'], ['desk', '책상'], ['decor', '러그, 소품']];
-  const fnCategoryOf = def => { const k = `${def.kind} ${def.title}`; return /bed|crib|king|single|침대/i.test(k) ? 'bed' : /desk|책상/i.test(k) && !/kids/i.test(k) ? 'desk' : /coffee|dining|table|테이블|식탁/i.test(k) ? 'table' : /sofa|loveseat|armchair|chair|stool|소파|의자|체어/i.test(k) ? 'seat' : /shelf|wardrobe|console|sideboard|dresser|cabinet|책장|옷장|수납/i.test(k) ? 'storage' : 'decor'; };
+  const FN_CATEGORIES = [['all', '전체'], ['mine', '내 가구'], ['seat', '소파, 의자'], ['table', '테이블'], ['bed', '침대'], ['storage', '수납'], ['desk', '책상'], ['decor', '러그, 소품']];
+  const fnCategoryOf = def => { const k = `${def.kind} ${def.title}`; if (String(def.kind).startsWith('generated:')) return 'mine'; return /bed|crib|king|single|침대/i.test(k) ? 'bed' : /desk|책상/i.test(k) && !/kids/i.test(k) ? 'desk' : /coffee|dining|table|테이블|식탁/i.test(k) ? 'table' : /sofa|loveseat|armchair|chair|stool|소파|의자|체어/i.test(k) ? 'seat' : /shelf|wardrobe|console|sideboard|dresser|cabinet|책장|옷장|수납/i.test(k) ? 'storage' : 'decor'; };
   let fnCategory = 'all';
   // Kit thumbnails render one per frame so the tab opens instantly.
   const fnThumbs = new Map(), thumbQueue = [];
@@ -476,7 +476,7 @@ export function createInteriorStudio(hooks) {
       const card = el('button', { type: 'button', class: 'ix-card-material ix-card-furniture', 'data-kind': def.kind, title: `${def.title}${size ? ` ${size}` : ''} 놓기`, onclick: () => addFurniture(def.kind) });
       const img = el('span', { class: 'ix-thumb ix-fn-thumb' });
       fnThumb(def, img);
-      card.append(img, el('strong', { text: def.title.replace(/\s\d+\s*×\s*\d+cm$/, '') }), el('em', { text: product.price == null ? '가격 확인' : won(product.price) }));
+      card.append(img, el('strong', { text: def.title.replace(/\s\d+\s*×\s*\d+cm$/, '') }), el('em', { text: product.owned ? '고객 소유' : product.price == null ? '가격 확인' : won(product.price) }));
       grid.append(card);
     }
     const list = $('#ix-fn-list'); list.replaceChildren();
@@ -486,7 +486,7 @@ export function createInteriorStudio(hooks) {
     for (const item of shown) {
       const product = productOf(item), li = el('li', { class: `ix-item ix-item-furniture ${item.id === fnSelected ? 'selected' : ''}` });
       li.append(el('button', { type: 'button', class: 'ix-item-main', onclick: () => selectFurniture(item.id), onmouseenter: () => { fnHover = item.id; syncFurnitureGhost(); renderPlan(); }, onmouseleave: () => { fnHover = null; syncFurnitureGhost(); renderPlan(); } },
-        el('span', { class: 'ix-tag', text: product.price == null ? '-' : `${Math.round(product.price / 10000).toLocaleString('ko-KR')}만` }), el('span', { text: item.title })),
+        el('span', { class: 'ix-tag', text: product.owned ? '소유' : product.price == null ? '-' : `${Math.round(product.price / 10000).toLocaleString('ko-KR')}만` }), el('span', { text: item.title })),
         el('button', { type: 'button', class: 'ix-item-load', 'aria-label': `${item.title} 회전`, title: '90° 회전', text: '↻', onclick: () => rotateFurniture(item.id) }),
         el('button', { type: 'button', class: 'ix-item-remove', 'aria-label': `${item.title} 빼기`, text: '×', onclick: () => removeFurniture(item.id) }));
       list.append(li);
@@ -496,7 +496,7 @@ export function createInteriorStudio(hooks) {
     if (item) {
       const product = productOf(item), warnings = api.warnings(item.id);
       card.append(el('span', { class: 'ix-eyebrow', text: roomName(api.roomOf(item)) }), el('strong', { text: item.title }),
-        el('p', { text: `${Math.round(item.width * 100)} × ${Math.round(item.depth * 100)} cm ${product.price == null ? '가격 확인' : won(product.price)}` }));
+        el('p', { text: `${Math.round(item.width * 100)} × ${Math.round(item.depth * 100)} cm ${product.owned ? '고객 소유' : product.price == null ? '가격 확인' : won(product.price)}` }));
       if (warnings.length) card.append(el('p', { class: 'ix-caution', text: warnings[0].replace(/\s*\([^)]*\)\s*$/, '') }));
       card.append(el('div', { class: 'ix-row' }, el('button', { type: 'button', text: '↻ 회전', onclick: () => rotateFurniture() }), el('button', { type: 'button', class: 'ix-danger', text: '빼기', onclick: () => removeFurniture() })));
     }
@@ -1290,6 +1290,8 @@ export function createInteriorStudio(hooks) {
       record(); applyStructure(data.structure, { record: false }); finishes.restore(data.finishes ?? null); tileMethod = data.tileMethod ?? 'overlay';
       renderStructurePanel(); renderFinishPanel(); scheduleEstimate();
     },
+    // New furniture templates (e.g. a piece made in the background) show up in an open furniture tab.
+    refreshFurniture() { if (active && tab === 'furniture') renderFurniturePanel(); },
     open(nextTab = 'structure', roomId = null) { tab = nextTab; hooks.setMode('interior'); if (roomId && rooms().some(r => r.id === roomId)) chooseRoom(roomId); },
     get tab() { return tab; },
     refreshFurniture() { if (active) afterFurniture(); else scheduleEstimate(); },

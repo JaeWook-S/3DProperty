@@ -98,7 +98,7 @@ npm run dev
 ```
 
 - 서비스 시작 화면: http://localhost:5185 — 공간 선택·기존 가구 JSON 확인·이미지 등록과 측정. 웹 틀은 `apps/web/src/main.js`, `style.css`에서 이어 개발합니다.
-- 공간 Studio: http://localhost:5173 — 단지 탐색·꾸미기·가구 등록·둘러보기. 코드는 `src/walkthrough/`에 있습니다.
+- 공간 Studio: http://localhost:5173 — 단지 탐색·꾸미기·가구 등록·둘러보기. 코드는 `src/walkthrough/`에 있습니다. 가구 등록은 사진과 자유 형식 치수(선택)를 [가구 등록]으로 보내 서버 대기열에서 만들고, 위쪽 메뉴 **가구 처리**에서 진행을 봅니다. 완성된 가구는 인테리어 → 가구 → 내 가구(고객 소유)에 생깁니다.
 - 단독 둘러보기: http://localhost:5173/?studio=0&variant=expanded — 최신 112A 확장형 구조를 엽니다. 소파·테이블·4인 식탁·안방 침대·책상 배치를 포함합니다.
 
 두 화면은 직접 링크로 연결됩니다. 이미지 업로드·치수 측정 뒤 고정 Blender 테스트 테이블을 GLB로 생성하여 웹 미리보기와 Studio 배치·이동·회전·저장/복원을 지원합니다. GPT API는 호출하지 않으며 사진 속 형태를 재현한 모델은 아닙니다. 서버 Blender 설치와 실행은 [실행 안내](services/furniture_pipeline/README.md), 두 웹 화면의 통합 기록은 [웹 연동 문서](docs/web-integration.md)를 참고하세요.

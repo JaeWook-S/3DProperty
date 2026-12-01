@@ -1,6 +1,7 @@
-"""Single-GPU upload API. One active measurement; no database or queue."""
+"""Single-GPU upload API. Uploads queue up and one worker runs them in order; no database."""
 import asyncio
 from contextlib import asynccontextmanager
+from datetime import datetime, timedelta, timezone
 import io
 import json
 import logging
@@ -8,20 +9,24 @@ import os
 from pathlib import Path
 import re
 import shutil
-import threading
 import uuid
 
-from fastapi import BackgroundTasks, FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from PIL import Image, UnidentifiedImageError
 from starlette.responses import FileResponse, JSONResponse
 
+from services.furniture_pipeline.api.jobs import JobQueue, QueueFull
 from services.furniture_pipeline.config import MAX_UPLOAD_BYTES, Settings
-from services.furniture_pipeline.pipeline.run_measurement import run_measurement, stop_active_workers
+from services.furniture_pipeline.pipeline.run_measurement import measure_from_text, run_measurement, stop_active_workers
 from services.furniture_pipeline.pipeline.build_assets import ASSET_ID, build_assets
 
 LOG = logging.getLogger("uvicorn.error")
 FORMATS = {"JPEG": ".jpg", "PNG": ".png", "WEBP": ".webp"}
+MEDIA_TYPES = {".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
+MAX_DIMENSIONS_TEXT = 2000
+INTERRUPTED = "서버가 다시 시작돼 처리가 중단됐어요. 다시 등록해 주세요."
+FAILED_LISTED_FOR = timedelta(hours=24)
 
 
 def inspect_image(data):
@@ -47,19 +52,64 @@ def write_job(directory, payload):
     temporary.replace(directory / "job.json")
 
 
-def create_app(settings=None, runner=None, asset_builder=None):
+def created_at(job, path):
+    """When the job was registered; jobs written before created_at existed use the file time."""
+    try:
+        return datetime.fromisoformat(job["created_at"])
+    except (KeyError, TypeError, ValueError):
+        return datetime.fromtimestamp(path.stat().st_mtime, timezone.utc)
+
+
+def create_app(settings=None, runner=None, asset_builder=None, queue_limit=20, text_runner=None):
     settings = settings or Settings.from_env()
     runner = runner or run_measurement
+    text_runner = text_runner or measure_from_text
     asset_builder = asset_builder or build_assets
+
+    def execute(job, directory, image):
+        def progress(stage):
+            job.update(status="running", stage=stage)
+            write_job(directory, job)
+            LOG.info("[measurement %s] stage=%s", job["job_id"], stage)
+        try:
+            progress("preprocessing")
+            text = job.get("input", {}).get("dimensions_text")
+            if job.get("mode") == "dimensions_text" and text:  # typed dimensions: no SAM3 or MoGe-3
+                result = text_runner(settings, image, directory, text, progress=progress)
+            else:
+                result = runner(settings, image, directory, progress=progress)
+            if settings.generate_3d:
+                try:
+                    result["generation"] = asset_builder(settings, image, directory, result, progress=progress,
+                                                         source_filename=job.get("input", {}).get("filename"))
+                except Exception as error:
+                    LOG.exception("[generation %s] failed; measurement preserved", job["job_id"])
+                    provider = os.getenv("PIPELINE_CODE_PROVIDER", "stub").strip()
+                    result["generation"] = {"status": "failed", "provider": "stub-no-api" if provider == "stub" else provider,
+                        "assets": [], "errors": [], "message": str(error)}
+            (directory / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
+            job.update(status="completed", stage="completed", result=result)
+        except Exception as error:
+            LOG.exception("[measurement %s] failed", job["job_id"])
+            job.update(status="failed", stage="failed", error=str(error))
+        finally:
+            write_job(directory, job)
+
+    queue = JobQueue(execute, queue_limit)
+    # Jobs record the server process that took them: queued/running jobs of an earlier process were
+    # cut off by a restart. (Asking the queue instead would misreport a job finishing right now.)
+    boot = uuid.uuid4().hex
+
     @asynccontextmanager
     async def lifespan(app):
         yield
+        queue.stop()
         stop_active_workers()
 
-    app = FastAPI(title="3DProperty furniture measurement", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="3DProperty furniture measurement", version="0.2.0", lifespan=lifespan)
+    app.state.queue = queue
+    app.state.boot = boot
     app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins), allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
-    busy = threading.Lock()
-    active = {"job_id": None}
 
     @app.middleware("http")
     async def limit_body(request, call_next):
@@ -75,45 +125,28 @@ def create_app(settings=None, runner=None, asset_builder=None):
     @app.get("/health")
     def health():
         missing = settings.missing_environments()
-        return {"status": "ok", "ready": not missing, "busy": busy.locked(), "missing_environments": missing,
-            "generate_3d": settings.generate_3d, "supermat_enabled": settings.supermat_enabled,
+        return {"status": "ok", "ready": not missing, "busy": queue.running is not None, "queued": queue.waiting,
+            "missing_environments": missing, "generate_3d": settings.generate_3d, "supermat_enabled": settings.supermat_enabled,
             "blender_ready": settings.blender_executable.is_file() and os.access(settings.blender_executable, os.X_OK)}
 
-    def execute(job, directory, image):
-        def progress(stage):
-            job.update(status="running", stage=stage)
-            write_job(directory, job)
-            LOG.info("[measurement %s] stage=%s", job["job_id"], stage)
-        try:
-            result = runner(settings, image, directory, progress=progress)
-            if settings.generate_3d:
-                try:
-                    result["generation"] = asset_builder(settings, image, directory, result, progress=progress)
-                except Exception as error:
-                    LOG.exception("[generation %s] failed; measurement preserved", job["job_id"])
-                    provider = os.getenv("PIPELINE_CODE_PROVIDER", "stub").strip()
-                    result["generation"] = {"status": "failed", "provider": "stub-no-api" if provider == "stub" else provider,
-                        "assets": [], "errors": [], "message": str(error)}
-            (directory / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
-            job.update(status="completed", stage="completed", result=result)
-        except Exception as error:
-            LOG.exception("[measurement %s] failed", job["job_id"])
-            job.update(status="failed", stage="failed", error=str(error))
-        finally:
-            try:
-                write_job(directory, job)
-            finally:
-                active["job_id"] = None
-                busy.release()
+    def job_directory(job_id):
+        if not re.fullmatch(r"[a-f0-9]{32}", job_id) or not (settings.runtime_dir / job_id / "job.json").is_file():
+            raise HTTPException(404, "작업을 찾을 수 없습니다.")
+        return settings.runtime_dir / job_id
+
+    def current(job):
+        """A queued or running job from an earlier server process was cut off by a restart."""
+        if job.get("status") in {"accepted", "queued", "running"} and job.get("boot") != boot:
+            return {**job, "status": "failed", "stage": "failed", "error": INTERRUPTED}
+        return job
 
     @app.post("/api/furniture/measure", status_code=202)
-    async def upload(background_tasks: BackgroundTasks, image: UploadFile = File(...)):
+    async def upload(image: UploadFile = File(...), dimensions_text: str | None = Form(None)):
         directory = None
-        retained = False
         try:
-            if not busy.acquire(blocking=False):
-                raise HTTPException(409, "다른 이미지를 측정하고 있습니다. 완료 후 다시 선택해 주세요.")
-            retained = True
+            text = (dimensions_text or "").replace("\r\n", "\n").replace("\r", "\n").strip()
+            if len(text) > MAX_DIMENSIONS_TEXT:
+                raise HTTPException(400, f"치수는 {MAX_DIMENSIONS_TEXT:,}자 이하로 입력해 주세요.")
             if missing := settings.missing_environments():
                 raise HTTPException(503, "서버 모델 환경 설치가 필요합니다: " + ", ".join(missing))
             data = bytearray()
@@ -130,37 +163,81 @@ def create_app(settings=None, runner=None, asset_builder=None):
             # Never use a client-supplied name as a filesystem path.
             target = directory / ("upload" + FORMATS[info["format"]])
             target.write_bytes(data)
-            job = {"job_id": job_id, "status": "accepted", "stage": "uploaded", "input": {
+            job = {"job_id": job_id, "status": "queued", "stage": "queued", "mode": "dimensions_text" if text else "measure", "boot": boot,
+                "created_at": datetime.now(timezone.utc).isoformat(), "input": {
                 "filename": Path((image.filename or "image").replace("\\", "/")).name,
-                "mime_type": image.content_type, "bytes": len(data), **info,
+                "mime_type": image.content_type, "bytes": len(data), **info, **({"dimensions_text": text} if text else {}),
             }}
             write_job(directory, job)
-            active["job_id"] = job_id
+            try:
+                position = queue.submit(job, directory, target)
+            except QueueFull:
+                raise HTTPException(429, "처리할 가구가 많아요. 잠시 뒤 다시 등록해 주세요.") from None
             LOG.info("[upload %s] %s", job_id, json.dumps(job["input"], ensure_ascii=False))
-            background_tasks.add_task(execute, job, directory, target)
-            retained = False  # Background task now owns the GPU slot.
-            return {**job, "status_url": f"/api/furniture/jobs/{job_id}"}
-        except Exception:
-            if directory is not None:
-                shutil.rmtree(directory)
-            raise
+            directory = None  # The queue now owns the job folder.
+            return {**job, "status_url": f"/api/furniture/jobs/{job_id}", "position": position}
         finally:
             await image.close()
-            if retained:
-                busy.release()
+            if directory is not None:
+                shutil.rmtree(directory)
+
+    def listed_job(job, path, now):
+        """(registered, list entry) for a job the list shows, else None."""
+        job = current(job)
+        registered = created_at(job, path)
+        generation = job.get("result", {}).get("generation", {})
+        if job.get("dismissed") or (job["status"] == "completed" and generation.get("assets")):
+            return None
+        status, error = job["status"], job.get("error")
+        if status == "completed":  # finished without a furniture model
+            status, error = "failed", generation.get("message") or "가구 3D를 만들지 못했어요."
+        if status == "failed" and now - registered > FAILED_LISTED_FOR:
+            return None
+        return (registered, {"job_id": job["job_id"], "status": status, "stage": job.get("stage"),
+            "mode": job.get("mode", "measure"), "position": queue.position(job["job_id"]),
+            "filename": job.get("input", {}).get("filename"), "created_at": registered.isoformat(), "error": error,
+            "image_url": f"/api/furniture/jobs/{job['job_id']}/image"})
+
+    @app.get("/api/furniture/jobs")
+    def list_jobs():
+        """Jobs still waiting or running, then failures of the last day nobody dismissed; oldest first."""
+        listed, now = [], datetime.now(timezone.utc)
+        for path in settings.runtime_dir.glob("*/job.json"):
+            name = path.parent.name
+            if not re.fullmatch(r"[a-f0-9]{32}", name):
+                continue
+            try:
+                # Records untouched for a day are finished or interrupted: never listed, so not read.
+                if queue.position(name) is None and now - datetime.fromtimestamp(path.stat().st_mtime, timezone.utc) > FAILED_LISTED_FOR:
+                    continue
+                entry = listed_job(json.loads(path.read_text(encoding="utf-8")), path, now)
+            except (OSError, ValueError, KeyError, TypeError, AttributeError):
+                continue  # one unreadable record never hides the others
+            if entry:
+                listed.append(entry)
+        return {"jobs": [entry for _, entry in sorted(listed, key=lambda item: item[0])]}
 
     @app.get("/api/furniture/jobs/{job_id}")
     def job_status(job_id: str):
-        if not re.fullmatch(r"[a-f0-9]{32}", job_id):
-            raise HTTPException(404, "작업을 찾을 수 없습니다.")
-        path = settings.runtime_dir / job_id / "job.json"
-        if not path.is_file():
-            raise HTTPException(404, "작업을 찾을 수 없습니다.")
-        job = json.loads(path.read_text(encoding="utf-8"))
         # Saved results remain readable after restart. Unfinished work cannot resume.
-        if job["status"] in {"accepted", "running"} and active["job_id"] != job_id:
-            job.update(status="failed", stage="failed", error="서버 실행이 중단됐습니다. 이미지를 다시 선택해 주세요.")
-        return job
+        return current(json.loads((job_directory(job_id) / "job.json").read_text(encoding="utf-8")))
+
+    @app.get("/api/furniture/jobs/{job_id}/image")
+    def job_image(job_id: str):
+        upload = next(job_directory(job_id).glob("upload.*"), None)
+        if upload is None or upload.suffix not in MEDIA_TYPES:
+            raise HTTPException(404, "등록한 사진이 없습니다.")
+        return FileResponse(upload, media_type=MEDIA_TYPES[upload.suffix], headers={"Cache-Control": "private, max-age=86400"})
+
+    @app.post("/api/furniture/jobs/{job_id}/dismiss")
+    def dismiss_job(job_id: str):
+        directory = job_directory(job_id)
+        job = json.loads((directory / "job.json").read_text(encoding="utf-8"))
+        if current(job)["status"] in {"queued", "running"}:
+            raise HTTPException(409, "처리 중인 가구는 지울 수 없어요.")
+        job["dismissed"] = True
+        write_job(directory, job)
+        return {"ok": True}
 
     def published_asset(asset_id):
         match = ASSET_ID.fullmatch(asset_id)

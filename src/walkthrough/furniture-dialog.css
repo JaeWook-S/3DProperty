@@ -14,28 +14,16 @@
 #furniture-panel :is(h2, h3, h4) { margin: 0; }
 #furniture-panel h2 { font-size: 22px; }
 #furniture-panel h3 { font-size: 17px; }
-#furniture-panel :is(.furniture-dialog-heading, .measurement-heading, .dimensions, .generated-actions, .example-actions) {
+#furniture-panel .furniture-dialog-heading {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
 }
-#furniture-panel :is(.measurement-card, .import-card, .result-card:not(:empty)) {
+#furniture-panel .measurement-card {
   margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line);
 }
-#furniture-panel .example-actions { justify-content: start; margin-top: 12px; }
-#furniture-panel :is(button, .file-button) {
+#furniture-panel button {
   display: inline-block; border: 1px solid var(--line-strong); padding: 8px 12px; border-radius: 5px;
   background: #fff; color: var(--ink); font: inherit; cursor: pointer;
 }
 #furniture-panel .primary { background: var(--brand); border-color: var(--brand); color: #fff; }
-#furniture-panel .file-button { margin-top: 12px; }
 #furniture-panel a { color: var(--brand); }
-#furniture-panel .unit-label { display: flex; align-items: center; gap: 8px; margin: 12px 0; }
-#furniture-panel .unit-label select { width: auto; margin: 0; }
-#furniture-panel .dimensions { justify-content: start; gap: 20px; }
-#furniture-panel .dimensions strong { display: block; }
-#furniture-panel :is(.measurement-object, .generated-asset, .provenance, .raw-json) { margin-top: 14px; }
-#furniture-panel .generated-preview { height: 210px; }
-#furniture-panel .generated-preview canvas { width: 100%; height: 100%; }
-#furniture-panel .provenance { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; }
-#furniture-panel .provenance dd { margin: 0; overflow-wrap: anywhere; }
-#furniture-panel pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 #furniture-panel [hidden] { display: none; }
