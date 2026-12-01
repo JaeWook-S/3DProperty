@@ -9,14 +9,14 @@
 → GPT-6 Astra (xhigh) → Blender Python → 기존 Blender 실행기 → GLB → 웹
 ```
 
-SuperMat 기본값은 `PIPELINE_SUPERMAT_ENABLED=false`입니다. H200 등 GPU 사용 허가를 받은 후 별도로 활성화하며, 로컬 기본 모델/체크포인트가 준비되어야 합니다. 이 설정과 유료 GPT 어댑터 선택은 독립적입니다.
+SuperMat은 기본으로 켜져 있습니다(`PIPELINE_SUPERMAT_ENABLED=true`, 끄려면 `false`). `setup_supermat.sh` 환경과 `SuperMat/checkpoints/supermat.pth`가 필요하고, Stable Diffusion 기본 모델은 첫 실행 때 자동으로 받습니다. 이 설정과 유료 GPT 어댑터 선택은 독립적입니다.
 
 ## 필요한 것
 
 - 서버에서 사용할 **OpenAI API 키**: [API 키 관리](https://platform.openai.com/api-keys).
 - 해당 API 프로젝트의 **`gpt-6-astra` 모델 접근 권한**, 사용 가능한 결제·크레딧 및 요청 한도.
 - 서버에서 `https://api.openai.com`으로 연결할 수 있는 HTTPS 네트워크.
-- SAM3·MoGe3·Blender 환경과 가중치. SuperMat 활성화 시에만 별도 SuperMat 환경과 로컬 기본 모델/체크포인트.
+- SAM3·MoGe3·Blender 환경과 가중치. SuperMat 환경(`setup_supermat.sh`)과 체크포인트(끈 경우 불필요, 기본 모델은 첫 실행 때 자동 다운로드).
 - API 환경에 설치할 OpenAI Python SDK. 아래 명령으로 추가합니다.
 
 API 키는 서버의 `services/furniture_pipeline/.env`에만 입력합니다. 웹이나 Mac의 `runyour.env`, Git에 올리는 `.env.example`에는 실제 키를 넣지 않습니다. `.env`는 기존 `.gitignore`에서 제외하고 있습니다.

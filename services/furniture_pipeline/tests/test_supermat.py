@@ -17,6 +17,7 @@ import numpy as np
 from PIL import Image
 
 from services.furniture_pipeline.api.main import create_app
+from services.furniture_pipeline.config import Settings
 from services.furniture_pipeline.pipeline import code_provider
 from services.furniture_pipeline.pipeline.material_prompt import prepare_material_prompt
 from services.furniture_pipeline.tests.test_api import image_bytes
@@ -67,6 +68,32 @@ class SuperMatTests(unittest.TestCase):
         return replace(settings_for(directory), generate_3d=True, supermat_enabled=True,
             blender_executable=Path(shutil.which("true")), supermat_python=Path(sys.executable),
             supermat_checkpoint=checkpoint)
+
+    def test_supermat_runs_by_default_unless_turned_off(self):
+        """Once setup_supermat.sh has installed it, every upload runs SuperMat (as on 2026-10-25)."""
+        with patch("services.furniture_pipeline.config.load_dotenv"):
+            with patch.dict(os.environ, {}, clear=True):
+                self.assertTrue(Settings.from_env().supermat_enabled)
+            with patch.dict(os.environ, {"PIPELINE_SUPERMAT_ENABLED": "false"}, clear=True):
+                self.assertFalse(Settings.from_env().supermat_enabled)
+
+    def test_supermat_fetches_its_base_model_on_first_use(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary) / JOB_ID
+            directory.mkdir()
+            original = directory / "upload.png"
+            original.write_bytes(image_bytes())
+            canonical, mask = material_fixture(directory)
+            measurement = {"objects": [RECORD | {"mask_path": str(mask)}], "artifacts": {"input": str(canonical)}}
+            commands = []
+            def worker(command, settings, timeout=None):
+                commands.append(command)
+                material_worker(command, settings, timeout)
+            with patch("services.furniture_pipeline.pipeline.material_prompt.run_worker", side_effect=worker):
+                prepare_material_prompt(self.configured(temporary), original, directory,
+                    measurement["objects"][0], 0, DIMENSIONS, measurement)
+            inference = next(command for command in commands if "--output-dir" in command)
+            self.assertIn("--allow-model-download", inference)
 
     def test_disabled_material_inference_never_launches_workers_or_requires_weights(self):
         with tempfile.TemporaryDirectory() as temporary:

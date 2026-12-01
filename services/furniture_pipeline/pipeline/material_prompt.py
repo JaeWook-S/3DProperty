@@ -59,11 +59,13 @@ def prepare_material_prompt(settings, image_path, run_dir, record, index, dimens
 
     progress("supermat")
     output_root = directory / "maps"
+    # The first run fetches the Stable Diffusion base model into HF_HOME (runtime/model-cache);
+    # later runs reuse that cache.
     run_worker([str(settings.supermat_python), str(PROJECT_ROOT / "SuperMat/inference_supermat.py"),
                 "--input", str(foreground), "--output-dir", str(output_root),
                 "--checkpoint", str(settings.supermat_checkpoint),
                 "--base-model", settings.supermat_base_model, "--device", settings.supermat_device,
-                "--image-size", str(settings.supermat_image_size), "--seed", "0"], settings)
+                "--image-size", str(settings.supermat_image_size), "--seed", "0", "--allow-model-download"], settings)
     maps_dir = output_root / foreground.stem
     maps = {name: str(maps_dir / f"{name}.png") for name in ("albedo", "roughness", "metallic")}
     if not all(Path(path).is_file() for path in maps.values()):
