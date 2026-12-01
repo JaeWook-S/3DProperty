@@ -23,8 +23,10 @@ export function archisketchWebData(source) {
     // Exterior glazing stays fixed: no walkable exit into the sky.
     if (o.kind === 'sliding' && (!a || !b)) return [];
     const name = o.id === 'door-00' ? '현관문' : `${[a, b].filter(Boolean).map(r => r.name_ko).join(' / ')} ${o.kind === 'sliding' ? '미닫이문' : '문'}`;
+    // `opening`: the doorway across the wall (x1, z1, x2, z2), so planners can keep it clear.
+    const half = o.width_m / 2, opening = alongX ? [x - half, z, x + half, z] : [x, z - half, x, z + half];
     const common = {id: `archisketch:${unitType==='112A'?'112a:':''}${source.variant}:${o.id}`, name, adapter: 'exported', exportedPose: 'closed',
-      sourceOpening: o.id, operationBasis: 'provisional_hinge_or_slide_direction', width: o.width_m, height: o.height_m};
+      sourceOpening: o.id, operationBasis: 'provisional_hinge_or_slide_direction', width: o.width_m, height: o.height_m, opening};
     if (o.kind === 'door') {
       // User-sized leaf; hinges are absent from the source contract. Opening
       // toward the adjacent small room is a provisional review convention.

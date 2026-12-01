@@ -46,6 +46,30 @@ export function doorFootprints(definitions) {
     }));
 }
 
+// Doorways one walks through, as segments across the wall (exported plans record them).
+export function doorOpenings(definitions) {
+  return definitions.filter(d=>d.opening).map(d=>({segment:d.opening,title:d.name}));
+}
+const pointToSegment=(px,pz,[ax,az,bx,bz])=>{
+  const dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((px-ax)*dx+(pz-az)*dz)/(dx*dx+dz*dz||1)));
+  return Math.hypot(px-ax-t*dx,pz-az-t*dz);
+};
+const crosses=([ax,az,bx,bz],[cx,cz,dx,dz])=>{
+  const side=(px,pz,qx,qz,rx,rz)=>Math.sign((qx-px)*(rz-pz)-(qz-pz)*(rx-px));
+  return side(ax,az,bx,bz,cx,cz)!==side(ax,az,bx,bz,dx,dz)&&side(cx,cz,dx,dz,ax,az)!==side(cx,cz,dx,dz,bx,bz);
+};
+/** Shortest distance (m) between an item's footprint and a segment; 0 when they touch. */
+export function gapToSegment(item,segment) {
+  const c=corners(item),edges=c.map((p,i)=>[...p,...c[(i+1)%4]]);
+  if(edges.some(e=>crosses(e,segment))||pointInFootprint(item,segment[0],segment[1]))return 0;
+  return Math.min(...c.map(([x,z])=>pointToSegment(x,z,segment)),
+    ...edges.flatMap(e=>[pointToSegment(segment[0],segment[1],e),pointToSegment(segment[2],segment[3],e)]));
+}
+const pointInFootprint=(item,x,z)=>{
+  const c=Math.cos(item.angle),s=Math.sin(item.angle),dx=x-item.x,dz=z-item.z;
+  return Math.abs(dx*c-dz*s)<=item.width/2&&Math.abs(dx*s+dz*c)<=item.depth/2;
+};
+
 export function placementWarnings(item,room,others,obstacles,doors=[],clearance=.6) {
   if(![item.x,item.z,item.angle].every(Number.isFinite))return ['위치와 회전값을 확인해 주세요.'];
   const warnings=[], [x1,z1,x2,z2]=room.bounds_m;

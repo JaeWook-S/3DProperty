@@ -6,8 +6,9 @@
 //   _home/<plan>.webp            cutaway of each plan as delivered (the home page's 우리 집 card)
 //   _concepts/<concept>-<plan>.webp  living room of a concept no 집들이 uses (최근 적용한 테마)
 // Run the viewer first (npm run dev), then:
-//   node tools/house-tours/render-tours.mjs [168c] [tour-id ... | homes | concepts]
-// `168c` renders 168C 확장형 only (every 집들이 and concept unless ids are given).
+//   node tools/house-tours/render-tours.mjs [168c | expanded | basic] [tour-id ... | homes | concepts]
+// A plan name renders that plan only (168C 확장형, 112A 확장형, 112A 기본형; several may be given),
+// every 집들이 and concept unless ids are given.
 import { chromium } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { TOURS } from '../../src/house-tours/tours.js';
@@ -17,8 +18,9 @@ const BASE = process.env.VIEWER_URL ?? 'http://127.0.0.1:5173/';
 const OUT = new URL('../../assets/house-tours/', import.meta.url);
 const SIZE = { width: 1440, height: 900 };
 const only = new Set(process.argv.slice(2));
-const only168c = only.delete('168c');
-const PLANS = only168c ? ['168c-expanded'] : ['168c-expanded', 'expanded', 'basic'];
+const picked = Object.entries({ '168c': '168c-expanded', expanded: 'expanded', basic: 'basic' })
+  .filter(([arg]) => only.delete(arg)).map(([, plan]) => plan);
+const PLANS = picked.length ? picked : ['168c-expanded', 'expanded', 'basic'];
 
 const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
 const page = await browser.newPage({ viewport: SIZE });
@@ -106,7 +108,7 @@ if (!only.size || only.has('concepts')) {
     }
   }
 }
-if (!only168c && (!only.size || only.has('homes'))) {
+if (!picked.length && (!only.size || only.has('homes'))) {
   for (const plan of ['expanded', 'basic']) {
     console.log(`_home/${plan}`);
     await open(plan);

@@ -434,8 +434,11 @@ export function createHouseTours(hooks, concepts) {
 
   // --- previewing a theme in 우리 집, in 3D ------------------------------------------------
   const VIEWS = {
-    // From the window corner across the sofa toward the kitchen and dining table.
-    'Living front': ([x1, z1, x2, z2]) => [[x1 + 0.45, z2 - 0.42, x2 - 0.7, z1 - 0.2], [x1 + 0.85, z1 + 0.45, x2 - 0.6, (z1 + z2) / 2 + 0.6]],
+    // From the window corner across the sofa toward the kitchen and dining table, else from the
+    // dining side toward the sofa and window (a little further in when a lamp or plant, kept off
+    // the bedroom door, stands in that corner).
+    'Living front': ([x1, z1, x2, z2]) => [[x1 + 0.45, z2 - 0.42, x2 - 0.7, z1 - 0.2], [x1 + 0.85, z1 + 0.45, x2 - 0.6, (z1 + z2) / 2 + 0.6],
+      [x1 + 1.45, z1 + 0.5, x2 - 0.6, (z1 + z2) / 2 + 0.6]],
     // Small rooms: from the window side toward the door, else from the door toward the window.
     'Bedroom west': ([x1, z1, x2, z2]) => [[x1 + 0.9, z2 - 0.36, x2 - 0.17, z1 + 0.27], [x2 - 0.5, z1 + 0.55, x1 + 0.5, z2 - 0.35]],
     'Bedroom center': ([x1, z1, x2, z2]) => [[x2 - 0.46, z1 + 0.77, x1 + 0.1, z2 - 0.2], [x1 + 0.6, z2 - 0.3, x2 - 0.3, z1 + 0.3]],

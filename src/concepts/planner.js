@@ -4,9 +4,28 @@
 // only exist in the GLB are checked by the browser tests.
 import { FURNITURE, MODEL_FURNITURE, FACING, footprint } from './furniture-spec.js';
 import { CONCEPTS, NEEDS, PALETTES } from './catalog.js';
-import { placementWarnings, placementError, doorFootprints } from '../walkthrough/layout.js';
+import { placementWarnings, placementError, doorFootprints, doorOpenings, gapToSegment, overlap, corners } from '../walkthrough/layout.js';
+import { pointInRoom } from '../walkthrough/minimap-geometry.js';
 
 export const CLEARANCE_WARNING = '가구 사이 여유가 60cm 미만일 수 있어요.';
+// Floor lamps and plants are dressing (kit pieces and 집들이 set pieces alike): they keep 60 cm
+// off every doorway, on both sides, so walking through stays easy, and a lamp and a plant take
+// separate spots rather than one corner together.
+export const DOOR_CLEARANCE = 0.6;
+export const DECOR_SPACING = 1.0;
+const standingDecor = (kind) => {
+  const base = FURNITURE[kind]?.baseKind ?? kind;
+  return base === 'floorLamp' || base === 'plant' ? base : null;
+};
+// Where catalog decor stands (catalog.js corners()): four corners and the middles of the walls.
+const ROOM_SPOTS = [['min', 'max'], ['max', 'max'], ['min', 'min'], ['max', 'min'], ['mid', 'max'], ['mid', 'min']]
+  .map(([x, z]) => ({ x: [x, x === 'mid' ? 0 : .06], z: [z, .06] }));
+// Offsets along the wall(s) a corner or wall spec stands against: 15 cm steps, nearest first.
+const slides = (option) => {
+  const walls = [['min', 'max'].includes(option.z?.[0]) && 'x', ['min', 'max'].includes(option.x?.[0]) && 'z'].filter(Boolean), steps = [];
+  for (let k = 1; k <= 8; k++) for (const sign of [1, -1]) for (const axis of walls) steps.push({ axis, offset: sign * k * .15 });
+  return steps;
+};
 
 function along([mode, value = 0], low, high, extent) {
   if (mode === 'min') return low + value + extent / 2;
@@ -34,9 +53,17 @@ export function resolveSpec(spec, room) {
  * concept can be compared piece by piece (src/house-tours/fit.js).
  */
 export function planConcept(concept, { variant, rooms, doors = [], existing = [], obstacles = [], search = false }) {
-  const doorAreas = doorFootprints(doors);
+  const doorAreas = doorFootprints(doors), doorways = doorOpenings(doors);
   const placed = existing.map((item) => ({ ...item }));
-  const placements = [], skipped = [], notes = [];
+  const placements = [], skipped = [], notes = [], moving = [];
+  // A floor lamp or plant spot is refused beside a doorway or beside the other kind in its room.
+  const crowdsDecor = (item, kind, roomId) => {
+    const decor = standingDecor(kind);
+    if (!decor) return false;
+    if (doorways.some(({ segment }) => gapToSegment(item, segment) < DOOR_CLEARANCE)) return true;
+    const reach = { ...item, width: item.width + 2 * DECOR_SPACING, depth: item.depth + 2 * DECOR_SPACING };
+    return placements.some((p) => p.room === roomId && standingDecor(p.kind) && standingDecor(p.kind) !== decor && overlap(reach, p, 0));
+  };
   concept.items.forEach((base, index) => {
     let spec = base;
     if (base.variants && Object.hasOwn(base.variants, variant)) {
@@ -50,11 +77,10 @@ export function planConcept(concept, { variant, rooms, doors = [], existing = []
     const room = [].concat(spec.room).map((id) => rooms.find((r) => r.id === id)).find(Boolean);
     if (!room) { skipped.push({ index, kind: spec.kind, room: [].concat(spec.room)[0], reason: '이 평면에 없는 공간이에요.' }); return; }
     const options = [spec, ...(spec.candidates ?? []).map((candidate) => ({ ...spec, ...candidate }))];
+    const poses = options.map((option, optionIndex) => ({ option, optionIndex, item: { id: `${concept.id}-${index}`, ...resolveSpec(option, room) } }));
+    const candidates = [...poses];
     // Search near catalog poses against the actual cupboards and hinges. Keep the
     // original option index when moving a candidate so house tours can compare it.
-    const candidates = options.map((option, optionIndex) => ({
-      option, optionIndex, item: { id: `${concept.id}-${index}`, ...resolveSpec(option, room) },
-    }));
     if (search && !spec.optional) {
       for (const [optionIndex, option] of options.entries()) {
         const preferred = resolveSpec(option, room), extent = footprint(option.kind, option.face);
@@ -69,21 +95,54 @@ export function planConcept(concept, { variant, rooms, doors = [], existing = []
         candidates.push(...nearby);
       }
     }
-    for (const {option, optionIndex, item} of candidates) {
-      if (placementError(item, room, placed, obstacles)) continue;
-      const issues = placementWarnings(item, room.validationRoom || room, placed, obstacles, doorAreas)
-        .filter((message) => !(option.allowClose && message === CLEARANCE_WARNING));
-      if (issues.length) continue;
+    const fits = ({ option, item }, { close = false, others = placed } = {}) => !placementError(item, room, others, obstacles)
+      && !placementWarnings(item, room.validationRoom || room, others, obstacles, doorAreas)
+        .some((message) => !((option.allowClose || close) && message === CLEARANCE_WARNING));
+    const place = ({ option, optionIndex, item }, close = false) => {
       placed.push(item);
       if(option.kind!==spec.kind)notes.push(FURNITURE[spec.kind].title+' 대신 '+FURNITURE[option.kind].title+'으로 공간에 맞췄어요.');
       placements.push({ ...item, index, option: optionIndex, overridden, note: overridden ? spec.note : undefined,
         room: room.id, face: option.face, title: FURNITURE[option.kind].title,
-        allowClose: Boolean(option.allowClose), why: option.why });
+        allowClose: Boolean(option.allowClose || close), why: option.why });
+    };
+    const lacking = { index, kind: spec.kind, room: room.id, optional: Boolean(spec.optional), reason: '이 평면에서는 공간이 부족해요.' };
+    const found = candidates.find((candidate) => fits(candidate));
+    if (!found) { skipped.push(lacking); return; }
+    // A floor lamp or plant whose spot crowds a doorway or the other kind holds that spot while
+    // the rest is placed, so furniture lands exactly as before, and then moves (below).
+    if (crowdsDecor(found.item, found.option.kind, room.id)) {
+      const hold = { ...found.item, id: `${found.item.id}:held` };
+      // Its own spots first, then the room's corners and wall middles (a set piece names one spot),
+      // real corners before wall middles before spots on a planning zone's open edge.
+      const walls = (item) => {
+        const c = corners(item), xs = c.map((p) => p[0]), zs = c.map((p) => p[1]), wall = room.validationRoom || room;
+        const [x1, x2, z1, z2] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)], mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
+        return [[x1 - .1, mz], [x2 + .1, mz], [mx, z1 - .1], [mx, z2 + .1]].filter(([x, z]) => !pointInRoom(wall, x, z)).length;
+      };
+      const spots = [...poses, ...ROOM_SPOTS.map((spot, i) => {
+        const option = { ...spec, ...spot };
+        return { option, optionIndex: poses.length + i, item: { id: found.item.id, ...resolveSpec(option, room) } };
+      }).sort((a, b) => walls(b.item) - walls(a.item))];
+      placed.push(hold);
+      moving.push({ hold, spots, fits, place, room, lacking });
       return;
     }
-    skipped.push({ index, kind: spec.kind, room: room.id, optional: Boolean(spec.optional), reason: '이 평면에서는 공간이 부족해요.' });
+    place(found);
   });
-  return { placements, skipped, notes };
+  // Moving lamps and plants slide sideways along the wall they stand against (nearest first, up to
+  // 1.2 m) before trying the next corner. They keep 60 cm from furniture where they can and else
+  // stand nearer to it, as the 집들이 sets' pieces do, so a moved piece is not dropped.
+  for (const { hold } of moving) placed.splice(placed.indexOf(hold), 1);
+  for (const { spots, fits, place, room, lacking } of moving) {
+    const candidates = spots.flatMap((pose) => [pose, ...slides(pose.option).map(({ axis, offset }) => ({ ...pose, item: { ...pose.item, [axis]: pose.item[axis] + offset } }))]);
+    const clear = (candidate) => !crowdsDecor(candidate.item, candidate.option.kind, room.id);
+    const found = candidates.find((candidate) => fits(candidate) && clear(candidate))
+      ?? candidates.find((candidate) => fits(candidate, { close: true }) && clear(candidate));
+    if (found) place(found, !fits(found));
+    else skipped.push(lacking);
+  }
+  const byIndex = (a, b) => a.index - b.index;
+  return { placements: placements.sort(byIndex), skipped: skipped.sort(byIndex), notes };
 }
 
 /** Sleeping places, desks, dining seats and play/storage pieces a layout provides. */
