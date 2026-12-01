@@ -1,44 +1,33 @@
-# 이미지 → 측정·SuperMat → 프롬프트 → Blender → 웹
+# 이미지 → 측정·SuperMat → 프롬프트 → Blender → 웹 (서버 세팅 T4 기준 약 25분)
 
-모든 명령은 **`3DProperty` 루트**에서 실행합니다. SAM3+MoGe-3의 **깊이·높이·너비**와 SuperMat의 **재질 프롬프트**를 준비하고, 선택한 코드 생성기를 통해 가구 1개를 Blender에서 생성합니다. 측정에 성공한 첫 가구를 사용하며, 다른 가구의 측정 결과도 그대로 보존합니다.
-
-**`feat/gpt-astra-furniture` 브랜치는 GPT-6 Astra / `xhigh` 연결을 제공합니다.** 기존 서버의 API SDK 설치와 `.env` 전환 절차는 [GPT API 가이드](GPT_API.md)를 따릅니다. 아래의 고정 테스트 테이블 설명은 `PIPELINE_CODE_PROVIDER=stub` 모드에 해당합니다.
-
-기존 `start.sh`, 서버 `start_api.sh`, SSH 터널 및 웹 코드는 수정하지 않았습니다. 새 SuperMat 환경만 최초 1회 설치합니다.
+가구 사진 한 장으로 치수(SAM3·MoGe-3, 또는 직접 입력한 치수)와 재질(SuperMat)을 얻고, GPT가 만든 코드로 Blender에서 가구 GLB를 만들어 웹에 놓습니다.
 
 ## 1. GPU 서버
 
-**이미 측정이 되는 서버:** Mac 변경사항을 커밋·푸시한 뒤, 서버의 같은 작업 브랜치에서 반영합니다. 측정 중이 아닐 때 기존 API를 `Ctrl+C`로 종료합니다. GPT 브랜치에서는 위의 GPT API 가이드에 따라 API 의존성과 `.env`도 갱신합니다.
+### 우리 폴더 가져오기
 
 ```bash
-git pull --ff-only
-bash services/furniture_pipeline/scripts/setup_blender.sh  # 최초 1회
-bash services/furniture_pipeline/scripts/setup_supermat.sh # 이번 추가 환경, 최초 1회
-bash services/furniture_pipeline/scripts/start_api.sh
+git clone https://github.com/JaeWook-S/3DProperty.git
+cd 3DProperty
 ```
 
-SAM3/MoGe-3 환경 재설치·HF 재로그인은 필요 없습니다. Blender는 GUI 없이 실행합니다. API 터미널은 켜둡니다. 기존 `.env`에 SuperMat 설정이 없어도 새 기본값이 적용됩니다.
+아래 명령은 모두 이 `3DProperty` 폴더에서 실행합니다.
 
-**SuperMat 패키지와 가중치:** 원본 `../SuperMat`은 보존하고 코드·예제·체크포인트를 `3DProperty/SuperMat`에 실제 파일로 복사했습니다. 실행 중 상위 폴더를 참조하지 않습니다. 약 3.54GB인 `SuperMat/checkpoints/supermat.pth`는 Git에서 제외했습니다. 서버에 이 파일이 없으면 `setup_supermat.sh`가 공식 가중치를 Hugging Face(`oyiya/SuperMat`)에서 받아 sha256을 확인한 뒤 그 자리에 둡니다. 다운로드가 끊기면 다시 실행할 때 이어서 받습니다. 패키지 폴더 전체를 전송했거나 직접 복사해 두었다면 그 파일을 그대로 사용합니다.
-
-`setup_supermat.sh`는 Python 3.12 기반 `.envs/furniture-supermat`에 전용 의존성을 설치합니다. 기본적으로 기존 API 환경의 Python 3.12를 사용하며, 필요하면 `PYTHON_BIN`으로 지정할 수 있습니다. SuperMat의 기반 모델은 첫 요청 때 `runtime/model-cache`에 다운로드합니다. 기본값은 `sd2-community/stable-diffusion-2-1`이며, 서버 `.env`의 `PIPELINE_SUPERMAT_BASE_MODEL`에 패키지 내부 로컬 모델 디렉터리를 지정할 수도 있습니다.
-
-**새 서버라면** 위 실행 전에 환경 설치와 SAM3 접근 권한이 있는 Hugging Face 계정 로그인을 합니다.
+### 환경 세팅하기
 
 ```bash
 cp -n services/furniture_pipeline/.env.example services/furniture_pipeline/.env
+
+## GPU 환경 세팅 - 약 13분
 bash services/furniture_pipeline/scripts/setup_gpu_envs.sh
+
+## SAM3: Hugging Face 토큰 입력 후 n 입력 (git credential 저장 안 함)
 bash services/furniture_pipeline/scripts/login_hf.sh
+
+## SuperMat 가중치 및 환경 세팅 - 약 7분
 bash services/furniture_pipeline/scripts/setup_supermat.sh
-```
 
-### Blender 설치 중 공유 라이브러리 오류
-
-아래 명령은 **Mac이 아니라 GPU 서버에서** 실행합니다. 테스트 중 `libXrender.so.1`과 `libSM.so.6` 누락 오류가 발생했습니다. 각각 `libxrender1`, `libsm6`가 필요하며, GUI 없이 실행해도 이 라이브러리들은 설치해야 합니다.
-
-필요 패키지를 한 번에 설치한 뒤 Blender 설치 확인을 다시 실행합니다. `setup_blender.sh`는 이미 받은 Blender를 다시 다운로드하지 않습니다.
-
-```bash
+## 블렌더 환경 세팅 - 약 2분
 sudo apt-get update
 sudo apt-get install -y \
   libx11-6 libxi6 libxrender1 libxfixes3 \
@@ -47,37 +36,53 @@ sudo apt-get install -y \
 bash services/furniture_pipeline/scripts/setup_blender.sh
 ```
 
-`sudo` 권한이 없으면 서버 관리자에게 위 패키지 설치를 요청합니다. 다른 라이브러리 오류가 남으면 다음으로 누락 목록을 확인합니다. 출력이 없으면 `ldd` 기준으로 누락된 공유 라이브러리는 없습니다.
+Hugging Face 토큰은 `facebook/sam3` 접근이 승인된 계정의 토큰이어야 합니다.
 
+### GPT API 키 입력 및 세팅
+
+`services/furniture_pipeline/.env`를 열어 GPT API 키를 넣고, `stub` 줄을 주석 처리한 뒤 바로 밑 줄의 주석을 풉니다. 그래야 GPT API가 호출됩니다(그대로 두면 고정 테스트 테이블만 만듭니다).
 ```bash
-ldd .tooling/blender/blender | grep 'not found'
+# 설정 파일 열기
+nano services/furniture_pipeline/.env
+```
+```dotenv
+# PIPELINE_CODE_PROVIDER=stub
+PIPELINE_CODE_PROVIDER=services.furniture_pipeline.pipeline.gpt_provider:generate
+
+OPENAI_API_KEY=<GPT API 키>
+
+PIPELINE_GPT_REASONING_EFFORT=<low, medium, high, xhigh or max>
 ```
 
-`Blender 설치 완료`가 나오면 `bash services/furniture_pipeline/scripts/start_api.sh`를 실행합니다.
+### 서버 시스템 시작
 
-## 2. Mac
+```bash
+bash services/furniture_pipeline/scripts/start_api.sh
+```
 
-최초 1회 연결 설정 파일을 만듭니다.
+시작 전에 GPU·모델 환경·Hugging Face 로그인을 검사합니다. 이 터미널이 닫히면 API도 꺼지므로 켜 둡니다(tmux 등 권장). 첫 업로드는 SAM3·MoGe-3·Stable Diffusion 2.1 가중치를 받느라 오래 걸립니다.
+
+## 2. 내 맥북 설정
+
+### 새로 세팅하는 맥북에서
 
 ```bash
 cp -n services/furniture_pipeline/runyour.env.example services/furniture_pipeline/runyour.env
 ```
 
-`runyour.env`에 SSH 호스트(`RUNYOUR_HOST`), 사용자(`RUNYOUR_USER`), PEM 파일의 전체 경로(`RUNYOUR_PEM`)를 입력합니다. 기본 SSH 포트는 22, API 포트는 8000입니다. 새 서버는 먼저 일반 SSH로 접속해 호스트 키를 확인합니다.
+### 서버랑 일치시키기
 
-웹 의존성이 이미 설치돼 있으면 기존과 같이 `bash start.sh`만 실행합니다. 새 설치에서는 다음을 실행합니다.
+`runyour.env`에 서버의 `RUNYOUR_HOST`(SSH 호스트)와 `RUNYOUR_PEM`(PEM 파일 전체 경로)을 넣습니다. 사용자나 SSH 포트가 다르면 `RUNYOUR_USER`·`RUNYOUR_SSH_PORT`도 맞춥니다.
+
+### 서비스 시작
 
 ```bash
-npm ci
-npm --prefix apps/web ci
-bash start.sh
+./start.sh
 ```
 
-- 서버 API 준비됨: SSH 터널 + 웹(5185) + 3D(5173), 측정·GLB 생성까지 사용합니다.
-- 서버 미준비: 웹·3D만 실행합니다. 이미지 미리보기·기존 JSON 확인·공간 편집은 가능하고 서버 측정·새 GLB 생성은 불가합니다.
-- 기존 수동 실행 웹은 먼저 종료해야 새 실행 모드가 반영됩니다. 종료는 `Ctrl+C`; GPU 서버를 나중에 켰으면 `start.sh`를 다시 실행합니다.
+서버 API(`start_api.sh`)가 켜진 뒤에 실행합니다. 서버 API가 확인되면 SSH 터널 + 웹(5185) + 3D(5173)를 켜고, 아니면 웹·3D만 켭니다(가구 등록 불가). Node.js 20.19 이상이 필요하며, 웹 패키지는 처음 실행할 때 자동으로 설치합니다. 종료는 `Ctrl+C`입니다.
 
-## 3. 웹에서 테스트
+## 3. 웹에서 테스트(여기부턴 파이프라인 참고용)
 
 3D 화면(5173)에서 우리 집 → **가구 등록**(또는 위쪽 메뉴 **가구 처리**)을 엽니다. 사진을 고르고, 치수를 알면 치수 칸에 붙여 넣은 뒤 **[가구 등록]**을 누릅니다. 사진을 고르기만 해서는 아무것도 보내지 않습니다. 등록하면 폼이 비워지고 바로 다음 가구를 등록할 수 있습니다.
 
@@ -161,7 +166,7 @@ PIPELINE_CODE_PROVIDER=services.furniture_pipeline.pipeline.gpt_provider:generat
 - SuperMat 가중치 없음: `setup_supermat.sh`를 다시 실행하면 `SuperMat/checkpoints/supermat.pth`를 Hugging Face에서 받습니다. 별도 경로를 사용하면 `.env`의 `PIPELINE_SUPERMAT_CHECKPOINT`로 지정합니다.
 - AVIF가 "서버가 AVIF를 읽을 수 없어요"로 거절됨: API 환경의 Pillow가 11.3 미만입니다. 서버에서 `.envs/furniture-api/bin/python -m pip install -r services/furniture_pipeline/requirements/api.txt` 실행 후 API를 재시작합니다(모델 환경은 다시 설치하지 않아도 됩니다).
 - 로그: 서버 API 터미널과 Mac `runtime/dev/run.*/` 확인. 없는 작업 ID를 조회한 404는 생성 실패가 아닙니다.
-- 첫 요청은 모델 다운로드로 오래 걸릴 수 있습니다. 공유 라이브러리 누락은 위 **Blender 설치 중 공유 라이브러리 오류**의 설치 명령을 따릅니다.
+- 첫 요청은 모델 다운로드로 오래 걸릴 수 있습니다. Blender 공유 라이브러리 누락은 위 **블렌더 환경 세팅**의 `apt-get` 명령으로 설치하고(`sudo` 권한이 없으면 서버 관리자에게 요청), 남는 누락은 `ldd .tooling/blender/blender | grep 'not found'`로 확인합니다.
 
 ## 이번 변경 검증
 
