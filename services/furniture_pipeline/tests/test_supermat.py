@@ -1,6 +1,7 @@
 """CPU integration tests use synthetic material maps, never model downloads."""
 from dataclasses import replace
 import contextlib
+import hashlib
 import io
 import json
 import os
@@ -17,7 +18,7 @@ import numpy as np
 from PIL import Image
 
 from services.furniture_pipeline.api.main import create_app
-from services.furniture_pipeline.config import Settings
+from services.furniture_pipeline.config import SERVICE_ROOT, Settings
 from services.furniture_pipeline.pipeline import code_provider
 from services.furniture_pipeline.pipeline.material_prompt import prepare_material_prompt
 from services.furniture_pipeline.tests.test_api import image_bytes
@@ -68,6 +69,58 @@ class SuperMatTests(unittest.TestCase):
         return replace(settings_for(directory), generate_3d=True, supermat_enabled=True,
             blender_executable=Path(shutil.which("true")), supermat_python=Path(sys.executable),
             supermat_checkpoint=checkpoint)
+
+    def setup_script_run(self, root, content, sha256, curl_status=0):
+        """Run a copy of setup_supermat.sh with fake uname/nvidia-smi/curl; a failing Python stops it after the checkpoint step."""
+        script = root / "services/furniture_pipeline/scripts/setup_supermat.sh"
+        script.parent.mkdir(parents=True)
+        shutil.copy(SERVICE_ROOT / "scripts/setup_supermat.sh", script)
+        fakes, calls = root / "bin", root / "curl-calls"
+        fakes.mkdir()
+        for name, body in {
+            "uname": "echo Linux", "nvidia-smi": "exit 0", "python-stop": "exit 1",
+            "sha256sum": 'exec shasum -a 256 "$@"',
+            "curl": f'echo "$@" >> "{calls}"\nwhile [ $# -gt 0 ]; do if [ "$1" = -o ]; then shift; printf "%s" "{content}" > "$1"; fi; shift; done\nexit {curl_status}',
+        }.items():
+            (fakes / name).write_text(f"#!/bin/sh\n{body}\n")
+            (fakes / name).chmod(0o755)
+        environment = os.environ | {"PATH": f"{fakes}:{os.environ['PATH']}", "PYTHON_BIN": str(fakes / "python-stop"),
+                                    "SUPERMAT_CHECKPOINT_SHA256": sha256}
+        result = subprocess.run(["bash", str(script)], env=environment, capture_output=True, text=True)
+        return result, root / "SuperMat/checkpoints/supermat.pth", calls.read_text() if calls.exists() else ""
+
+    def test_setup_downloads_a_missing_checkpoint_from_hugging_face(self):
+        content = "synthetic SuperMat checkpoint"
+        with tempfile.TemporaryDirectory() as temporary:
+            result, checkpoint, calls = self.setup_script_run(Path(temporary), content, hashlib.sha256(content.encode()).hexdigest())
+            self.assertIn("https://huggingface.co/oyiya/SuperMat/resolve/main/supermat.pth", calls)
+            self.assertEqual(checkpoint.read_text(), content, result.stderr)
+            self.assertFalse(checkpoint.with_name("supermat.pth.part").exists())
+
+    def test_setup_keeps_an_interrupted_download_to_resume_it(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            result, checkpoint, _ = self.setup_script_run(Path(temporary), "half of it", "0" * 64, curl_status=18)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(checkpoint.exists())
+            self.assertEqual(checkpoint.with_name("supermat.pth.part").read_text(), "half of it")
+            self.assertIn("이어서", result.stderr)
+
+    def test_setup_accepts_a_finished_download_curl_reports_as_failed(self):
+        """Resuming an already complete file makes curl fail (HTTP 416); the hash decides."""
+        content = "already complete"
+        with tempfile.TemporaryDirectory() as temporary:
+            result, checkpoint, _ = self.setup_script_run(Path(temporary), content,
+                hashlib.sha256(content.encode()).hexdigest(), curl_status=22)
+            self.assertEqual(checkpoint.read_text(), content, result.stderr)
+
+    def test_setup_rejects_a_checkpoint_download_with_the_wrong_hash(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            result, checkpoint, calls = self.setup_script_run(Path(temporary), "corrupted", "0" * 64)
+            self.assertTrue(calls)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(checkpoint.exists())
+            self.assertFalse(checkpoint.with_name("supermat.pth.part").exists())
+            self.assertIn("sha256", result.stderr)
 
     def test_supermat_runs_by_default_unless_turned_off(self):
         """Once setup_supermat.sh has installed it, every upload runs SuperMat (as on 2026-10-25)."""

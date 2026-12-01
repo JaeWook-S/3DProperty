@@ -19,7 +19,7 @@ bash services/furniture_pipeline/scripts/start_api.sh
 
 SAM3/MoGe-3 환경 재설치·HF 재로그인은 필요 없습니다. Blender는 GUI 없이 실행합니다. API 터미널은 켜둡니다. 기존 `.env`에 SuperMat 설정이 없어도 새 기본값이 적용됩니다.
 
-**SuperMat 패키지와 가중치:** 원본 `../SuperMat`은 보존하고 코드·예제·체크포인트를 `3DProperty/SuperMat`에 실제 파일로 복사했습니다. 실행 중 상위 폴더를 참조하지 않습니다. 약 3.54GB인 `SuperMat/checkpoints/supermat.pth`는 Git에서 제외했으므로 **Git으로 배포하면 이 파일을 서버의 같은 경로에 별도로 복사해야 합니다.** 패키지 폴더 전체를 전송하면 포함된 가중치를 그대로 사용합니다.
+**SuperMat 패키지와 가중치:** 원본 `../SuperMat`은 보존하고 코드·예제·체크포인트를 `3DProperty/SuperMat`에 실제 파일로 복사했습니다. 실행 중 상위 폴더를 참조하지 않습니다. 약 3.54GB인 `SuperMat/checkpoints/supermat.pth`는 Git에서 제외했습니다. 서버에 이 파일이 없으면 `setup_supermat.sh`가 공식 가중치를 Hugging Face(`oyiya/SuperMat`)에서 받아 sha256을 확인한 뒤 그 자리에 둡니다. 다운로드가 끊기면 다시 실행할 때 이어서 받습니다. 패키지 폴더 전체를 전송했거나 직접 복사해 두었다면 그 파일을 그대로 사용합니다.
 
 `setup_supermat.sh`는 Python 3.12 기반 `.envs/furniture-supermat`에 전용 의존성을 설치합니다. 기본적으로 기존 API 환경의 Python 3.12를 사용하며, 필요하면 `PYTHON_BIN`으로 지정할 수 있습니다. SuperMat의 기반 모델은 첫 요청 때 `runtime/model-cache`에 다운로드합니다. 기본값은 `sd2-community/stable-diffusion-2-1`이며, 서버 `.env`의 `PIPELINE_SUPERMAT_BASE_MODEL`에 패키지 내부 로컬 모델 디렉터리를 지정할 수도 있습니다.
 
@@ -142,7 +142,7 @@ PIPELINE_CODE_PROVIDER=services.furniture_pipeline.pipeline.gpt_provider:generat
 - Mac: `curl http://127.0.0.1:8000/health` → `ready: true`, `generate_3d: true`, `blender_ready: true` 확인.
 - Blender 없음: `setup_blender.sh` 실행 후 API 재시작. 별도 설치를 쓰면 서버 `.env`의 `PIPELINE_BLENDER_EXECUTABLE`에 실행 파일 경로를 지정합니다. `PIPELINE_GENERATE_3D=false`는 측정만 실행합니다.
 - SuperMat 환경 없음: `setup_supermat.sh` 실행 후 기존 서버 시작 명령으로 재시작합니다. `/health.ready`는 기존처럼 SAM3/MoGe-3 환경을 확인하므로 SuperMat 준비 여부는 업로드 후 `generation.status`와 서버 로그에서 확인합니다.
-- SuperMat 가중치 없음: 서버 패키지의 `SuperMat/checkpoints/supermat.pth`를 확인합니다. 별도 경로를 사용하면 `.env`의 `PIPELINE_SUPERMAT_CHECKPOINT`로 지정합니다.
+- SuperMat 가중치 없음: `setup_supermat.sh`를 다시 실행하면 `SuperMat/checkpoints/supermat.pth`를 Hugging Face에서 받습니다. 별도 경로를 사용하면 `.env`의 `PIPELINE_SUPERMAT_CHECKPOINT`로 지정합니다.
 - 로그: 서버 API 터미널과 Mac `runtime/dev/run.*/` 확인. 없는 작업 ID를 조회한 404는 생성 실패가 아닙니다.
 - 첫 요청은 모델 다운로드로 오래 걸릴 수 있습니다. 공유 라이브러리 누락은 위 **Blender 설치 중 공유 라이브러리 오류**의 설치 명령을 따릅니다.
 
