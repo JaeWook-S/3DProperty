@@ -19,11 +19,26 @@ const frameOutline = `<div class="frame-outline" aria-hidden="true" hidden>
 </div>`;
 const NS='http://www.w3.org/2000/svg';
 export function createMapService({host,viewerBase}){
- let selection=readSelection(location.href),places=[],selected=null,map=null,markers=new Map(),search,searchSequence=0,planSequence=0,frameKey='',planData=null,siteFrameLoaded=false,siteSelectionRevision=0;
+ const initialRoute = history.state?.mapRoute;
+ const viewerOrigin = new URL(viewerBase).origin;
+ const fromApp = initialRoute?.fromApp ?? (history.length > 1 && Boolean(document.referrer) &&
+  [location.origin, viewerOrigin].includes(new URL(document.referrer).origin));
+ let query = initialRoute?.query ?? new URL(location.href).searchParams.get('query') ?? '';
+ let searchFinished = Boolean(initialRoute?.searchFinished);
+ let depth = initialRoute?.depth ?? 0;
+ let indoorCanGoBack = false;
+ let selection=readSelection(location.href),places=initialRoute?.places ?? [],selected=null,map=null,markers=new Map(),search,searchSequence=0,planSequence=0,frameKey='',planData=null,siteFrameLoaded=false,siteSelectionRevision=0;
  if(selection.locationId!==INHA.id&&!Object.hasOwn(VARIANTS,selection.sampleVariant))selection.sampleVariant=DEFAULT_VARIANT;
- const prepared=PREPARED_PLACES.find(p=>p.id===selection.locationId);
- if(prepared){selected=prepared;selection=normalizeSelection({...selection,locationName:prepared.name,address:prepared.address,lat:prepared.lat,lon:prepared.lon});}
- else if(selection.locationId&&selection.lat!==null&&selection.lon!==null){selected={id:selection.locationId,name:selection.locationName||'선택한 위치',address:selection.address,lat:selection.lat,lon:selection.lon,ready:false,source:`https://www.openstreetmap.org/?mlat=${selection.lat}&mlon=${selection.lon}`,sourceLabel:'URL에 저장한 위치 세대 정보 미확인'};}
+ function restorePlace() {
+  selected = PREPARED_PLACES.find(p => p.id === selection.locationId) ?? places.find(p => p.id === selection.locationId) ?? null;
+  if (selected) selection = normalizeSelection({...selection, locationName:selected.name, address:selected.address, lat:selected.lat, lon:selected.lon});
+  else if (selection.locationId && selection.lat !== null && selection.lon !== null) selected = {
+   id:selection.locationId, name:selection.locationName || '선택한 위치', address:selection.address,
+   lat:selection.lat, lon:selection.lon, ready:false,
+   source:`https://www.openstreetmap.org/?mlat=${selection.lat}&mlon=${selection.lon}`,
+  };
+ }
+ restorePlace();
  host.innerHTML=`<div class="explore-shell"><aside class="place-sidebar"><h1>새로운 집 찾기</h1><form id="place-search"><label for="place-query" class="visually-hidden">지역, 주소, 단지, 학교 검색</label><div class="search-field"><span aria-hidden="true">⌕</span><input id="place-query" type="search" placeholder="지역, 주소, 단지 또는 학교 이름" maxlength="120" autocomplete="off"><button type="submit">검색</button></div></form><div class="search-examples"><button data-search="서울역">서울역</button><button data-search="인하대">인하대</button></div><p id="search-status" class="map-status" role="status" aria-live="polite"></p><div class="result-heading" hidden><h2>검색 결과</h2><span id="result-count"></span></div><div id="place-results" aria-label="위치 검색 결과"></div><button id="clear-selected-point" class="subtle" type="button" hidden>위치 선택 해제</button>
   <section id="plan-request" hidden><h3>등록된 도면 없음</h3>
     <button id="save-plan-request">도면 요청 초안 저장</button>
@@ -31,12 +46,25 @@ export function createMapService({host,viewerBase}){
     <a id="download-plan-request" hidden download="cortex-floorplan-request.json">요청서 다운로드</a>
   </section></aside><section class="map-workspace" aria-label="지도와 평면 탐색"><div class="map-toolbar"><div class="view-switch" role="group" aria-label="보기 전환"><button data-service-view="map" aria-pressed="true">지도</button><button data-service-view="site" aria-pressed="false" disabled>단지투어</button><button data-service-view="plan" aria-pressed="false" disabled>평면</button><button data-service-view="3d" aria-pressed="false" disabled>실내 3D</button></div><button id="copy-location-link" title="현재 선택 링크 복사">링크 복사</button></div><div id="map-stage"><div id="location-map" aria-label="위치 선택 지도"></div><p id="tile-status" role="status" hidden></p><a class="map-issue" href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">지도 오류 알리기 ↗</a></div><div id="plan-stage" hidden><div class="plan-title"><div><h2 id="plan-name"></h2></div><div class="plan-zoom"><button id="plan-zoom-out" aria-label="평면 축소">−</button><button id="plan-fit">전체</button><button id="plan-zoom-in" aria-label="평면 확대">＋</button></div></div><div id="plan-measure-toolbar" class="plan-measure-toolbar"></div><label class="plan-room-picker" for="plan-room-select">공간 선택<select id="plan-room-select" aria-label="평면에서 볼 공간 선택"><option value="">전체 평면</option></select></label><svg id="service-plan" role="img" aria-label="미터 좌표 기반 체험 평면"></svg><div class="plan-room-actions"><p id="plan-room-note" role="status"></p><button id="plan-open-3d" type="button" disabled>실내 3D 열기</button></div><div id="plan-measure-output" class="plan-measure-output"></div><details class="selection-sources"><summary>도면 출처 측정 기준</summary><p id="plan-source"></p><p class="measurement-basis">아키스케치 좌표를 방 안쪽으로 해석한 모델 경계 기준입니다. 가구, 문짝, 마감 두께와 통행 여유를 반영한 값이나 현장 실측값은 아닙니다.</p></details></div><div id="site-stage" hidden>${frameOutline}<p id="site-load-status" class="frame-status" role="status" hidden></p><iframe id="site-tour-frame" title="아크로리버파크 3D 단지투어" allow="fullscreen" allowfullscreen></iframe></div><div id="viewer-stage" hidden>${frameOutline}<p id="viewer-load-status" class="frame-status" role="status" hidden></p><iframe id="service-viewer" title="Cortex 3D 공간" allow="fullscreen" allowfullscreen></iframe><div class="viewer-recovery"><a id="standalone-viewer" target="_blank" rel="noopener">별도 창으로 열기 ↗</a></div></div><p id="map-feedback" class="map-feedback" role="status" hidden></p></section></div>`;
  const sidebar=host.querySelector('.place-sidebar');
- const $=id=>host.querySelector('#'+id),frame=$('service-viewer'),siteFrame=$('site-tour-frame');
+ const $=id=>host.querySelector('#'+id);
+ let frame=$('service-viewer'),siteFrame=$('site-tour-frame');
+ $('place-query').value = query;
+ $('search-status').textContent = initialRoute?.status ?? '';
  const measurements=createPlanMeasurements({svg:$('service-plan'),toolbar:$('plan-measure-toolbar'),output:$('plan-measure-output'),onSelectRoom:choosePlanRoom});
  function choosePlanRoom(room){selection.room=room.id;selection.physicalRoom=room.id;save();drawPlan();}
  const isCampus=()=>selected?.id===INHA.id;
  const isResidential=()=>selected?.id===ACRO.id&&selected.ready===true;
- function save(){selection=normalizeSelection(selection);const next=writeSelection(location.href,selection);history.replaceState(null,'',next);try{sessionStorage.setItem('cortex-service-selection',JSON.stringify(selection));}catch{}return next;}
+ function save(push = false) {
+  selection = normalizeSelection(selection);
+  const next = writeSelection(location.href, selection);
+  if (query) next.searchParams.set('query', query);
+  else next.searchParams.delete('query');
+  if (push) depth++;
+  const state = {...history.state, mapRoute:{depth, fromApp, query, places, searchFinished, status:$('search-status').textContent}};
+  history[push ? 'pushState' : 'replaceState'](state, '', next);
+  try { sessionStorage.setItem('cortex-service-selection',JSON.stringify(selection)); } catch {}
+  return next;
+ }
  function feedback(text){$('map-feedback').textContent=text;$('map-feedback').hidden=false;}
  const isPoint=p=>p?.id?.startsWith('point:')===true;
  function syncMarkers(){if(!map)return;for(const m of markers.values())m.remove();markers.clear();const visible=new Map([...PREPARED_PLACES,...places,...(selected?[selected]:[])].map(p=>[p.id,p]));for(const p of visible.values()){const active=selected?.id===p.id;const marker=L.marker([p.lat,p.lon],{icon:L.divIcon({className:'place-pin'+(p.ready?' ready':'')+(isPoint(p)?' point':'')+(active?' selected':''),html:p.ready?'3D':isPoint(p)?'+':'•',iconSize:p.ready?[42,30]:[28,28]}),title:displayText(p.name),keyboard:true}).addTo(map);marker.bindTooltip(el('span', displayText(p.name)),{direction:'top'});marker.on('click',()=>select(p));markers.set(p.id,marker);}}
@@ -78,7 +106,41 @@ export function createMapService({host,viewerBase}){
   $('plan-open-3d').disabled=!modelReady()||!planData;
   renderResults();
  }
- function select(p,{pan=true,reset=true,openTour=true}={}){const changed=selected?.id!==p.id;selected=p;selection={...selection,locationId:p.id,locationName:p.name,address:p.address,lat:p.lat,lon:p.lon,...(changed&&reset?{building:'',floor:null,unit:'',unitType:'unknown',room:'',physicalRoom:''}:{})};if(changed){planSequence++;planData=null;measurements.setPlan(null);selection=normalizeSelection(selection);siteSelectionRevision=0;frame.removeAttribute('src');frameKey='';siteFrame.removeAttribute('src');siteFrameLoaded=false;clearTimeout(siteTimer);clearTimeout(viewerTimer);$('download-plan-request').hidden=true;$('request-status').textContent='';}renderSelection();if(pan&&map)map.setView([p.lat,p.lon],Math.max(map.getZoom(),15));if(p.ready&&openTour)setView('site');else if(!p.ready&&selection.serviceView!=='map')setView('map');else save();}
+ // A new browsing context avoids inserting an iframe-only step in the browser's Back stack.
+ function freshFrame(iframe) {
+  if (!iframe.hasAttribute('src')) return iframe;
+  const replacement = iframe.cloneNode(false);
+  replacement.removeAttribute('src');
+  iframe.replaceWith(replacement);
+  return replacement;
+ }
+ function resetLocation() {
+  planSequence++;
+  planData = null;
+  measurements.setPlan(null);
+  siteSelectionRevision = 0;
+  frame = freshFrame(frame);
+  frameKey = '';
+  indoorCanGoBack = false;
+  siteFrame = freshFrame(siteFrame);
+  siteFrameLoaded = false;
+  clearTimeout(siteTimer);
+  clearTimeout(viewerTimer);
+  $('download-plan-request').hidden = true;
+  $('request-status').textContent = '';
+ }
+ function select(p, {pan=true}={}) {
+  const changed = selected?.id !== p.id;
+  selected = p;
+  selection = {...selection, locationId:p.id, locationName:p.name, address:p.address, lat:p.lat, lon:p.lon};
+  if (changed) {
+   Object.assign(selection, {building:'', floor:null, unit:'', unitType:'unknown', room:'', physicalRoom:''});
+   resetLocation();
+  }
+  renderSelection();
+  setView(p.ready ? 'site' : 'map', {newSelection:changed});
+  if (pan && map) map.setView([p.lat,p.lon],Math.max(map.getZoom(),15),{animate:false});
+ }
  let viewerTimer,siteTimer;
  let zoom=1;
  let planVariant = '';
@@ -178,15 +240,25 @@ export function createMapService({host,viewerBase}){
   status.hidden = !message;
   status.textContent = message;
  }
- function setView(view){
+ function setView(view, {record=true, newSelection=false}={}){
   if(view!=='map'&&!selected?.ready){feedback('이 위치에는 등록된 도면과 3D 모델이 없습니다.');return;}
   if(['plan','3d'].includes(view)&&!modelReady()){feedback(isCampus()?'인하대학교 실내 공간은 준비 중입니다. 캠퍼스 외관을 둘러보세요.':'단지투어에서 평면이 등록된 세대를 선택하세요.');view='site';}else $('map-feedback').hidden=true;
-  selection.serviceView=view;sidebar.hidden=view!=='map';save();frame.contentWindow?.postMessage({type:'cortex:visibility',visible:view==='3d'},new URL(viewerBase).origin);siteFrame.contentWindow?.postMessage({type:'cortex:visibility',visible:view==='site'},new URL(viewerBase).origin);
+  const push = record && (view !== selection.serviceView || newSelection);
+  selection.serviceView = view;
+  sidebar.hidden = view !== 'map';
+  save(push);
+  if (frame.hasAttribute('src')) frame.contentWindow?.postMessage({type:'cortex:visibility', visible:view === '3d'}, viewerOrigin);
+  if (siteFrame.hasAttribute('src')) siteFrame.contentWindow?.postMessage({type:'cortex:visibility', visible:view === 'site'}, viewerOrigin);
   $('map-stage').hidden=view!=='map';$('plan-stage').hidden=view!=='plan';$('site-stage').hidden=view!=='site';$('viewer-stage').hidden=view!=='3d';for(const b of host.querySelectorAll('[data-service-view]'))b.setAttribute('aria-pressed',String(b.dataset.serviceView===view));
-  if(view==='map')requestAnimationFrame(()=>map?.invalidateSize());if(view==='plan')renderPlan();
+  if (view === 'map') {
+   requestAnimationFrame(() => map?.invalidateSize());
+   if (query && !searchFinished && search && !$('place-search button').disabled) submitSearch(query, false);
+  }
+  if (view === 'plan') renderPlan();
   if (view === 'site') {
    if (!siteFrameLoaded) {
     siteFrameLoaded = true;
+    siteFrame = freshFrame(siteFrame);
     setFrameLoading(siteFrame, true, isCampus() ? '캠퍼스 준비 중' : '단지투어 준비 중');
     clearTimeout(siteTimer);
     siteTimer = setTimeout(() => {
@@ -202,6 +274,8 @@ export function createMapService({host,viewerBase}){
     $('standalone-viewer').href = url;
     if (key !== frameKey) {
      frameKey = key;
+     frame = freshFrame(frame);
+     indoorCanGoBack = false;
      setFrameLoading(frame, true, '실내 3D 준비 중');
      clearTimeout(viewerTimer);
      viewerTimer = setTimeout(() => setFrameLoading(frame, false, '로딩이 오래 걸립니다. 아래 별도 창 링크로 다시 열 수 있어요.'), 45000);
@@ -210,7 +284,30 @@ export function createMapService({host,viewerBase}){
    } catch (error) { feedback(error.message); }
   }
  }
- async function submitSearch(q){$('place-query').value=q;const seq=++searchSequence;if(!search){feedback('지도 검색 연결을 준비하고 있습니다.');return;}$('search-status').textContent='검색 중…';$('place-search button').disabled=true;try{const found=await search(q);if(seq!==searchSequence)return;places=found;$('search-status').textContent=found.length ? '' : '검색 결과가 없습니다.';renderResults();if(found.length&&map)map.fitBounds(found.map(p=>[p.lat,p.lon]),{padding:[70,70],maxZoom:15});}catch(e){if(seq===searchSequence)$('search-status').textContent=e.message;}finally{if(seq===searchSequence)$('place-search button').disabled=false;}}
+ async function submitSearch(text, record = true) {
+  text = text.trim();
+  $('place-query').value = text;
+  const seq = ++searchSequence;
+  if (!search) { feedback('지도 검색 연결을 준비하고 있습니다.'); return; }
+  $('search-status').textContent = '검색 중…';
+  $('place-search button').disabled = true;
+  try {
+   const found = await search(text);
+   if (seq !== searchSequence) return;
+   const push = record && (text !== query || !searchFinished);
+   places = found;
+   query = text;
+   searchFinished = true;
+   $('search-status').textContent = found.length ? '' : '검색 결과가 없습니다.';
+   save(push);
+   renderResults();
+   if (found.length && map && selection.serviceView === 'map') map.fitBounds(found.map(p=>[p.lat,p.lon]),{padding:[70,70],maxZoom:15,animate:false});
+  } catch (error) {
+   if (seq === searchSequence) $('search-status').textContent = error.message;
+  } finally {
+   if (seq === searchSequence) $('place-search button').disabled = false;
+  }
+ }
  $('place-search').onsubmit=e=>{e.preventDefault();submitSearch($('place-query').value);};host.querySelectorAll('[data-search]').forEach(b=>b.onclick=()=>submitSearch(b.dataset.search));
  $('clear-selected-point').onclick=()=>{if(!isPoint(selected))return;selected=null;selection=normalizeSelection({mapLat:selection.mapLat,mapLon:selection.mapLon,mapZoom:selection.mapZoom,sampleVariant:selection.sampleVariant});renderSelection();setView('map');$('search-status').textContent='위치 선택을 해제했습니다.';$('location-map').focus();};
  host.querySelectorAll('[data-service-view]').forEach(button=>button.onclick=()=>setView(button.dataset.serviceView));
@@ -218,7 +315,7 @@ export function createMapService({host,viewerBase}){
  $('plan-zoom-in').onclick=()=>{zoom=Math.min(2.5,zoom*1.25);drawPlan();};$('plan-zoom-out').onclick=()=>{zoom=Math.max(.65,zoom/1.25);drawPlan();};$('plan-fit').onclick=()=>{zoom=1;drawPlan();};
  let requestBlob; $('save-plan-request').onclick=()=>{const request={schema:'cortex.floorplan-request.draft.v1',createdAt:new Date().toISOString(),status:'local_draft_not_submitted',selection,source:selected?.source,requested:['floorplan','unit_mapping','3d_model']};try{localStorage.setItem('cortex-floorplan-request:'+selection.locationId,JSON.stringify(request));if(requestBlob)URL.revokeObjectURL(requestBlob);requestBlob=URL.createObjectURL(new Blob([JSON.stringify(request,null,2)],{type:'application/json'}));$('download-plan-request').href=requestBlob;$('download-plan-request').hidden=false;$('request-status').textContent='요청 초안을 이 브라우저에 저장했습니다. JSON으로 내려받을 수 있으며 서버에는 접수되지 않았습니다.';}catch{$('request-status').textContent='브라우저 저장 공간을 사용할 수 없습니다.';}};
  $('copy-location-link').onclick=async()=>{const url=save();try{await navigator.clipboard.writeText(url.href);feedback('현재 위치와 보기의 링크를 복사했습니다.');}catch{feedback('주소창의 URL에 현재 선택이 저장되어 있습니다. 주소를 복사해 주세요.');}};
- const viewerOrigin=new URL(viewerBase).origin;
+
  window.addEventListener('message',event=>{
   const fromSite=event.source===siteFrame.contentWindow,fromInterior=event.source===frame.contentWindow;if(event.origin!==viewerOrigin||!fromSite&&!fromInterior)return;const m=event.data;
   if(fromSite&&Number.isSafeInteger(m?.selectionRevision)){if(m.selectionRevision<siteSelectionRevision&&['cortex:selection','cortex:open-plan','cortex:open-interior'].includes(m.type))return;siteSelectionRevision=Math.max(siteSelectionRevision,m.selectionRevision);}
@@ -228,11 +325,92 @@ export function createMapService({host,viewerBase}){
    else { clearTimeout(viewerTimer); frameKey = ''; }
    setFrameLoading(fromSite ? siteFrame : frame, false, '공간을 불러오지 못했습니다. 지도로 돌아가 다시 시도해 주세요.');
   }
-  if(m?.type==='cortex:show-map')setView('map');
-  if((['cortex:selection','cortex:open-plan'].includes(m?.type)||(fromSite&&m?.type==='cortex:open-interior'))&&isResidential()){const next=normalizeSelection(m.selection);if(next.locationId!==selection.locationId)return;if(fromInterior&&(next.building!==selection.building||next.floor!==selection.floor||next.unit!==selection.unit))return;selection={...selection,building:next.building,floor:next.floor,unit:next.unit,unitType:next.unitType,renovationState:'unknown',previewMode:next.previewMode,sampleVariant:Object.hasOwn(VARIANTS,next.sampleVariant)?next.sampleVariant:selection.sampleVariant,room:next.room,physicalRoom:next.physicalRoom};if(fromInterior&&frameKey){/* Keep the same iframe/model cache across basic/expanded and household changes. */}renderSelection();save();if(m.type==='cortex:open-plan')setView('plan');else if(m.type==='cortex:open-interior')setView('3d');}
+  if (fromInterior && m?.type === 'cortex:viewer-history') indoorCanGoBack = m.canGoBack === true;
+  if (selection.serviceView !== (fromSite ? 'site' : '3d')) return;
+  if (m?.type === 'cortex:back') { goBack(); return; }
+  if (m?.type === 'cortex:show-map') { setView('map'); return; }
+  const chooseUnit = m?.type === 'cortex:selection' || m?.type === 'cortex:open-plan' || (fromSite && m?.type === 'cortex:open-interior');
+  if (!chooseUnit || !isResidential()) return;
+  const next = normalizeSelection(m.selection);
+  if (next.locationId !== selection.locationId) return;
+  if (fromInterior && (next.building !== selection.building || next.floor !== selection.floor || next.unit !== selection.unit)) return;
+  selection = {...selection, building:next.building, floor:next.floor, unit:next.unit, unitType:next.unitType,
+   renovationState:'unknown', previewMode:next.previewMode,
+   sampleVariant:Object.hasOwn(VARIANTS,next.sampleVariant) ? next.sampleVariant : selection.sampleVariant,
+   room:next.room, physicalRoom:next.physicalRoom};
+  renderSelection();
+  save();
+  if (m.type === 'cortex:open-plan') setView('plan');
+  else if (m.type === 'cortex:open-interior') setView('3d');
  });
- window.addEventListener('popstate',()=>{const next=readSelection(location.href);if(next.locationId!==selection.locationId){location.reload();return;}selection=next;renderSelection();setView(selection.serviceView);});
- const ready=fetch(`${import.meta.env.BASE_URL}map-config.json`).then(r=>{if(!r.ok)throw Error('지도 설정을 불러오지 못했습니다.');return r.json();}).then(config=>{search=createPlaceSearch(config);map=L.map($('location-map'),{zoomControl:false}).setView([selection.mapLat??selected?.lat??ACRO.lat,selection.mapLon??selected?.lon??ACRO.lon],selection.mapZoom??13);L.control.zoom({position:'bottomright'}).addTo(map);L.control.scale({imperial:false,position:'bottomleft'}).addTo(map);L.tileLayer(config.tileUrl,{maxZoom:config.maxZoom||19,keepBuffer:0,updateWhenIdle:true,attribution:config.attribution}).on('tileerror',()=>{$('tile-status').hidden=false;$('tile-status').textContent='배경 지도를 불러오지 못했습니다. 검색 목록과 선택 정보는 계속 사용할 수 있어요.';}).addTo(map);map.on('moveend',()=>{const c=map.getCenter();selection.mapLat=+c.lat.toFixed(6);selection.mapLon=+c.lng.toFixed(6);selection.mapZoom=map.getZoom();save();});map.on('click',e=>{const lat=+e.latlng.lat.toFixed(6),lon=+e.latlng.lng.toFixed(6);select({id:`point:${lat},${lon}`,name:'지도에서 선택한 위치',address:`위도 ${lat} 경도 ${lon}`,lat,lon,ready:false,source:`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=17/${lat}/${lon}`,sourceLabel:'OpenStreetMap 선택 좌표'}, {pan:false});});renderSelection();if(selection.serviceView!=='map'&&selected?.ready)setView(selection.serviceView);else setView('map');}).catch(e=>{$('search-status').textContent=e.message;renderSelection();throw e;});
+ function goBack() {
+  if (depth > 0 || fromApp || (selection.serviceView === '3d' && indoorCanGoBack)) {
+   history.back();
+   return;
+  }
+  // A shared URL opened in a new tab has no prior application screen.
+  if (selection.serviceView === '3d') setView('plan', {record:false});
+  else if (selection.serviceView === 'plan') setView('site', {record:false});
+  else if (selection.serviceView === 'site') setView('map', {record:false});
+  else {
+   const home = new URL(viewerBase);
+   home.searchParams.set('studio', '1');
+   location.replace(home);
+  }
+ }
+ document.getElementById('service-back').onclick = goBack;
+ window.addEventListener('popstate', event => {
+  const route = event.state?.mapRoute;
+  if (!route) return;
+  const previous = selection;
+  ++searchSequence;
+  $('place-search button').disabled = false;
+  selection = readSelection(location.href);
+  depth = route.depth;
+  places = route.places;
+  query = route.query;
+  searchFinished = route.searchFinished;
+  $('place-query').value = query;
+  $('search-status').textContent = route.status;
+  restorePlace();
+  if (previous.locationId !== selection.locationId) resetLocation();
+  else siteSelectionRevision++;
+  if (map && selection.serviceView === 'map') {
+   map.setView([selection.mapLat ?? selected?.lat ?? ACRO.lat,selection.mapLon ?? selected?.lon ?? ACRO.lon],selection.mapZoom ?? 13,{animate:false});
+  }
+  renderSelection();
+  setView(selection.serviceView, {record:false});
+ });
+ const ready = fetch(`${import.meta.env.BASE_URL}map-config.json`).then(response => {
+  if (!response.ok) throw Error('지도 설정을 불러오지 못했습니다.');
+  return response.json();
+ }).then(config => {
+  search = createPlaceSearch(config);
+  map = L.map($('location-map'),{zoomControl:false}).setView(
+   [selection.mapLat ?? selected?.lat ?? ACRO.lat,selection.mapLon ?? selected?.lon ?? ACRO.lon], selection.mapZoom ?? 13);
+  L.control.zoom({position:'bottomright'}).addTo(map);
+  L.control.scale({imperial:false,position:'bottomleft'}).addTo(map);
+  L.tileLayer(config.tileUrl,{maxZoom:config.maxZoom || 19, keepBuffer:0, updateWhenIdle:true, attribution:config.attribution})
+   .on('tileerror', () => {
+    $('tile-status').hidden = false;
+    $('tile-status').textContent = '배경 지도를 불러오지 못했습니다. 검색 목록과 선택 정보는 계속 사용할 수 있어요.';
+   }).addTo(map);
+  map.on('moveend', () => {
+   if (selection.serviceView !== 'map') return;
+   const center = map.getCenter();
+   selection.mapLat = +center.lat.toFixed(6);
+   selection.mapLon = +center.lng.toFixed(6);
+   selection.mapZoom = map.getZoom();
+   save();
+  });
+  map.on('click', event => {
+   const lat = +event.latlng.lat.toFixed(6), lon = +event.latlng.lng.toFixed(6);
+   select({id:`point:${lat},${lon}`, name:'지도에서 선택한 위치', address:`위도 ${lat} 경도 ${lon}`, lat, lon, ready:false,
+    source:`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=17/${lat}/${lon}`, sourceLabel:'OpenStreetMap 선택 좌표'}, {pan:false});
+  });
+  renderSelection();
+  setView(selected?.ready ? selection.serviceView : 'map', {record:false});
+ }).catch(error => { $('search-status').textContent = error.message; renderSelection(); throw error; });
  renderSelection();if(import.meta.env.DEV&&new URL(location.href).searchParams.has('test'))window.__mapService={state:()=>({selection,selected,places,loaded3d:Boolean(frame.src),loadedSite:Boolean(siteFrame.src),zoom:map?.getZoom()}),choosePoint:(lat,lon)=>map.fire('click',{latlng:L.latLng(lat,lon)}),ready};
  return{selection:()=>selection,resize:()=>map?.invalidateSize(),ready};
 }

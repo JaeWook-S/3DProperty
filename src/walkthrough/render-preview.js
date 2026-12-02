@@ -1,4 +1,5 @@
 import './render-preview.css';
+import { createDialogHistory } from '../navigation/dialog-history.js';
 
 // Fixed camera image from the original 168C metric model. No scene changes or
 // progressive renderer: fetch the immutable asset only on explicit open.
@@ -24,10 +25,13 @@ export function createRenderPreview({renderer,getActive,onOpen=()=>{},onClose=()
   }
   img.addEventListener('load',()=>{if(disposed)return;loadState='ready';img.hidden=false;status.hidden=true;retry.hidden=true;});
   img.addEventListener('error',()=>{if(disposed)return;loadState='error';img.hidden=true;status.hidden=false;status.textContent='이미지를 불러오지 못했어요. 둘러보기는 계속 사용할 수 있습니다.';retry.hidden=false;});
-  function close(){if(dialog.open)dialog.close();}
+  const previewHistory=createDialogHistory(dialog,{onOpen(){
+    openedVariant=getActive()?.key;onOpen();load();
+  }});
+  function close(){if(dialog.open)previewHistory.close();}
   function open(){
     if(!eligible||disposed||dialog.open)return;
-    openedVariant=getActive()?.key;onOpen();dialog.showModal();load();
+    previewHistory.open();
   }
   button.addEventListener('click',open);retry.addEventListener('click',load);
   dialog.querySelector('.render-preview-close').addEventListener('click',close);
@@ -36,7 +40,7 @@ export function createRenderPreview({renderer,getActive,onOpen=()=>{},onClose=()
   return {
     sync({activeMode,busy,editing}){
       const active=getActive();eligible=!disposed&&!busy&&!editing&&activeMode==='tour'&&active?.key===VARIANT&&active?.definition.info.finishRevision===REVISION;
-      if(host.hidden===eligible)host.hidden=!eligible;
+      if(host.hidden===eligible){host.hidden=!eligible;if(eligible)previewHistory.restore();}
       if(dialog.open&&(!eligible||openedVariant!==active?.key))close();
     },
     inspect:()=>({eligible,open:dialog.open,loadState,variant:VARIANT,revision:REVISION,fixedView:true,liveEditsIncluded:false}),

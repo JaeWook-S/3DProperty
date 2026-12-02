@@ -41,7 +41,7 @@ body.studio:has(#location-hero.has-home:not([hidden])) #studio-sidebar{display:n
 #home-find-search::placeholder{color:var(--faint)}
 
 /* --- shortcuts ---------------------------------------------------------------------------- */
-.home-quick{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:28px 0 0;padding:4px 0}
+.home-quick{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:28px 0 0;padding:4px 0}
 .hq-item{text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 0;border:0;background:none;color:var(--text);cursor:pointer}
 .hq-icon{display:grid;place-items:center;width:60px;height:60px;border-radius:18px;background:var(--surface);color:var(--ink);transition:background-color .15s}
 .hq-item:hover .hq-icon{background:var(--brand-soft)}

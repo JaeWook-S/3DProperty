@@ -4,6 +4,7 @@
 import './furniture-form.css';
 import './furniture-processing.css';
 import { displayText } from '../display-text.js';
+import { backFromStudioPage, openStudioPage } from '../house-tours/page-route.js';
 import { bindFurnitureForm } from './furniture-dialog.js';
 import { createFurnitureJobs } from './furniture-jobs.js';
 import { dismissFurnitureJob, furnitureFormMarkup, furnitureStageLabel, setupFurnitureRegistrationForm } from './furniture-registration.js';
@@ -45,6 +46,8 @@ export function createFurnitureProcessing({ ui, furnitureEvents, installGenerate
   register.insertAdjacentHTML('beforeend', furnitureFormMarkup(FORM_IDS));
   const page = element('section', { id: 'furniture-processing', hidden: true },
     element('div', { class: 'fp-inner' },
+      element('button', { type: 'button', class: 'fp-back', text: '← 이전 화면',
+        onclick: () => backFromStudioPage(() => openStudioPage({}, { replace: true })) }),
       element('h1', { id: 'fp-title', tabindex: '-1', text: '가구 처리' }),
       element('p', { class: 'fp-lead', text: '사진과 치수를 넣어 등록하면 서버에서 차례로 만들어요. 다 만들어지면 우리 집 인테리어의 내 가구에 생겨요.' }),
       register,
@@ -95,8 +98,8 @@ export function createFurnitureProcessing({ ui, furnitureEvents, installGenerate
     const asset = assets[0];
     toast.replaceChildren(
       element('div', { class: 'fr-toast-text' }, element('strong', { text: '새 가구가 완성됐어요' }), element('span', { text: asset.title })),
-      element('button', { type: 'button', class: 'fp-place', text: '우리 집에 놓기', onclick: async () => {
-        closeToast(); close(); if (await placeGenerated(asset) === false) return; } }),
+      element('button', { type: 'button', class: 'fp-place', text: '우리 집에 놓기', onclick: () => {
+        closeToast(); return placeGenerated(asset); } }),
       element('button', { type: 'button', class: 'fp-toast-close', 'aria-label': '알림 닫기', text: '닫기', onclick: closeToast }));
     toast.hidden = false;
     clearTimeout(toastTimer);
@@ -105,32 +108,24 @@ export function createFurnitureProcessing({ ui, furnitureEvents, installGenerate
   function closeToast() { toast.hidden = true; clearTimeout(toastTimer); }
 
   // --- routing: ?view=furniture opens the page; other menu items close it -----------------
-  function writeRoute(view, push) {
-    const url = new URL(location.href);
-    if (view) url.searchParams.set('view', view); else url.searchParams.delete('view');
-    if (url.href !== location.href) history[push ? 'pushState' : 'replaceState'](history.state, '', url);
-  }
-  function open({ push = true } = {}) {
+  function open() { openStudioPage({ furniture: true }); }
+  function display() {
+    if (!page.hidden) return;
     page.hidden = false;
     document.body.dataset.furnitureProcessing = 'open';
     navButton.setAttribute('aria-current', 'page');
-    writeRoute('furniture', push);
     jobs.refresh();
     page.querySelector('#fp-title').focus({ preventScroll: true });
   }
-  function close({ push = false } = {}) {
+  function close() {
     if (page.hidden) return;
     page.hidden = true;
     delete document.body.dataset.furnitureProcessing;
     navButton.removeAttribute('aria-current');
-    writeRoute(null, push);
   }
-  header.addEventListener('click', (event) => {
-    if (event.target.closest('#nav-furniture')) return;
-    if (event.target.closest('button,a') && !page.hidden) close({ push: true });
-  }, true);
-  const sync = () => { if (new URLSearchParams(location.search).get('view') === 'furniture') open({ push: false }); else close(); };
+  const sync = () => { if (new URLSearchParams(location.search).get('view') === 'furniture') display(); else close(); };
   window.addEventListener('popstate', sync);
+  window.addEventListener('cortex:studio-page', sync);
   sync();
   jobs.start();
   return { open, close, refresh: () => jobs.refresh(), get jobs() { return jobs.jobs; } };

@@ -1,4 +1,5 @@
 import {serviceBaseForPage} from '../property/service-endpoints.js';
+import { createDialogHistory } from '../navigation/dialog-history.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { corners, doorFootprints, placementWarnings } from './layout.js';
@@ -42,11 +43,11 @@ const catalogSize=asset=>{const d=asset.dimensions_m;return `모델 규격 너�
 const $=id=>document.getElementById(id);
 const NS='http://www.w3.org/2000/svg';
 function svg(tag,attrs,text){const n=document.createElementNS(NS,tag);for(const [k,v]of Object.entries(attrs))n.setAttribute(k,v);if(text)n.textContent=text;return n;}
-export function createStudio({scene,camera,renderer,getActive,loadVariant,resize,invalidate,enterRoom,unlock,surfaceEditor=null,settle=()=>true,standAt=()=>false,resume=()=>{},openCommonArea=()=>false,onModeChange=()=>{},initialMode='complex',lighting='day',interiorHooks={}}) {
+export function createStudio({scene,camera,renderer,getActive,loadVariant,resize,invalidate,enterRoom,unlock,surfaceEditor=null,settle=()=>true,standAt=()=>false,resume=()=>{},openCommonArea=()=>false,closeCommonArea=()=>{},onModeChange=()=>{},initialMode='complex',lighting='day',interiorHooks={}}) {
   document.body.classList.add('studio');
   const ui=document.createElement('section');ui.id='studio-ui';
   ui.innerHTML=`<header class="studio-header"><a href="?studio=1" class="studio-brand">CORTEX</a><nav class="site-nav" aria-label="주요 메뉴"><button id="nav-plan">우리 집</button><button id="nav-complex"><span class="nav-long">새로운 </span>집 찾기</button></nav><div class="mode-switch"><button id="mode-tour">둘러보기</button><button id="mode-edit" hidden>꾸미기</button><button id="mode-interior">인테리어</button></div></header>
-  <aside id="studio-sidebar"><h1 id="studio-title"></h1>
+  <aside id="studio-sidebar"><button type="button" id="studio-back" hidden>← 뒤로</button><button type="button" id="back-from-interior" hidden>← 이전 화면</button><h1 id="studio-title"></h1>
   <section id="unit-picker"><button id="select-building">동과 층 선택 시작</button><div id="unit-options" hidden><label for="studio-variant">동, 층과 별개인 체험 평면 선택</label><select id="studio-variant"><option value="expanded">112A 확장형</option><option value="basic">112A 기본형</option><option value="168c-expanded">168C 확장형</option></select><button id="open-unit" class="studio-primary">체험 평면 열기 →</button></div></section>
   <button id="open-furniture-registration" class="register-furniture-button" type="button" aria-haspopup="dialog" aria-controls="furniture-panel" hidden>가구 등록</button>
   <section id="room-picker" hidden><label for="studio-model">평면 선택</label><select id="studio-model"></select><label for="studio-room">장소 선택</label><select id="studio-room"></select><p id="studio-room-dimensions" class="evidence-note" hidden></p><p id="studio-dimension-note" class="evidence-note" hidden></p><div class="room-actions"><button id="room-walk" class="studio-primary">이곳에서 둘러보기</button><button id="room-edit">이곳 꾸미기</button></div></section>
@@ -66,12 +67,17 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   document.body.append(commonStart,commonBadge);
   commonStart.onclick=()=>{
     if(mode!=='tour')return;
+    const origin=screenSnapshot();
     if(!openCommonArea()){status('현관 주변에 안전한 시작 위치를 찾지 못했습니다.');return;}
+    if(commonBadge.hidden){
+      beginScreen('tour',new URL(location.href),{force:true,origin});
+      fromInterior=false;$('back-plan').hidden=false;$('back-plan').textContent='← 둘러보기로 돌아가기';$('back-interior').hidden=true;
+    }
     const entrance=places().find(p=>p.id==='entrance'||p.name_ko==='현관')??places().find(p=>pointInRoom(p,camera.position.x,camera.position.z));
     if(entrance)chooseRoom(entrance.id);
     $('studio-title').textContent='현관 공용부 둘러보기';
     commonStart.textContent='현관에서 다시 시작';commonBadge.hidden=false;
-    resume();
+    saveScreen();resume();
   };
   const catalogNote=document.createElement('p');catalogNote.id='catalog-add-note';catalogNote.className='evidence-note';catalogNote.hidden=true;
   $('add-kind').closest('.editor-row').after(catalogNote);$('add-kind').setAttribute('aria-describedby',catalogNote.id);
@@ -91,42 +97,52 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     $('restore-layout').textContent=operation==='restore'?'불러오는 중…':'저장 불러오기';
   }
   const registrationButton=$('open-furniture-registration');
-  let registrationDialog;
+  let registrationHistory;
   // 가구 처리 (src/walkthrough/furniture-processing.js) listens here for new registrations.
   const furnitureEvents={submitted:()=>{}};
   function openRegistration(){
     if(registrationButton.hidden)return;
-    if(!registrationDialog){
-      registrationDialog=createFurnitureDialog({
+    if(!registrationHistory){
+      const registrationDialog=createFurnitureDialog({
         // The piece is made in the background; 가구 처리 shows its progress.
         onSubmitted(job){status('등록했어요. 가구 처리에서 진행 상황을 볼 수 있어요.');furnitureEvents.submitted(job);},
       });
       registrationDialog.addEventListener('close',()=>{
-        const url=new URL(location.href);
-        url.searchParams.delete('furniture');
-        history.replaceState(history.state,'',url);
         if(!registrationButton.hidden)registrationButton.focus();
       });
+      registrationHistory=createDialogHistory(registrationDialog,{urlFor(open){
+        const url=new URL(location.href);
+        if(open)url.searchParams.set('furniture','1');
+        else url.searchParams.delete('furniture');
+        return url;
+      }});
     }
-    const url=new URL(location.href);
-    url.searchParams.set('furniture','1');
-    history.replaceState(history.state,'',url);
-    registrationDialog.showModal();
+    registrationHistory.open();
   }
   registrationButton.onclick=openRegistration;
+  // Forward can reach registration even after reloading the previous screen.
+  window.addEventListener('popstate',event=>{
+    if(!registrationHistory&&event.state?.cortexDialog?.id==='furniture-panel')openRegistration();
+  });
   const initialParams=new URLSearchParams(location.search);
   let viewingHome=initialParams.get('home')==='mine'&&parent===window&&!initialParams.get('locationId')&&!initialParams.has('embedded');
   let mode='complex',roomId='Living front',placeId=null,selection=null,drag=null,ready=false,fromInterior=false;
+  let walkStartPlaceId=null;
+  const initialScreen=history.state?.studioRoute;
+  const newScreenId=()=>crypto.getRandomValues(new Uint32Array(2)).join('-');
+  let screenId=initialScreen?.id??newScreenId(),previousScreen=initialScreen?.previous??null;
+  let restoringScreen=false,combinedNavigation=false,navigationRevision=0;
+  const screenMemory=new Map();
   // The room select also offers the first unit screen: the whole 2D plan beside the 3D model.
   const WHOLE='whole';let whole=true;
   let serviceSelection=readSelection(location.href);
-  let floor=serviceSelection.floor??1,buildingSelected=false,allowOverlap=true,exteriorEnabled=true;
+  let floor=serviceSelection.floor??1,buildingSelected=false,allowOverlap=true;
   const serviceURL = serviceBaseForPage(location.href, import.meta.env.VITE_SERVICE_BASE_URL);
   const mapURL = () => writeSelection(serviceURL, {...serviceSelection, serviceView: 'map'});
   const mapLink = document.createElement('a');
   function notifySelection() {
     serviceSelection = {...serviceSelection, sampleVariant: current()?.key ?? serviceSelection.sampleVariant};
-    history.replaceState(null, '', writeSelection(location.href, serviceSelection));
+    history.replaceState(history.state, '', writeSelection(location.href, serviceSelection));
     mapLink.href = mapURL().href;
     if (parent !== window) parent.postMessage({type: 'cortex:selection', selection: serviceSelection}, new URL(document.referrer || location.href).origin);
   }
@@ -175,7 +191,6 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   const badge=document.createElement('p');badge.id='exterior-note';badge.hidden=true;badge.textContent='창밖: 아크로 리버파크 공식 참고 사진 실제 세대 조망이 아닙니다.';ui.append(badge);
 
   $('room-picker').append($('view-settings'));
-  const exteriorControl=document.createElement('label');exteriorControl.className='placement-toggle';exteriorControl.innerHTML='<input id="exterior-enabled" type="checkbox" checked> 창밖 풍경 보기';$('room-picker').append(exteriorControl);
   const warningControl=document.createElement('div');warningControl.innerHTML='<label class="placement-toggle"><input id="allow-overlap" type="checkbox" checked> 겹침 허용 경고로 확인</label><div id="placement-warnings" role="status" aria-live="polite"></div>';$('editor-tools').append(warningControl);
   const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=false;orbit.maxPolarAngle=Math.PI*.48;orbit.minDistance=2;orbit.maxDistance=90;
   orbit.addEventListener('change',()=>invalidate());
@@ -212,8 +227,9 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   }
   function setContextView(view){stopFloorCamera();contextView=view;tower.setView(view);const pose=tower.viewpoint(view);orbit.maxDistance=550;orbit.target.fromArray(pose.target);camera.position.fromArray(pose.position);orbit.update();contextBar.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));dirty(true);}
   contextBar.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>setContextView(b.dataset.view));
-  $('context-photo').onclick=()=>{photoPanel.hidden=false;};$('close-context-photo').onclick=()=>{photoPanel.hidden=true;};
-  photoPanel.addEventListener('keydown',e=>{if(e.key==='Escape'){photoPanel.hidden=true;$('context-photo').focus();}});
+  $('context-photo').onclick=()=>navigatePanel(()=>{photoPanel.hidden=false;$('close-context-photo').focus();});
+  $('close-context-photo').onclick=back;
+  photoPanel.addEventListener('keydown',e=>{if(e.key==='Escape')back();});
   function chooseBuilding(id){tower.selectBuilding(id);buildingSelect.value=tower.selected.id;selectFloor(floor,{focus:true});}
   buildingSelect.onchange=e=>chooseBuilding(e.target.value);
 
@@ -241,7 +257,6 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     $('studio-model').value=$('studio-variant').value=current().key;
     $('nav-plan').textContent='우리 집';$('nav-plan').title=(actualUnit()?`${actualUnit().building}동 ${actualUnit().unit}호 `:'')+variantTitle(current().definition);
     renderAreaSummary($('unit-area'), current().definition.unitType);
-    renderAreaSummary($('studio-area'), current().definition.unitType);
     $('studio-dimension-note').textContent=(actualUnit()?'동과 호수의 타입은 제공 자료 기준입니다. 실제 확장 여부, 좌우 반전, 내부 시공 상태는 미확인으로 기본형/확장형을 선택해 비교합니다. ':'')+(current().definition.coordinateBased ? current().definition.note : current().definition.unitType==='168C' ? '천장고 2.50m 일반 문짝 0.80×2.40m. VR을 참고한 마감이며 주방 집기, 일부 창호 치수는 임시값입니다.' : '천장고 2.6m 문 개구부 2.1m 가정. 안방 킹 167×207.5cm 작은 방은 빈 방/서재. 집기 세부 치수는 가정입니다.');
   }
   populateVariantSelect($('studio-model'));populateVariantSelect($('studio-variant'));
@@ -297,35 +312,49 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     if(mode==='complex'&&buildingSelected){tower.ensure();complex=tower.group;}
     complex.visible=mode==='complex'&&buildingSelected;current().model.visible=mode!=='complex';
     hero.hidden=mode!=='complex'||buildingSelected;rail.hidden=mode!=='complex'||!buildingSelected;
+    if(hero.hidden)ui.querySelector('.studio-header').append(mapLink);
+    else mapLink.remove();
     contextBar.hidden=rail.hidden;photoPanel.hidden=true;
     dock.hidden=mode!=='edit';
     if(mode==='edit'){$('view-action-bar').append($('room-walk'));$('dock-status').append($('studio-status'));}
     else{originalWalkHost.prepend($('room-walk'));$('studio-sidebar').append($('studio-status'));}
     orbit.maxDistance=mode==='complex'?550:90;
-    exterior.group.visible=mode==='tour'&&exteriorEnabled;badge.hidden=!exterior.group.visible;
+    exterior.group.visible=mode==='tour';badge.hidden=!exterior.group.visible;
     renderer.clippingPlanes=['overview','edit'].includes(mode)?[clipping]:[];dirty(true);
     $('unit-picker').hidden=mode!=='complex';$('room-picker').hidden=mode==='complex'||mode==='interior';$('editor-tools').hidden=mode!=='edit';
+    const ownHome=viewingHome&&current().key===resolveVariant(readHome());
+    $('studio-model').hidden=ownHome;
+    $('room-picker').querySelector('label[for="studio-model"]').hidden=ownHome;
+    renderAreaSummary($('studio-area'), current().definition.unitType, {exclusiveOnly:ownHome});
     if(mode==='interior')ui.querySelector('#interior-panel [data-pane="furniture"]').prepend(registrationButton);
     else $('room-picker').before(registrationButton);
-    registrationButton.hidden=!viewingHome||current().key!==resolveVariant(readHome())||!['overview','edit','interior'].includes(mode);
+    registrationButton.hidden=!ownHome||!['overview','edit','interior'].includes(mode);
     $('plan-pane').hidden=!['overview','edit','interior'].includes(mode);$('back-plan').hidden=mode!=='tour'||fromInterior;$('back-interior').hidden=mode!=='tour'||!fromInterior;if(['overview','complex'].includes(mode))fromInterior=false;
+    $('back-plan').textContent=previousScreen==='tour'?'← 둘러보기로 돌아가기':!previousScreen||previousScreen==='overview'?'← 평면으로 돌아가기':'← 이전 화면';
+    $('back-from-interior').hidden=mode!=='interior';
+    $('back-from-interior').textContent=previousScreen==='tour'?'← 둘러보기로 돌아가기':'← 이전 화면';
+    const mainPage=mode==='complex'&&!buildingSelected;
+    const studioBack=$('studio-back');
+    if(mainPage)hero.prepend(studioBack);else $('studio-sidebar').prepend(studioBack);
+    studioBack.hidden=mainPage?!previousScreen&&!hasAppReferrer():!['overview','edit','complex'].includes(mode);
     $('mode-edit').disabled=mode==='complex';$('mode-tour').disabled=mode==='complex';$('mode-interior').disabled=mode==='complex';$('mode-interior').classList.toggle('selected',mode==='interior');
     $('mode-edit').classList.toggle('selected',mode==='edit');$('mode-tour').classList.toggle('selected',mode==='tour');
-    $('studio-title').textContent=mode==='complex'?'집 찾기':mode==='overview'?'우리 집':mode==='edit'?`${room().name_ko} 꾸미기`:mode==='interior'?'우리 집 인테리어':`${selectedPlace().name_ko} 둘러보기`;
+    const homeTitle=ownHome?'우리 집':variantTitle(current().definition);
+    $('studio-title').textContent=mode==='complex'?'집 찾기':mode==='overview'?homeTitle:mode==='edit'?`${room().name_ko} 꾸미기`:mode==='interior'?`${homeTitle} 인테리어`:`${selectedPlace().name_ko} 둘러보기`;
     $('three-label').querySelector('strong').textContent=mode==='complex'?(buildingSelected?`${tower.selected.title} ${floor}층 강조`:'아크로 리버파크'):mode==='overview'?(actualUnit()?`${actualUnit().building}동 ${actualUnit().unit}호 ${current().definition.unitType}`:'체험 평면 3D'):mode==='edit'?'실시간 3D':mode==='interior'?'인테리어 3D':'1인칭 둘러보기';
 
     requestAnimationFrame(()=>{resize();if(mode==='complex')selectFloor(floor,{focus:true});else if(mode==='overview')frame(unitBounds(),true);else if(mode==='edit')frame(room().bounds_m);dirty();});
     if(mode==='edit'){selection=current().staging.items.find(i=>!i.deleted&&inside(i,room()))?.id||null;}
     renderPlan();refreshItems();showWarnings();status('');
+    if(mode==='interior')resize();
     for(const extension of extensions)extension.onMode?.(mode);
   }
-  // With the whole unit selected, name the room the walk/edit buttons will open.
   function roomActions(){
     const r=selectedPlace();
-    $('studio-room-dimensions').textContent=r?`${r.source_room_id?'구역':'방'} 최대 외곽 범위 ${(r.width_m??r.bounds_m[2]-r.bounds_m[0]).toFixed(3)} m × ${(r.depth_m??r.bounds_m[3]-r.bounds_m[1]).toFixed(3)} m 천장 ${(current().definition.info.ceilingHeight_m??current().definition.info.ceiling_m??2.6).toFixed(2)} m. ${current().definition.coordinateBased?'아키스케치 좌표':'모델 경계'} 기준입니다. 위치별 벽 사이 폭은 달라질 수 있으며, 가구 여유폭이나 실측값을 뜻하지 않습니다.`:'';
     const all=mode==='overview'&&whole;
-    $('room-walk').textContent=all?`${r.name_ko}에서 둘러보기`:'이곳에서 둘러보기';
-    $('room-edit').textContent=all?`${r.name_ko} 인테리어`:'이곳 인테리어';
+    $('studio-room-dimensions').textContent=!all&&r?`${r.source_room_id?'구역':'방'} 최대 외곽 범위 ${(r.width_m??r.bounds_m[2]-r.bounds_m[0]).toFixed(3)} m × ${(r.depth_m??r.bounds_m[3]-r.bounds_m[1]).toFixed(3)} m 천장 ${(current().definition.info.ceilingHeight_m??current().definition.info.ceiling_m??2.6).toFixed(2)} m. ${current().definition.coordinateBased?'아키스케치 좌표':'모델 경계'} 기준입니다. 위치별 벽 사이 폭은 달라질 수 있으며, 가구 여유폭이나 실측값을 뜻하지 않습니다.`:'';
+    $('room-walk').textContent=all?'둘러보기':'이곳에서 둘러보기';
+    $('room-edit').textContent=all?'인테리어':'이곳 인테리어';
   }
   function inside(i,r){return pointInRoom(r,i.x,i.z);}
   function refreshRooms(){
@@ -343,7 +372,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     const place=places().find(p=>p.id===id)||places().find(p=>p.source_room_id===id);
     if(!place)return;
     placeId=place.id;roomId=place.source_room_id||place.id;serviceSelection.room=place.id;serviceSelection.physicalRoom=roomId;notifySelection();whole=false;$('studio-room').value=placeId;roomActions();
-    if(mode==='edit')setMode('edit');else{renderPlan();status(`${place.name_ko} 선택됨. 둘러보기 또는 꾸미기를 눌러 주세요.`);}
+    if(mode==='edit')setMode('edit');else{renderPlan();status(`${place.name_ko} 선택됨. 둘러보기 또는 인테리어를 눌러 주세요.`);}
   }
   function refreshItems(){
     if(!current())return;const host=$('selected-item');host.replaceChildren();
@@ -431,12 +460,11 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   $('layout-plan').addEventListener('pointermove',e=>{if(!drag)return;pendingDrag=planPoint(e);if(!dragFrame)dragFrame=requestAnimationFrame(flushDrag);});
   function endDrag(){if(!drag)return;if(dragFrame)cancelAnimationFrame(dragFrame);flushDrag();drag=null;current().staging.rebuild();renderPlan();dirty(true);}
   $('layout-plan').addEventListener('pointerup',endDrag);$('layout-plan').addEventListener('pointercancel',endDrag);$('layout-plan').addEventListener('lostpointercapture',endDrag);
-  $('select-building').onclick=()=>{buildingSelected=true;buildingSelect.value=tower.selected.id;$('unit-options').hidden=false;setMode('complex');selectFloor(floor);requestAnimationFrame(()=>rail.querySelector(`[data-floor="${floor}"]`)?.scrollIntoView({block:'center'}));};
+  $('select-building').onclick=()=>{beginScreen('complex',new URL(location.href),{force:!buildingSelected});buildingSelected=true;buildingSelect.value=tower.selected.id;$('unit-options').hidden=false;setMode('complex');selectFloor(floor);saveScreen();requestAnimationFrame(()=>rail.querySelector(`[data-floor="${floor}"]`)?.scrollIntoView({block:'center'}));};
   $('hero-building').onclick=()=>$('select-building').click();
   installFloorControl({input:$('floor-range'),down:$('floor-down'),up:$('floor-up'),onChange:selectFloor});
   $('allow-overlap').onchange=e=>{allowOverlap=e.target.checked;status(allowOverlap?'겹침을 허용하고 경고로 안내합니다.':'이후 이동에서 겹침과 문 개방 간섭을 제한합니다. 기존 배치는 유지됩니다.');showWarnings();};
-  $('exterior-enabled').onchange=e=>{exteriorEnabled=e.target.checked;exterior.group.visible=mode==='tour'&&exteriorEnabled;badge.hidden=!exterior.group.visible;dirty();};
-  $('open-unit').onclick=async()=>{const button=$('open-unit');button.disabled=true;try{await loadVariant($('studio-variant').value);if(current().key!==$('studio-variant').value){status('세대 로딩에 실패했습니다. 다시 시도해 주세요.');return;}refreshRooms();setMode('overview');}finally{button.disabled=false;}};
+  $('open-unit').onclick=async()=>{const button=$('open-unit');button.disabled=true;try{await openOverview($('studio-variant').value,{own:false});}finally{button.disabled=false;}};
   $('studio-room').onchange=e=>chooseRoom(e.target.value);
   function findHome(query = '') {
     if(parent!==window){parent.postMessage({type:'cortex:show-map'},new URL(document.referrer||location.href).origin);return;}
@@ -444,25 +472,187 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     if(query)url.searchParams.set('query',query);
     location.href=url.href;
   }
-  async function goHome(){
+  function screenSnapshot(){
+    const place=mode==='overview'&&whole?null:selectedPlace();
+    return {id:screenId,previous:previousScreen,mode,home:viewingHome,variant:current().key,
+      placeId:place?.id??null,buildingSelected,building:tower.selected.id,floor,photo:!photoPanel.hidden,common:!commonBadge.hidden,
+      scroll:$('studio-sidebar').scrollTop,orbitView:mode==='tour'?null:{position:camera.position.toArray(),target:orbit.target.toArray()},
+      pose:mode==='tour'?{position:camera.position.toArray(),rotation:camera.quaternion.toArray()}:null,
+      editor:mode==='interior'?interior.navigation:null,concepts:concepts.navigation?.()??null,cortex:cortex.isOpen()};
+  }
+  function saveScreen(route){
+    if(!ready||restoringScreen||history.state?.tourPreview||document.body.dataset.houseTour)return;
+    if(!route?.mode)route=screenSnapshot();
+    screenMemory.set(route.id,route);
+    const url=new URL(location.href);
+    if(mode==='interior'&&!urlHasOverlay())url.searchParams.set('studioTab',route.editor.tab);
+    history.replaceState({...history.state,studioRoute:route},'',url);
+  }
+  function hasAppReferrer(){
+    return document.referrer&&history.length>1&&[location.origin,serviceURL.origin].includes(new URL(document.referrer).origin);
+  }
+  function tellParentHistory(){
+    if(parent!==window)parent.postMessage({type:'cortex:viewer-history',canGoBack:Boolean(previousScreen||history.state?.cortexDialog||history.state?.overlayBack)},new URL(document.referrer||location.href).origin);
+  }
+  function beginScreen(next,url=new URL(location.href),{force=false,replace=false,origin}={}){
+    const overlay=urlHasOverlay();
+    const push=!combinedNavigation&&!replace&&(force||mode!==next||overlay);
+    if(push){
+      saveScreen(origin);
+      previousScreen=overlay?'overlay':mode;screenId=newScreenId();
+    }
+    restoringScreen=false;
+    for(const name of ['tours','furniture','studioTab'])url.searchParams.delete(name);
+    if(url.searchParams.get('view')==='furniture')url.searchParams.delete('view');
+    if(next==='complex'){url.searchParams.delete('entry');url.searchParams.delete('home');}
+    else url.searchParams.set('entry',next);
+    const {overlayBack,tourPreview,cortexDialog,...state}=push?{}:history.state??{};
+    history[push?'pushState':'replaceState']({...state,studioRoute:{id:screenId,previous:previousScreen,mode:next}},'',url);
+    $('back-from-interior').textContent=previousScreen==='tour'?'← 둘러보기로 돌아가기':'← 이전 화면';
+    if(overlay)window.dispatchEvent(new Event('cortex:studio-page'));
+    tellParentHistory();
+    return ++navigationRevision;
+  }
+  function urlHasOverlay(){
+    const params=new URLSearchParams(location.search);
+    return params.has('tours')||params.get('view')==='furniture'||Boolean(history.state?.tourPreview);
+  }
+  function navigatePanel(action){
+    beginScreen(mode,new URL(location.href),{force:true});
+    const outer=combinedNavigation;combinedNavigation=true;
+    try{return action();}
+    finally{combinedNavigation=outer;saveScreen();}
+  }
+  function goMain({replace=false}={}){
+    beginScreen('complex',new URL(location.href),{replace,force:buildingSelected});
+    buildingSelected=false;$('unit-options').hidden=true;setMode('complex');saveScreen();
+  }
+  async function openOverview(plan,{own=resolveVariant(plan)===resolveVariant(readHome()),after,replace=false}={}){
+    const variant=resolveVariant(plan),unit=actualUnit();
+    if(unit&&!getUnitModelVariants(unit).includes(variant))return false;
+    const ownHome=own&&parent===window&&!serviceSelection.locationId;
+    const url=ownHome?myHomeUrl(location.href):new URL(location.href);
+    if(!ownHome)url.searchParams.delete('home');
+    url.searchParams.set('variant',variant);
+    const revision=beginScreen('overview',url,{replace,force:variant!==current().key||viewingHome!==ownHome});
+    if(current().key!==variant||document.body.dataset.loadState==='loading'){
+      const loaded=await loadVariant(variant);
+      if(revision!==navigationRevision)return false;
+      if(!loaded||current().key!==variant){back();return false;}
+      refreshRooms();
+    }
+    viewingHome=ownHome;
+    $('studio-variant').value=current().key;setMode('overview');chooseRoom(WHOLE);saveScreen();
+    if(typeof after==='function'){
+      combinedNavigation=true;let result;
+      try{result=after();}finally{combinedNavigation=false;}
+      await result;
+    }
+    return true;
+  }
+  async function goHome(options={}){
     if(parent!==window||serviceSelection.locationId||initialParams.has('embedded')){
       window.top.location.href=myHomeUrl(location.href).href;
       return false;
     }
-    const home=resolveVariant(readHome());
-    if(current().key!==home){const loaded=await loadVariant(home);if(!loaded||current().key!==home)return false;refreshRooms();}
-    viewingHome=true;history.replaceState(history.state,'',myHomeUrl(location.href));
-    $('studio-variant').value=current().key;setMode('overview');return true;
+    return openOverview(readHome(),{own:true,after:options.after});
   }
-  ui.querySelector('.studio-brand').onclick=e=>{e.preventDefault();buildingSelected=false;$('unit-options').hidden=true;setMode('complex');};
+  ui.querySelector('.studio-brand').onclick=e=>{e.preventDefault();goMain();};
   $('nav-complex').onclick=()=>findHome();$('hero-building').onclick=()=>findHome();
-  $('nav-plan').onclick=goHome;$('back-plan').onclick=()=>setMode('overview');
-  function walk({capture=true}={}){setMode('tour');if(!enterRoom(selectedPlace(),{capture})){status('이 공간에서 안전한 시작 위치를 찾지 못했어요. 다른 장소를 선택해 주세요.');return false;}return true;}
-
-  $('room-walk').onclick=walk;$('mode-tour').onclick=walk;$('mode-interior').onclick=()=>setMode('interior');
-  const openFurniture=()=>{interior?interior.open('furniture',roomId):setMode('edit');};
-  $('mode-edit').onclick=openFurniture;$('room-edit').onclick=openFurniture;
-  $('back-interior').onclick=()=>setMode('interior');
+  $('nav-plan').onclick=goHome;
+  function walk({capture=true,pose,record=true}={}){
+    if(record)beginScreen('tour');
+    if(mode==='overview'&&whole)chooseRoom(current().definition.info.defaultRoom);
+    setMode('tour');walkStartPlaceId=placeId;
+    const entered=enterRoom(selectedPlace(),{capture,pose});
+    if(!entered)status('이 공간에서 안전한 시작 위치를 찾지 못했어요. 다른 장소를 선택해 주세요.');
+    if(record)saveScreen();
+    return entered;
+  }
+  function enterInterior(tab=interior.tab){
+    if(mode==='interior'&&!urlHasOverlay())return;
+    let place=mode==='complex'||mode==='overview'&&whole?null:selectedPlace();
+    if(mode==='tour'&&placeId===walkStartPlaceId)place=places().find(p=>pointInRoom(p,camera.position.x,camera.position.z))??place;
+    beginScreen('interior');
+    const url=new URL(location.href);url.searchParams.set('studioTab',tab);history.replaceState(history.state,'',url);
+    if(place)chooseRoom(place.id);
+    interior.open(tab,place);saveScreen();
+  }
+  function back(){
+    if(previousScreen||history.state?.overlayBack){history.back();return;}
+    if(parent===window&&hasAppReferrer()){history.back();return;}
+    if(mode==='tour'||mode==='interior'||mode==='edit'){
+      beginScreen('overview',new URL(location.href),{replace:true});
+      setMode('overview');if(serviceSelection.room)chooseRoom(serviceSelection.room);saveScreen();return;
+    }
+    if(parent!==window){parent.postMessage({type:'cortex:back'},new URL(document.referrer||location.href).origin);return;}
+    goMain({replace:true});
+  }
+  async function restoreScreen(route){
+    if(!route?.variant||!Object.hasOwn(VARIANTS,route.variant))return false;
+    const revision=++navigationRevision;
+    restoringScreen=true;
+    screenId=route.id;previousScreen=route.previous;
+    serviceSelection=readSelection(location.href);
+    try{
+      if(current().key!==route.variant||document.body.dataset.loadState==='loading'){
+        if(!await loadVariant(route.variant)||revision!==navigationRevision)return false;
+        refreshRooms();
+      }
+      viewingHome=route.home;
+      syncLayout(current());syncModelUI();
+      buildingSelected=route.buildingSelected;$('unit-options').hidden=!buildingSelected;
+      if(buildingSelected){tower.selectBuilding(route.building);floor=route.floor;}
+      const place=places().find(p=>p.id===route.placeId);
+      placeId=place?.id??placeId;roomId=place?.source_room_id??place?.id??roomId;
+      fromInterior=route.mode==='tour'&&route.previous==='interior';
+      if(route.mode==='tour'){
+        closeCommonArea();commonBadge.hidden=true;commonStart.textContent='현관 밖 둘러보기 예시 공용부';
+        walk({capture:false,pose:route.common?null:route.pose,record:false});
+        if(route.common&&openCommonArea()){
+          $('studio-title').textContent='현관 공용부 둘러보기';
+          commonStart.textContent='현관에서 다시 시작';commonBadge.hidden=false;
+          enterRoom(selectedPlace(),{capture:false,pose:route.pose});
+        }
+      }
+      else if(route.mode==='interior'&&route.editor){
+        interior.restoreNavigation(route.editor,places().find(p=>p.id===route.editor.placeId));
+      }else{
+        setMode(route.mode);
+        if(route.mode==='overview')chooseRoom(route.placeId??WHOLE);
+      }
+      concepts.restoreNavigation?.(route.concepts??null);
+      if(route.cortex)cortex.open();else cortex.close();
+      cortexBtn.classList.toggle('selected',Boolean(route.cortex));
+      if(route.photo&&buildingSelected)photoPanel.hidden=false;
+      requestAnimationFrame(()=>{
+        if(revision!==navigationRevision)return;
+        $('studio-sidebar').scrollTop=route.scroll??0;
+        if(route.orbitView){camera.position.fromArray(route.orbitView.position);orbit.target.fromArray(route.orbitView.target);orbit.update();dirty();}
+      });
+      tellParentHistory();return true;
+    }finally{if(revision===navigationRevision)restoringScreen=false;}
+  }
+  $('back-from-interior').onclick=$('back-plan').onclick=$('back-interior').onclick=$('studio-back').onclick=back;
+  const touchBack=document.createElement('button');touchBack.type='button';touchBack.id='touch-studio-back';touchBack.textContent='← 뒤로';touchBack.onclick=back;
+  document.querySelector('#touch-walk .touch-top')?.prepend(touchBack);
+  const pauseTouch=document.querySelector('#touch-walk .touch-exit');if(pauseTouch)pauseTouch.textContent='일시정지';
+  $('pause').textContent='일시정지 (Esc)';
+  window.addEventListener('popstate',event=>{
+    const route=event.state?.studioRoute;
+    if(!route||route.id===screenId||event.state.tourPreview||document.body.dataset.houseTour)return;
+    if(!restoringScreen)screenMemory.set(screenId,screenSnapshot());
+    void restoreScreen(screenMemory.get(route.id)??route);
+  });
+  window.addEventListener('pagehide',saveScreen);
+  window.addEventListener('cortex:save-studio-screen',saveScreen);
+  window.addEventListener('cortex:before-dialog-navigation',saveScreen);
+  window.addEventListener('cortex:studio-page',tellParentHistory);
+  window.addEventListener('cortex:before-dialog-navigation',saveScreen);
+  window.addEventListener('cortex:dialog-navigation',tellParentHistory);
+  window.addEventListener('popstate',tellParentHistory);
+  $('room-walk').onclick=()=>walk();$('mode-tour').onclick=()=>mode==='interior'?$('ix-walk').click():walk();$('mode-interior').onclick=()=>enterInterior();
+  $('mode-edit').onclick=$('room-edit').onclick=()=>enterInterior('furniture');
   $('selected-item').onchange=e=>{selection=e.target.value;refreshItems();renderPlan();};
   $('apply-position').onclick=()=>moveSelected({x:Number($('item-x').value),z:Number($('item-z').value)});
   $('rotate-item').onclick=()=>{if(item())moveSelected({angle:(item().angle+Math.PI/2)%(Math.PI*2)});};
@@ -585,14 +775,16 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
       }
     }catch(error){if(requested)status(error.message);}
   }
-  const hooks={ui,current,goHome,findHome,furnitureEvents,openRegistration,get buildingSelected(){return buildingSelected;},
+  const hooks={ui,current,goHome,openOverview,navigatePanel,findHome,furnitureEvents,openRegistration,get buildingSelected(){return buildingSelected;},
+    backFromPanel(){if(!previousScreen)return false;back();return true;},
+    restoreRoute:()=>history.state?.tourPreview?false:restoreScreen(history.state?.studioRoute),
     async loadVariant(key){
       const canonical=resolveVariant(key),unit=actualUnit();
       if(unit&&!getUnitModelVariants(unit).includes(canonical)){status('선택한 세대에서는 이 평면을 지원하지 않아요. 새로운 집 찾기에서 다른 체험 평면을 선택해 주세요.');return false;}
       if(current()?.key!==canonical)await loadVariant(canonical);
       $('studio-variant').value=current().key;return current().key===canonical;
     },
-    get layoutScope(){return layoutState.current;},rooms,frame,status,exterior,setMode,selectRoom:chooseRoom,invalidate:dirty,settle,standAt,resume,previewRoom:()=>walk({capture:isTouchFirst()}),get mode(){return mode;},
+    get layoutScope(){return layoutState.current;},rooms,frame,status,exterior,setMode,selectRoom:chooseRoom,invalidate:dirty,settle,standAt,resume,previewRoom:()=>walk({capture:isTouchFirst(),record:false}),get mode(){return mode;},
     refreshLayout(){assignments.clear();refreshRooms();refreshItems();renderPlan();showWarnings();dirty(true);interior?.refreshFurniture();},
     warnings:()=>current().staging.items.filter(i=>!i.deleted).map(i=>({id:i.id,title:i.title,messages:warnings(i)}))};
   syncLayout(current());
@@ -601,7 +793,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     save:()=>$('save-layout').onclick(),
     savedInterior:()=>{try{const data=JSON.parse(localStorage.getItem(key()));return data?.revision===3?data.interior:null;}catch{return null;}},
     // Interior → walk: start in the room being designed, with a way back.
-    walk(target){const place=places().find(p=>(p.source_room_id||p.id)===target)||places().find(p=>p.id===target);if(place){placeId=place.id;roomId=place.source_room_id||place.id;}fromInterior=true;return walk();},
+    walk(target){const place=places().find(p=>p.id===target)||places().find(p=>p.source_room_id===target);if(place){placeId=place.id;roomId=place.source_room_id||place.id;}fromInterior=true;return walk();},
     furniture:{
       items:()=>current().staging.items.filter(i=>!i.deleted),
       // One card per 집들이 GLB: kinds of other 집들이 that load the same model stay out of the catalog.
@@ -638,17 +830,15 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   // Room finishes a theme brings to 168C (src/interior/theme-finishes.js), through the interior editor.
   hooks.themeFinishes={apply:(table,options)=>interior.applyThemeFinishes(table,options),restore:record=>interior.restoreThemeFinishes(record),clear:table=>interior.clearThemeFinishes(table),snapshot:()=>interior.themeFinishesSnapshot(),restoreSnapshot:snapshot=>interior.restoreFinishesSnapshot(snapshot)};
   if(import.meta.env.DEV&&new URLSearchParams(location.search).has('test'))window.__themeFinishes={table:themeFinishes168c,...hooks.themeFinishes,interior};
-  const openInterior=document.createElement('button');openInterior.id='open-interior';openInterior.type='button';openInterior.textContent='벽, 마감재 인테리어 →';openInterior.onclick=()=>setMode('interior');$('view-action-bar').append(openInterior);
+  const openInterior=document.createElement('button');openInterior.id='open-interior';openInterior.type='button';openInterior.textContent='벽, 마감재 인테리어 →';openInterior.onclick=()=>enterInterior('structure');$('view-action-bar').append(openInterior);
   const extensions=[concepts,createWindowView(hooks),createHouseTours(hooks,concepts.api),interior];
   // 가구 처리 (top menu): furniture made in the background lands in 인테리어 → 가구 → 내 가구, and a
   // notice offers to place it in 우리 집 (nothing is placed on its own).
   createFurnitureProcessing({ui,furnitureEvents,
     installGenerated:async assets=>{const imported=await importGeneratedAssets(assets,false);interior.refreshFurniture();return imported;},
     async placeGenerated(asset){
-      hooks.closeTours?.();  // the notice can come up over 집들이
-      if(await goHome()===false)return false;
+      if(await goHome({after:()=>enterInterior('furniture')})===false)return false;
       await importGeneratedAssets([asset],false);
-      interior.open('furniture');
       await interior.api.addFurniture(generatedKind(asset));
       return true;
     }});
@@ -658,7 +848,13 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     center:Array.isArray(r.bounds_m)?[(r.bounds_m[0]+r.bounds_m[2])/2,(r.bounds_m[1]+r.bounds_m[3])/2]:null,bounds:r.bounds_m??null}));
   const cortexKinds=()=>(hooks.furniture?.kinds?.()??[]).map(k=>({kind:k.kind,title:k.title,width:k.width??null,depth:k.depth??null}));
   const cortexFinishes=()=>FINISHES.map(f=>({id:f.id,label:f.name,surfaces:f.surfaces}));
-  const cortex=createNaturalLanguageStudio({interior,ui,
+  function dismissCortex(){
+    if(!hooks.backFromPanel()){
+      cortex.close();
+      cortexBtn.classList.remove('selected');
+    }
+  }
+  const cortex=createNaturalLanguageStudio({interior,ui,onRequestClose:dismissCortex,
     rooms:cortexRooms,kinds:cortexKinds,finishes:cortexFinishes,
     getContext:()=>({
       furniture:interior.api.furniture?.()??[],
@@ -667,13 +863,24 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
       segments:planSegments(interior.api.segments?.(),interior.api.structure?.()?.removed??[]),
       windows:planWindows(current()?.definition?.info)})});
   const cortexBtn=document.createElement('button');cortexBtn.id='mode-cortex';cortexBtn.type='button';cortexBtn.textContent='Cortex AI';
-  cortexBtn.onclick=()=>{if(!current())return;if(mode!=='interior')setMode('interior');cortex.toggle();cortexBtn.classList.toggle('selected',cortex.isOpen());};
+  cortexBtn.onclick=()=>{
+    if(cortex.isOpen()){dismissCortex();return;}
+    hooks.navigatePanel(()=>{
+      if(mode!=='interior')enterInterior();
+      cortex.open();
+      cortexBtn.classList.add('selected');
+    });
+  };
   ui.querySelector('.mode-switch')?.append(cortexBtn);
-  cortex.chat.panel.querySelector('.cortex-ai-close')?.addEventListener('click',()=>cortexBtn.classList.remove('selected'));
   extensions.push({onMode:(m)=>{if(m!=='interior'){cortex.close();cortexBtn.classList.remove('selected');}}});
-  refreshRooms();syncModelUI();setMode(viewingHome||initialMode==='overview'?'overview':'complex');ready=true;
-  if(viewingHome&&initialParams.get('furniture')==='1')openRegistration();
+  refreshRooms();syncModelUI();setMode(viewingHome||['overview','tour','edit','interior'].includes(initialMode)?'overview':'complex');ready=true;
   if(serviceSelection.room)chooseRoom(serviceSelection.room);
+  if(initialScreen?.variant&&!history.state?.tourPreview)void restoreScreen(initialScreen);
+  else if(initialMode==='tour')walk({capture:false,record:false});
+  else if(initialMode==='interior')interior.open(['finish','furniture','estimate'].includes(initialParams.get('studioTab'))?initialParams.get('studioTab'):'structure',whole?null:selectedPlace());
+  else if(initialMode==='edit')setMode('edit');
+  saveScreen();tellParentHistory();
+  if(viewingHome&&initialParams.get('furniture')==='1')openRegistration();
   mapLink.id = 'service-map-link';
   mapLink.href = mapURL().href;
   mapLink.setAttribute('aria-label', '지도에서 위치 찾기');
@@ -685,7 +892,6 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
       parent.postMessage({type: 'cortex:show-map'}, new URL(document.referrer || location.href).origin);
     }
   });
-  ui.querySelector('.studio-header').append(mapLink);
   const parentOrigin=new URL(document.referrer||location.href).origin;
   window.addEventListener('message',async event=>{
     if(parent===window||event.source!==parent||event.origin!==parentOrigin||event.data?.type!=='cortex:selection')return;
@@ -696,6 +902,14 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     }
     const requested=unit?variantForUnit(unit,next.sampleVariant):next.sampleVariant;
     if(!Object.hasOwn(VARIANTS,requested))return;
+    const sameUnit=next.locationId===serviceSelection.locationId&&next.building===serviceSelection.building&&next.floor===serviceSelection.floor&&next.unit===serviceSelection.unit;
+    if(sameUnit&&requested===current().key&&!pendingServiceSelection){
+      const roomChanged=next.room!==serviceSelection.room;
+      serviceSelection=next;
+      if(roomChanged)chooseRoom(next.room||WHOLE);
+      parent.postMessage({type:'cortex:viewer-ready',variant:current().key},parentOrigin);
+      tellParentHistory();return;
+    }
     const previousSelection=serviceSelection;
     const request=++selectionRequest;selectionEpoch++;
     pendingServiceSelection={...next,sampleVariant:requested};
@@ -705,9 +919,12 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     if(serviceSelection.building)tower.selectBuilding(serviceSelection.building);
     if(serviceSelection.floor)floor=serviceSelection.floor;
     if(syncLayout(current())){for(const door of current().doors){door.setProgress(0);door.target=0;}refreshRooms();for(const extension of extensions)extension.onVariant?.();setMode('overview');}
+    if(!sameUnit){
+      screenId=newScreenId();previousScreen=null;fromInterior=false;setMode('overview');
+    }
     syncModelUI();refreshItems();renderPlan();showWarnings();dirty(true);
     if(serviceSelection.room)chooseRoom(serviceSelection.room);else chooseRoom(WHOLE);
-    notifySelection();parent.postMessage({type:'cortex:viewer-ready',variant:current().key},parentOrigin);
+    notifySelection();saveScreen();tellParentHistory();parent.postMessage({type:'cortex:viewer-ready',variant:current().key},parentOrigin);
   });
   if(parent!==window)parent.postMessage({type:'cortex:viewer-ready',variant:current().key},parentOrigin);
 

@@ -104,6 +104,11 @@ test('가구 처리 shows each piece with its stage, announces finished furnitur
   await nav.click();
   await expect(screen).toBeVisible();
   await expect(page.locator('#tours-page')).toBeHidden();
+  await screen.locator('.fp-back').click();
+  await expect(page.locator('#tours-page')).toBeVisible();
+  await expect(screen).toBeHidden();
+  await page.goForward();
+  await expect(screen).toBeVisible();
 });
 
 test('without the measurement server there is no 가구 처리 menu and no polling', async ({ page }) => {

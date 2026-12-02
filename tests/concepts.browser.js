@@ -26,7 +26,7 @@ test('three tabs and a whole-unit place; the concept tab ranks by household and 
   await openUnit(page);
   await expect(page.locator('.mode-switch button')).toHaveText(['둘러보기', '꾸미기', '컨셉 보기']);
   await expect(page.locator('#studio-room')).toHaveValue('whole');
-  await expect(page.locator('#room-walk')).toHaveText('거실에서 둘러보기');
+  await expect(page.locator('#room-walk')).toHaveText('둘러보기');
   await page.locator('#studio-room').selectOption('Bedroom west');
   await expect(page.locator('#room-walk')).toHaveText('이곳에서 둘러보기');
   await page.locator('#room-edit').click();

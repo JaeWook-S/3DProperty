@@ -13,6 +13,9 @@
 .area-summary .area-summary-values dd { margin: 6px 0 0; }
 .area-summary-values strong { display: block; font-size: 18px; line-height: 1.4; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .area-summary-values span { display: block; margin-top: 2px; font-size: 11px; color: var(--sub, #656565); }
+.area-summary .area-summary-single { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; font-variant-numeric: tabular-nums; }
+.area-summary-single strong { font-size: 18px; }
+.area-summary-single span { color: var(--sub, #656565); font-size: 13px; }
 .area-summary details { margin-top: 12px; font-size: 10px; line-height: 1.7; color: var(--sub, #656565); }
 .area-summary summary { cursor: pointer; }
 .area-summary details p { margin: 8px 0 0; font-size: 11px; line-height: 1.7; color: var(--sub, #656565); }

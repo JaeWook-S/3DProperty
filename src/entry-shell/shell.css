@@ -25,6 +25,7 @@ html:is([data-entry-state=loading], [data-entry-state=error]) #entry-shell {
   display: block; height: 36px; border: 1px solid var(--edge); border-radius: 6px;
 }
 .entry-action { width: 144px; margin-left: auto; }
+[data-entry-view=home] .entry-action { display: none; }
 .entry-search { display: none; }
 @media (min-width: 1001px) {
   [data-entry-state=loading]:is([data-entry-view=home], [data-entry-view=tours]) .entry-search {
@@ -52,7 +53,7 @@ html:is([data-entry-state=loading], [data-entry-state=error]) #entry-shell {
 .entry-line.short { width: min(35%, 135px); }
 .entry-heading { width: min(55%, 210px); height: 20px; margin: 0 0 20px; }
 .entry-field { width: 100%; margin-top: 12px; }
-.entry-shortcuts { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin: 32px 0 54px; }
+.entry-shortcuts { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 32px 0 54px; }
 .entry-shortcuts i { justify-self: center; width: 60px; height: 60px; border: 1px solid var(--edge); border-radius: 16px; }
 .entry-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px 20px; margin-top: 16px; }
 .entry-cards i { aspect-ratio: 4 / 3; }

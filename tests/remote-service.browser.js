@@ -27,8 +27,8 @@ test('map-first launcher endpoints work across arbitrary forwarded ports and pre
  // Old explicit studio bookmark remains a viewer; its remembered return points to
  // the new map port after this launcher has paired the origins once.
  await page.goto(viewer.base+'?studio=1&variant=expanded&test=1');await expect(page.locator('body')).toHaveAttribute('data-load-state','ready',{timeout:90000});await expect(page.locator('body')).toHaveAttribute('data-studio-mode','complex');
- const back=new URL(await page.locator('#service-map-link').getAttribute('href'));expect(back.origin).toBe(new URL(service.base).origin);expect(back.searchParams.get('viewerUrl')).toBe(viewer.base);
- await page.locator('#service-map-link').click();await expect(page.locator('#location-map')).toBeVisible();expect(new URL(page.url()).origin).toBe(new URL(service.base).origin);
+ await page.locator('#nav-complex').click();await expect(page.locator('#location-map')).toBeVisible();
+ const back=new URL(page.url());expect(back.origin).toBe(new URL(service.base).origin);expect(back.searchParams.get('viewerUrl')).toBe(viewer.base);
  await page.locator('.brand').click();await expect(page.locator('#location-map')).toBeVisible();expect(new URL(page.url()).searchParams.get('viewerUrl')).toBe(viewer.base);
  // Bare viewer home uses the remembered service endpoint; no fixed-port fallback.
  await page.goto(viewer.base);await expect(page).toHaveURL(new RegExp(':'+new URL(service.base).port+'/'));await expect(page.locator('#location-map')).toBeVisible();

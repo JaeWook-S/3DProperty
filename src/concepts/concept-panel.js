@@ -276,12 +276,14 @@ export function createConceptStudio(hooks) {
   function writeURL() {
     const url = new URL(location.href);
     url.searchParams.delete('concept'); url.searchParams.delete('palette'); url.searchParams.delete('conceptTour');
-    history.replaceState(null, '', url);
+    history.replaceState(history.state, '', url);
   }
 
   // --- DOM ---------------------------------------------------------------------------
   // Third studio tab next to 둘러보기 / 꾸미기.
-  const tab = element('button', { id: 'mode-concepts', type: 'button', text: '컨셉 보기', onclick: () => open() });
+  const tab = element('button', { id: 'mode-concepts', type: 'button', text: '컨셉 보기', onclick: () => {
+    if (!state.open) hooks.navigatePanel(open);
+  } });
   document.querySelector('.mode-switch')?.append(tab);
   const panel = element('section', { id: 'concept-panel', hidden: true, 'aria-labelledby': 'concept-heading' });
   $('studio-sidebar').append(panel);
@@ -316,7 +318,7 @@ export function createConceptStudio(hooks) {
     const header = element('header', { class: 'concept-header' },
       element('div', { class: 'concept-title-row' },
         element('h2', { id: 'concept-heading', tabindex: '-1', text: '우리 가족에 맞춘 배치' }),
-        element('button', { type: 'button', class: 'concept-close', 'aria-label': '컨셉 보기 닫기', onclick: close, text: '✕' })));
+        element('button', { type: 'button', class: 'concept-close', 'aria-label': '컨셉 보기 닫기', onclick: back, text: '✕' })));
     const household = element('fieldset', { class: 'concept-field' }, element('legend', { text: '가족 구성' }),
       chips(HOUSEHOLDS, state.household, (id) => { state.household = id; render(); }, { allowNone: true, icon: peopleIcon }));
     const mood = element('fieldset', { class: 'concept-field' }, element('legend', { text: '분위기' }),
@@ -347,8 +349,8 @@ export function createConceptStudio(hooks) {
       : element('p', { class: 'concept-palette-line' }, swatches(palette), element('span', { text: PALETTES[palette].name }));
     const actions = applied
       ? element('div', { class: 'concept-card-actions' },
-        element('button', { type: 'button', class: 'concept-walk studio-primary', onclick: walk, text: '이 집에서 걸어보기' }),
-        element('button', { type: 'button', class: 'concept-more', onclick: () => { state.view = 'detail'; render(); }, text: '자세히' }))
+        element('button', { type: 'button', class: 'concept-walk studio-primary', onclick: () => hooks.navigatePanel(walk), text: '이 집에서 걸어보기' }),
+        element('button', { type: 'button', class: 'concept-more', onclick: () => hooks.navigatePanel(() => { state.view = 'detail'; render(); }), text: '자세히' }))
       : element('button', { type: 'button', class: 'concept-apply', 'aria-label': `${concept.title} 적용`, onclick: () => apply(concept.id, palette), text: '이 컨셉 적용' });
     return element('li', {}, element('article', { class: `concept-card${applied ? ' is-applied' : ''}`, 'data-concept': concept.id },
       element('div', { class: 'concept-thumb-wrap' }, thumbnail(concept, shown), applied ? element('span', { class: 'concept-applied-tag', text: '적용됨' }) : null),
@@ -401,7 +403,7 @@ export function createConceptStudio(hooks) {
         element('span', { class: 'concept-room-items', text: names.join(', ') || '소품' })));
     }));
     detailView.replaceChildren(
-      element('button', { type: 'button', class: 'concept-back', onclick: () => { state.view = 'list'; render(); }, text: '← 컨셉 목록' }),
+      element('button', { type: 'button', class: 'concept-back', onclick: back, text: '← 컨셉 목록' }),
       element('h2', { id: 'concept-heading', tabindex: '-1', text: concept.title }),
       element('p', { class: 'concept-story', text: concept.story }),
       element('section', { class: 'concept-section' }, element('h3', { text: '색감' }),
@@ -428,8 +430,8 @@ export function createConceptStudio(hooks) {
             element('span', { text: close60.length ? `60cm 미만 여유 안내 ${close60.length}건${result.placements.some((p) => p.why) ? ` ${result.placements.find((p) => p.why).why}` : ''}` : '가구 사이 60cm 여유 확보' }))),
         [...result.notes, ...result.skipped.filter((s) => !s.optional).map((s) => `${FURNITURE[s.kind]?.title ?? s.kind}: ${s.reason}`)].map((note) => element('p', { class: 'concept-note', text: note }))),
       element('div', { class: 'concept-actions' },
-        element('button', { type: 'button', class: 'studio-primary', onclick: walk, text: '이 집에서 걸어보기' }),
-        element('button', { type: 'button', onclick: edit, text: '가구 직접 다듬기' })),
+        element('button', { type: 'button', class: 'studio-primary', onclick: () => hooks.navigatePanel(walk), text: '이 집에서 걸어보기' }),
+        element('button', { type: 'button', onclick: () => hooks.navigatePanel(edit), text: '가구 직접 다듬기' })),
       element('button', { type: 'button', class: 'concept-reset', onclick: () => { clear(); hooks.status('기본 배치로 되돌렸어요.'); }, text: '기본 배치로 되돌리기' }));
   }
 
@@ -494,7 +496,12 @@ export function createConceptStudio(hooks) {
     delete document.body.dataset.concepts;
     delete document.body.dataset.conceptSheet;
   }
-  panel.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
+  function back() {
+    if (hooks.backFromPanel()) return;
+    if (state.view === 'detail') { state.view = 'list'; render(); }
+    else { close(); tab.focus(); }
+  }
+  panel.addEventListener('keydown', (event) => { if (event.key === 'Escape') back(); });
 
   const themes = createWalkThemes({
     hooks, concepts: CONCEPTS, palettes: PALETTES, applied: appliedHere,
@@ -536,6 +543,19 @@ export function createConceptStudio(hooks) {
   };
 
   const hooksApi = {
+    navigation() {
+      return state.open ? { view: state.view, household: state.household, mood: state.mood, sheet: panel.dataset.sheet, scroll: panel.scrollTop } : null;
+    },
+    restoreNavigation(saved) {
+      if (!saved || !supported()) { if (state.open) close(); return; }
+      if (!state.open) open();
+      state.household = saved.household;
+      state.mood = saved.mood;
+      state.view = saved.view === 'detail' && appliedHere() ? 'detail' : 'list';
+      setSheet(saved.sheet);
+      render();
+      panel.scrollTop = saved.scroll;
+    },
     onMode(mode) {
       if (mode !== 'overview' && state.open) close();
       tab.disabled = mode === 'complex' || !supported();tab.hidden=!supported();

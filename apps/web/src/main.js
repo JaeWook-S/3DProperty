@@ -11,12 +11,4 @@ for(const [label,tours] of [['홈',false],['집들이',true]]){const link=docume
 document.querySelector('.site-header').append(homeNav);
 
 const mapService=createMapService({host:$('map-service'),viewerBase});
-const initialQuery=new URLSearchParams(location.search).get('query');
-mapService.ready.then(() => {
-  completeEntry();
-  if (initialQuery) {
-    const input = $('place-query');
-    input.value = initialQuery;
-    $('place-search').requestSubmit();
-  }
-}).catch(failEntry);
+mapService.ready.then(completeEntry).catch(failEntry);

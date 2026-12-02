@@ -1,4 +1,5 @@
 import { displayText } from '../display-text.js';
+import { bindReturnLink } from '../navigation/return-link.js';
 import { mountTransportPanel } from './transport-panel.js';
 import { createPairedScene } from './scene.js';
 import { floorSlabs, transformPoint } from './geometry.js';
@@ -17,8 +18,22 @@ if (serviceUrl) {
   }
 }
 // Return to the selected floor without treating its label as placement evidence.
+const back=document.createElement('a');
+back.className='paired-return';
+back.href=document.querySelector('.floor-brand').href;
+back.textContent='← 이전 화면';
 const returnValue=params.get('returnTo');
-if(returnValue){try{const backURL=new URL(returnValue,location.href);if(['http:','https:'].includes(backURL.protocol)&&backURL.origin===location.origin){const back=document.createElement('a');back.href=backURL.href;back.textContent='← 선택한 동과 층으로 돌아가기';back.className='paired-return';document.querySelector('header').append(back);}}catch{}}
+if(returnValue){
+  try{
+    const destination=new URL(returnValue,location.href);
+    if(['http:','https:'].includes(destination.protocol)&&destination.origin===location.origin){
+      back.href=destination.href;
+      back.textContent='← 선택한 동과 층으로 돌아가기';
+    }
+  }catch{}
+}
+bindReturnLink(back);
+document.querySelector('.floor-header').append(back);
 const $=id=>document.getElementById(id);
 const ns='http://www.w3.org/2000/svg';
 let active=null,fixture=null,view=null;

@@ -53,7 +53,7 @@ for(const variant of variants)test(`${variant}: optional real entrance walk to i
  await expect.poll(async()=>(await state(page)).commonArea.elevatorDoor.progress,{timeout:20000}).toBeCloseTo(1,3);
  reached(await localMove(page,-.35,2.5));reached(await localMove(page,0,.7));reached(await localMove(page,0,-1.2));
  const returned=await state(page);expect(returned.variant).toBe(variant);expect(returned.bodyRadius).toBe(.22);expect(returned.eyeHeight).toBe(1.6);expect(await page.evaluate(()=>window.__studio.inspect().items)).toEqual(beforeItems);
- await release(page);await page.locator('#back-plan').click();await expect(page.locator('body')).toHaveAttribute('data-studio-mode','overview');expect((await state(page)).commonArea).toBeNull();await expect(page.locator('#common-area-badge')).toBeHidden();
+ await release(page);await page.locator('#back-plan').click();await expect.poll(async()=>(await state(page)).commonArea).toBeNull();await expect(page.locator('#common-area-badge')).toBeHidden();await expect(page.locator('body')).toHaveAttribute('data-studio-mode','tour');await page.locator('#back-plan').click();await expect(page.locator('body')).toHaveAttribute('data-studio-mode','overview');
  const glbs=requests.filter(url=>/\.glb(?:\?|$)/.test(url)&&!url.includes('?import'));expect(new Set(glbs).size).toBe(1);expect(errors).toEqual([]);
  fs.writeFileSync(new URL(`${variant}.json`,output),JSON.stringify({pass:true,variant,before,returned,commonArea:returned.commonArea,modelDownloads:[...new Set(glbs)],errors},null,2)+'\n');
 });

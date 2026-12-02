@@ -56,13 +56,8 @@ export function createHome({ hooks, concepts, tours }) {
   findButton.textContent = '동과 층 골라 보기';
   findButton.className = 'btn btn-primary';
 
-  const pairedFloorURL=new URL(import.meta.env.VITE_PAIRED_FLOOR_URL || 'paired-floor-review.html',location.href);
-  const serviceUrl = new URLSearchParams(location.search).get('serviceUrl');
-  if (serviceUrl && pairedFloorURL.origin === location.origin) pairedFloorURL.searchParams.set('serviceUrl', serviceUrl);
-  const pairedLink=element('a',{id:'nav-paired-floor',href:pairedFloorURL.href,text:'한 층 보기',class:'paired-floor-link'});
-  hooks.ui.querySelector('.studio-header nav')?.append(pairedLink);
   const goHome = () => hooks.goHome();
-  async function homeThen(action) { if(await hooks.goHome()!==false)action(); }
+  const homeThen = action => hooks.goHome({ after: action });
   const walkHome = () => homeThen(() => { hooks.selectRoom(concepts.roomId('Living front')); $('room-walk').click(); });
   const editHome = () => homeThen(() => $('mode-edit')?.click());
   const conceptsHome = () => homeThen(() => $('mode-concepts')?.click());
@@ -131,7 +126,6 @@ export function createHome({ hooks, concepts, tours }) {
       { id: 'quick-walk', icon: 'walk', label: '3D로 걷기', run: walkHome },
       { id: 'quick-edit', icon: 'edit', label: '가구 배치', run: editHome },
       { id: 'quick-concepts', icon: 'concepts', label: '인테리어 테마', run: conceptsHome },
-      { id: 'quick-paired-floor', icon: 'walk', label: '211A와 168C 한 층', run: () => location.assign(pairedFloorURL.href) },
     ];
     return element('nav', { class: 'home-quick', 'aria-label': '바로 가기' }, items.map((item) => element('button', { type: 'button', id: item.id, class: 'hq-item', onclick: item.run },
       element('span', { class: 'hq-icon' }, quickIcon(item.icon)),

@@ -82,7 +82,7 @@ function saveHistory(key, msgs) {
   try { localStorage.setItem(key, JSON.stringify(msgs.slice(-100))); } catch { /* 저장 실패는 무시 */ }
 }
 
-export function createChatPanel({ mount, provider, api, getContext, storageKey = 'cortex-ai-chat' }) {
+export function createChatPanel({ mount, provider, api, getContext, onRequestClose, storageKey = 'cortex-ai-chat' }) {
   ensureStyle();
   const panel = document.createElement('aside');
   panel.className = 'cortex-ai-panel';
@@ -270,7 +270,7 @@ export function createChatPanel({ mount, provider, api, getContext, storageKey =
   // 닫으면 띄워 둔 미리보기도 지운다(적용하지 않은 마감이 화면에 남지 않게).
   const close = () => { panel.hidden = true; if (pending?.kind === 'preview') cancelPreview(api); pending = null; clearActions(); };
   const toggle = () => { panel.hidden ? open() : close(); };
-  panel.querySelector('.cortex-ai-close').addEventListener('click', close);
+  panel.querySelector('.cortex-ai-close').addEventListener('click', onRequestClose ?? close);
 
   (mount ?? document.body).append(panel);
   return { panel, say, open, close, toggle, isOpen: () => !panel.hidden, destroy: () => panel.remove() };

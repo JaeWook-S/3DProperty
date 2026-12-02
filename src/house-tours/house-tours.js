@@ -13,6 +13,8 @@ import { LOCATION } from '../walkthrough/location.js';
 import { element, svg, icon, picture, photo } from './ui.js';
 import { createHome } from './home.js';
 import { themeHistory, themeCard } from './theme-history.js';
+import { backFromStudioPage, openStudioPage } from './page-route.js';
+import { createDialogHistory } from '../navigation/dialog-history.js';
 import './theme.css';
 import './house-tours.css';
 
@@ -128,12 +130,6 @@ export function createHouseTours(hooks, concepts) {
   // --- header: 우리 집 · 새로운 집 찾기 · 집들이 -----------------------------------------------
   const navTours = element('button', { type: 'button', id: 'nav-tours', onclick: () => show('gallery'), text: '집들이' });
   hooks.ui.querySelector('.studio-header nav')?.append(navTours);
-  // Studio navigation closes the tours page.
-  hooks.ui.querySelector('.studio-header').addEventListener('click', (event) => {
-    if (event.target.closest('#nav-tours,#tour-session,.header-search')) return;
-    if (event.target.closest('button,a') && state.view) hide({ push: true });
-  }, true);
-
   // 새로운 집 찾기: search the registered complexes above the building and floor picker.
   const search = element('input', { id: 'find-complex-search', type: 'search', placeholder: '단지명이나 지역으로 찾기', autocomplete: 'off' });
   const results = element('ul', { class: 'find-results' });
@@ -233,6 +229,7 @@ export function createHouseTours(hooks, concepts) {
       element('strong', { text: '조건에 맞는 집들이가 없어요' }),
       element('button', { type: 'button', class: 'tp-ghost', onclick: () => { clearFilters(); state.onlySimilar = false; renderGallery(); }, text: '조건 모두 지우기' }));
     page.replaceChildren(element('div', { class: 'tp-wrap' },
+      pageBack(),
       element('header', { class: 'tp-head' },
         element('h1', { id: 'tours-title', tabindex: '-1', text: '집들이' }),
         element('div', { class: 'tp-mine' }, element('p', {}, '우리 집 ', element('strong', { text: homeLine(MY_HOME) })), homeSwitch(renderGallery))),
@@ -308,10 +305,10 @@ export function createHouseTours(hooks, concepts) {
       .sort((a, b) => b.shared - a.shared).slice(0, 3).map(({ t }) => card(t));
     const credit = element('a', { href: tour.by.page, target: '_blank', rel: 'noopener', text: tour.by.name });
     page.replaceChildren(element('div', { class: 'td' },
+      pageBack(),
       element('figure', { class: 'td-cover' }, photo(tour.photos[0], tour.title, { eager: true, sizes: '100vw' })),
       element('div', { class: 'td-layout' },
         element('article', { class: 'td-main' },
-          element('a', { class: 'tp-back', href: '?studio=1&tours=all', onclick: (event) => { if (!plain(event)) return; event.preventDefault(); show('gallery'); } }, icon('left', 16), '집들이'),
           element('h1', { id: 'tours-title', tabindex: '-1', text: tour.title }),
           element('p', { class: 'td-byline' }, '사진 ', credit, ` ${photoSource(tour)} ${dateLabel(tour.published)}`),
           element('div', { class: 'td-info' },
@@ -351,13 +348,16 @@ export function createHouseTours(hooks, concepts) {
   // --- apply sheet ------------------------------------------------------------------
   const sheet = element('dialog', { id: 'tour-apply', class: 'tp-sheet', 'aria-labelledby': 'tour-apply-title' });
   document.body.append(sheet);
-  sheet.addEventListener('click', (event) => { if (event.target === sheet) sheet.close(); });
-  // target 'home': 우리 집 (168C). 'other': a 112A plan, first the one being previewed, if any.
-  function openSheet(tour, target = 'home') {
+  const sheetHistory = createDialogHistory(sheet, { onOpen({ tourId, target }) {
+    const tour = tourById(tourId);
     state.sheetTarget = target;
     if (target === 'other') state.other = OTHER_PLANS.includes(state.home) ? state.home : 'expanded';
     renderSheet(tour);
-    if (!sheet.open) sheet.showModal();
+  } });
+  sheet.addEventListener('click', (event) => { if (event.target === sheet) sheetHistory.close(); });
+  // target 'home': 우리 집 (168C). 'other': a 112A plan, first the one being previewed, if any.
+  function openSheet(tour, target = 'home') {
+    sheetHistory.open({ tourId: tour.id, target });
   }
   function renderSheet(tour) {
     const other = state.sheetTarget === 'other', plan = other ? state.other : HOME;
@@ -370,7 +370,7 @@ export function createHouseTours(hooks, concepts) {
     sheet.replaceChildren(element('div', { class: 'tp-sheet-body' },
       element('header', { class: 'tp-sheet-head' },
         element('div', {}, element('p', { class: 'tp-sheet-label', text: other ? '다른 세대에 적용하기' : '우리 집에 적용하기' }), element('h2', { id: 'tour-apply-title', text: `${conceptOf(tour).title} ${PALETTES[tour.palette].name}` })),
-        element('button', { type: 'button', class: 'tp-close', 'aria-label': '닫기', onclick: () => sheet.close() }, icon('close', 18))),
+        element('button', { type: 'button', class: 'tp-close', 'aria-label': '닫기', onclick: () => sheetHistory.close() }, icon('close', 18))),
       other ? homeSwitch(() => renderSheet(tour), { label: '세대', plans: OTHER_PLANS, key: 'other' }) : null,
       verdictBox(fit),
       element('div', { class: 'tp-compare' },
@@ -392,47 +392,81 @@ export function createHouseTours(hooks, concepts) {
         ? `${PLANS[plan]} 배치가 이 테마로 바뀌어요. 우리 집(${HOMES[HOME].unit})은 그대로예요.`
         : '지금 우리 집 배치가 이 테마로 바뀌어요. 적용한 뒤 알림의 ‘되돌리기’로 원래 배치로 돌아갈 수 있어요.' }),
       element('footer', { class: 'tp-sheet-foot' },
-        element('button', { type: 'button', class: 'btn', onclick: () => sheet.close(), text: '취소' }),
+        element('button', { type: 'button', class: 'btn', onclick: () => sheetHistory.close(), text: '취소' }),
         element('button', { type: 'button', class: 'btn btn-primary', id: 'tour-apply-confirm', onclick: () => applyToHome(tour, plan),
           text: other ? `${PLANS[plan]}에 적용하기` : `우리 집(${PLANS[plan]})에 적용하기` }))));
   }
 
   // --- routing ----------------------------------------------------------------------
-  function writeRoute(view, tourId, push) {
-    const url = new URL(location.href);
-    if (view === 'gallery') url.searchParams.set('tours', 'all');
-    else if (view === 'detail') url.searchParams.set('tours', tourId);
-    else url.searchParams.delete('tours');
-    if (url.href !== location.href) history[push ? 'pushState' : 'replaceState']({ tours: view }, '', url);
+  function pageBack() {
+    const fallback = state.view === 'detail' ? '집들이 목록' : '이전 화면';
+    return element('button', { type: 'button', class: 'tp-back', onclick: () => backFromStudioPage(() => {
+      openStudioPage({ tour: state.view === 'detail' ? 'all' : null }, { replace: true });
+    }) }, icon('left', 16), history.state?.overlayBack ? '이전 화면' : fallback);
   }
-  async function show(view, tourId = null, { push = true } = {}) {
-    if (state.session) await endTour({ route: false });
-    if (sheet.open) sheet.close();
-    if (hooks.mode === 'tour') hooks.setMode('overview');
-    state.view = view; state.tourId = tourId; state.openFilter = null;
-    page.hidden = false;
-    document.body.dataset.tours = view;
-    if (view === 'detail') { renderDetail(tourById(tourId)); if (push) count(tourId, 'views'); } else renderGallery();
-    page.scrollTop = 0;
-    writeRoute(view, tourId, push);
-    page.querySelector('#tours-title')?.focus({ preventScroll: true });
-  }
-  function hide({ push = false } = {}) {
-    if (!state.view) return;
+  const scrollPositions = new Map();
+  function hide() {
+    if (state.view) scrollPositions.set(state.tourId ?? 'all', page.scrollTop);
     state.view = null; state.tourId = null;
     page.hidden = true;
     delete document.body.dataset.tours;
-    writeRoute(null, null, push);
+  }
+  let pendingRoute = Promise.resolve();
+  function show(view, tourId = null) {
+    const target = view === 'gallery' ? 'all' : tourId;
+    if (params().get('tours') === target && state.view === view && !history.state?.tourPreview) {
+      if (view === 'gallery') renderGallery();
+      return pendingRoute;
+    }
+    if (view === 'detail') count(tourId, 'views');
+    scrollPositions.delete(target);
+    openStudioPage({ tour: target });
+    return pendingRoute;
+  }
+  async function renderRoute() {
+    const preview = history.state?.tourPreview;
+    const tour = tourById(params().get('tours'));
+    if (state.session && (!preview || state.session.tour.id !== preview.id || state.session.plan !== preview.plan)) {
+      await stopPreview();
+    }
+    if (preview && tour?.id === preview.id) {
+      if (!state.session) {
+        const staged = await stage(tour, preview.plan);
+        const activePreview = history.state?.tourPreview;
+        const stillHere = activePreview?.id === preview.id && activePreview.plan === preview.plan;
+        if (!staged) {
+          if (stillHere) backFromStudioPage(() => openStudioPage({ tour: tour.id }, { replace: true }));
+          return;
+        }
+        state.session = staged;
+        if (!stillHere) return;
+        document.body.dataset.houseTour = tour.id;
+        hide();
+        walkRoom(preview.room);
+        renderSession();
+      }
+      return;
+    }
+    const view = tour ? 'detail' : params().get('tours') === 'all' ? 'gallery' : null;
+    if (state.view === view && state.tourId === (tour?.id ?? null)) return;
+    hide();
+    if (!view) return;
+    state.view = view; state.tourId = tour?.id ?? null; state.openFilter = null;
+    page.hidden = false;
+    document.body.dataset.tours = view;
+    if (tour) renderDetail(tour); else renderGallery();
+    page.scrollTop = scrollPositions.get(state.tourId ?? 'all') ?? 0;
+    page.querySelector('#tours-title')?.focus({ preventScroll: true });
   }
   function syncFromURL() {
-    const value = params().get('tours');
-    if (value === 'all') show('gallery', null, { push: false });
-    else if (tourById(value)) show('detail', value, { push: false });
-    else hide();
+    pendingRoute = pendingRoute.then(renderRoute).catch(error => {
+      console.error('집들이 화면을 열지 못했습니다.', error);
+      hooks.status('집들이 화면을 열지 못했어요. 다시 시도해 주세요.');
+    });
+    return pendingRoute;
   }
   window.addEventListener('popstate', syncFromURL);
-  // 가구 처리's [우리 집에 놓기] leaves 집들이 before going home.
-  hooks.closeTours = () => hide({ push: true });
+  window.addEventListener('cortex:studio-page', syncFromURL);
 
   // --- previewing a theme in 우리 집, in 3D ------------------------------------------------
   const VIEWS = {
@@ -463,6 +497,10 @@ export function createHouseTours(hooks, concepts) {
     // Desktop previews keep the cursor free for room switches, apply and exit.
     // Walking starts only when requested; touch previews retain their joystick.
     if(!hooks.previewRoom())return false;
+    const preview = history.state?.tourPreview;
+    if (preview && preview.room !== roomId) {
+      history.replaceState({ ...history.state, tourPreview: { ...preview, room: roomId } }, '');
+    }
     // Camera spots are fractions of the room as the concept planner sees it, the same frame the
     // staged furniture uses; the loaded model's own room record can be in another frame.
     const bounds = (state.session && tourPlanInput(conceptOf(state.session.tour), hooks.current().definition).rooms.find(r => r.id === roomId)?.bounds_m) ?? room.bounds_m;
@@ -484,35 +522,30 @@ export function createHouseTours(hooks, concepts) {
     const snap = concepts.snapshot();
     if(!concepts.apply(tour.concept, tour.palette, { url: false, frame: false, tour: tour.id }))return null;
     setLighting(tour.lighting);
-    return { tour, prev, snap };
+    return { tour, prev, snap, plan };
   }
   async function startTour(tour, roomId = 'Living front') {
-    if (state.busy) return;
-    state.busy = true;
-    try {
-      if (state.session) await endTour({ route: false });
-      if (sheet.open) sheet.close();
-      const staged = await stage(tour);
-      if (!staged) return;
-      state.session = staged;
-      count(tour.id, 'walks');
-      document.body.dataset.houseTour = tour.id;
-      hide({ push: false });
-      walkRoom(roomId);
-      renderSession();
-    } finally { state.busy = false; }
+    if (sheet.open) await sheetHistory.close();
+    count(tour.id, 'walks');
+    openStudioPage({ tour: tour.id, preview: { id: tour.id, plan: state.home, room: roomId } });
+    return pendingRoute;
   }
-  async function endTour({ route = true, keepMode = false } = {}) {
+  async function endTour() {
+    const current = state.session;
+    if (!current) return;
+    await backFromStudioPage(() => openStudioPage({ tour: current.tour.id }, { replace: true }));
+    return pendingRoute;
+  }
+  async function stopPreview({ keepMode = false } = {}) {
     const current = state.session;
     if (!current) return;
     state.session = null;
     delete document.body.dataset.houseTour;
     session.hidden = floatBar.hidden = true;
-    if (!keepMode) hooks.setMode(current.prev.mode === 'tour' ? 'overview' : current.prev.mode);
     concepts.restore(current.snap, { url: false });
     setLighting(current.prev.lighting);
     if (current.prev.variant !== hooks.current().key) await hooks.loadVariant(current.prev.variant);
-    if (route) show('detail', current.tour.id, { push: false });
+    if (!keepMode && !(await hooks.restoreRoute())) hooks.setMode(current.prev.mode);
   }
   function renderSession() {
     const { tour } = state.session;
@@ -537,12 +570,11 @@ export function createHouseTours(hooks, concepts) {
     if (state.busy) return;
     state.busy = true;
     try {
-      if (sheet.open) sheet.close();
-      if (state.session) await endTour({ route: false });
-      hide({ push: true });
-      if (!(await hooks.loadVariant(plan))) { hooks.status('우리 집 평면을 불러오지 못했어요.'); return; }
+      if (sheet.open) await sheetHistory.close();
+      if (state.session) await stopPreview();
+      if (!(await hooks.openOverview(plan))) { hooks.status('우리 집 평면을 불러오지 못했어요.'); return; }
       const before = concepts.snapshot();
-      hooks.setMode('overview');
+      hide();
       if(!concepts.apply(concept, palette, { tour }))return;
       done(before);
     } finally { state.busy = false; }
@@ -636,13 +668,13 @@ export function createHouseTours(hooks, concepts) {
   }
 
   // Deep links (?tours=all, ?tours=<id>) open after the studio finishes its first render.
-  if (params().get('tours')) queueMicrotask(syncFromURL);
+  if (params().get('tours')) queueMicrotask(async () => { await syncFromURL(); sheetHistory.restore(); });
 
   return {
     onMode(mode) {
       renderHistory();
       // Leaving the preview through the studio's own navigation ends it cleanly.
-      if (state.session && mode !== 'tour' && mode !== 'overview') queueMicrotask(() => endTour({ route: false, keepMode: true }));
+      if (state.session && mode !== 'tour' && mode !== 'overview') queueMicrotask(() => stopPreview({ keepMode: true }));
     },
   };
 }

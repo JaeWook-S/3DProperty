@@ -36,7 +36,7 @@ export function createNaturalLanguageStudio(hooks = {}) {
     kinds: hooks.kinds?.() ?? [],
   }));
 
-  const chat = createChatPanel({ mount: hooks.ui, provider, api, getContext });
+  const chat = createChatPanel({ mount: hooks.ui, provider, api, getContext, onRequestClose: hooks.onRequestClose });
   return {
     provider,
     chat,

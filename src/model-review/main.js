@@ -1,4 +1,5 @@
 import { displayText } from '../display-text.js';
+import { bindReturnLink } from '../navigation/return-link.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -15,6 +16,9 @@ root.innerHTML=`<header><div><p class="eyebrow">CORTEX / MODEL REVIEW</p><h1>아
 <section class="workspace"><div class="plan-card"><div class="panel-head"><h2>2D 공간 경계</h2><span>방을 선택하세요</span></div><svg id="plan" role="img" aria-label="168C 평면도"></svg><div class="room-detail" id="room-detail"></div></div><div class="model-card"><div class="panel-head"><h2>3D 구조</h2><span id="load-state" role="status">불러오는 중</span></div><div id="viewport"></div><div class="view-tools"><button id="view-top">위에서 보기</button><button id="view-iso">입체 보기</button><label><input type="checkbox" id="show-ceiling"> 천장 보기</label><label><input type="checkbox" id="hide-panels"> 문, 창짝 숨기기</label><a id="download" download>BLEND 내려받기</a></div></div></section>
 <section class="notes"><div><h2>이번 단계에서 확인할 것</h2><p id="variant-note"></p><p>문짝은 0.80 × 2.40m입니다. 벽 두께, 미측정 창호, 창턱 높이는 검토용 값이며, 스튜디오에서는 방 선택, 둘러보기, 문 개폐, 가구 배치를 사용할 수 있습니다. 상세 마감은 준비 중입니다.</p></div><div><h2>기본형과 확장형의 좌표 차이</h2><p>두 원본 도면 사이에도 차이가 있어 실제 치수 오차로 단정하지 않습니다.</p><div class="table-wrap"><table><thead><tr><th>공간</th><th>기본형 폭</th><th>확장형 폭</th></tr></thead><tbody id="comparison"></tbody></table></div></div></section><p class="footnote">아키스케치 도면 모델의 좌표를 반영한 검토본입니다. 현장 실측 검증은 완료되지 않았습니다. 표시된 방 폭과 깊이는 요철을 포함한 최대 경계 범위이며 가구가 들어갈 수 있는 직사각형 크기와 다를 수 있습니다.</p></main>`;
 const viewport=document.querySelector('#viewport');
+const back=document.querySelector('a.back');
+back.textContent='← 이전 화면';
+bindReturnLink(back);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0xeeeae1);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;viewport.appendChild(renderer.domElement);
 const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(40,1,.05,300);const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.49;controls.minDistance=2;controls.maxDistance=65;
 scene.add(new THREE.HemisphereLight(0xf7fbff,0x8d826b,2.4));const sun=new THREE.DirectionalLight(0xfff4da,3.0);sun.position.set(8,20,10);scene.add(sun);

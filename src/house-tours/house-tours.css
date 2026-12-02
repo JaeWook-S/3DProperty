@@ -102,7 +102,8 @@ body.touch-walking[data-house-tour] #tour-float:not([hidden]){display:flex}
 /* --- detail ------------------------------------------------------------------------------- */
 .td-cover{margin:0;height:clamp(300px,40vw,560px);background:var(--surface)}
 .td-layout{display:grid;grid-template-columns:minmax(0,720px) 320px;justify-content:space-between;gap:56px;max-width:1136px;margin:0 auto;padding:36px 24px 96px;align-items:start}
-.tp-back{display:inline-flex;align-items:center;gap:2px;margin:0 0 18px -4px;font-size:14px;color:var(--sub);text-decoration:none}
+.tp-back{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:4px 8px;margin:0 0 14px -8px;border:0;border-radius:6px;background:transparent;font:inherit;font-size:14px;color:var(--sub);cursor:pointer}
+.td>.tp-back{margin:8px 16px}
 .tp-back:hover{color:var(--ink)}
 #tours-page .td-main h1{font-size:30px;letter-spacing:-1px;line-height:1.35}
 .td-byline{margin:10px 0 24px;font-size:14px;color:var(--sub)}

@@ -26,6 +26,41 @@ async function pick(page, group, tag) {
   await page.locator(`.tp-chip[data-group="${group}"][data-tag="${tag}"]`).click();
 }
 
+test('집들이 상세와 미리보기에서 직전 화면으로 돌아가고 앞으로 다시 연다', async ({ page }) => {
+  test.setTimeout(240000);
+  await page.route(/^https:\/\//, route => route.abort());
+  await page.goto('/?studio=1&test=1&quality=light');
+  const featured = page.locator('.hf-slide.is-current a');
+  await expect(featured).toBeVisible({ timeout: 90000 });
+  await featured.click();
+  await page.locator('.td > .tp-back').click();
+  await expect(page.locator('#tours-page')).toBeHidden();
+  await page.goForward();
+  await expect(page.locator('.td')).toBeVisible();
+  await page.locator('#tour-apply-open').click();
+  await expect(page.locator('#tour-apply')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#tour-apply')).toBeHidden();
+  await expect(page.locator('.td')).toBeVisible();
+  await page.goForward();
+  await expect(page.locator('#tour-apply')).toBeVisible();
+  await page.locator('#tour-apply .tp-close').click();
+  await expect(page.locator('#tour-apply')).toBeHidden();
+  await page.locator('#tour-walk').click();
+  await expect(page.locator('#tour-session')).toBeVisible({ timeout: 90000 });
+  await page.goBack();
+  await expect(page.locator('.td')).toBeVisible();
+  await expect(page.locator('#tour-session')).toBeHidden();
+  await page.goForward();
+  await expect(page.locator('#tour-session')).toBeVisible({ timeout: 90000 });
+  await page.locator('.ts-exit').click();
+  await expect(page.locator('.td')).toBeVisible();
+  await page.locator('#nav-tours').click();
+  await expect(page.locator('.tp-wrap > .tp-back')).toBeVisible();
+  await page.locator('.tp-wrap > .tp-back').click();
+  await expect(page.locator('.td')).toBeVisible();
+});
+
 test('the home page leads to 우리 집, 새로운 집 찾기 and 집들이, and the header follows', async ({ page }, testInfo) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -44,7 +79,7 @@ test('the home page leads to 우리 집, 새로운 집 찾기 and 집들이, and
   await expect(preview).toHaveAttribute('href', /home=mine/);
   await expect(preview).toHaveCSS('background-image', /living-kitchen\.webp/);
   for (const selector of ['.home-feature', '#open-my-home', '#home-find-search', '#open-tours']) expect(await inViewport(page, selector), selector).toBe(true);
-  await expect(page.locator('.home-quick #quick-paired-floor')).toBeVisible();
+  await expect(page.locator('#quick-paired-floor, #nav-paired-floor, #service-map-link')).toHaveCount(0);
   const slide = await page.locator('.hf-count').textContent();
   await page.locator('.hf-next').click();
   await expect(page.locator('.hf-count')).not.toHaveText(slide);
@@ -89,13 +124,11 @@ test('the home page leads to 우리 집, 새로운 집 찾기 and 집들이, and
   await expect(page.locator('#tours-page')).toBeHidden();
   // The viewer sends address searches to the map service, which runs separately.
   await page.locator('.studio-brand').click();
-  const destination = new URL(await page.locator('#service-map-link').getAttribute('href'));
-  destination.searchParams.set('query', '반포');
-  await page.route(url => url.origin === destination.origin && url.searchParams.get('serviceView') === 'map',
+  await page.route(url => url.searchParams.get('serviceView') === 'map',
     route => route.fulfill({ contentType: 'text/html', body: '<title>지도</title>' }));
   await page.locator('#home-find-search').fill('반포');
   await page.locator('.hfm-search button').click();
-  await expect(page).toHaveURL(destination.href);
+  await expect(page).toHaveURL(url => url.searchParams.get('serviceView') === 'map' && url.searchParams.get('query') === '반포');
   expect(errors).toEqual([]);
 });
 

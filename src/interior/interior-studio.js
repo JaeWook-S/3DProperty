@@ -14,6 +14,7 @@ import { createFurnitureThumbnail } from '../walkthrough/furniture-thumbnail.js'
 import { corners } from '../walkthrough/layout.js';
 import { createQuoteStore, quoteNumber } from './quote-store.js';
 import { quoteCSV, quoteHTML } from './quote-document.js';
+import { createDialogHistory } from '../navigation/dialog-history.js';
 import { facePlanSegment } from './surface-faces.js';
 import './interior.css';
 
@@ -53,6 +54,7 @@ export function createInteriorStudio(hooks) {
   let view = 'dollhouse', lowWalls = false, finishScope = 'walls', finishRoom = null, selectedFace = null, category = 'wallpaper', query = '', armed = null, tileMethod = 'overlay';
   let lastApply = null, estimate = null, estimateTimer = 0, bound = null, boundScope = null, active = false, statusTimer = 0, lastQuote = null;
   let fnSelected = null, fnHover = null, fnDrag = null, productConfig = EXAMPLE_PRODUCTS;
+  let focusedPlace = null;
   fetch(`${import.meta.env?.BASE_URL ?? '/'}furniture-products.yaml`, { cache: 'no-store' }).then(r => r.ok ? r.text() : Promise.reject(Error(String(r.status))))
     .then(text => { productConfig = parseFurnitureProducts(text); scheduleEstimate(); if (tab === 'furniture') renderFurniturePanel(); }).catch(() => {});
   const history = { past: [], future: [] }, scopes = new Map(), wallPaths = new WeakMap();
@@ -63,6 +65,11 @@ export function createInteriorStudio(hooks) {
   const segments = () => structures.segments(current());
   const structure = () => structures.structure(current());
   const rooms = () => info().rooms;
+  const unitBounds = () => info().bounds_m ?? [0, 0, 14, 10];
+  function planViewBox(bounds) {
+    const [x, z, x2, z2] = bounds, pad = 0.45;
+    return `${x - pad} ${z - pad} ${x2 - x + 2 * pad} ${z2 - z + 2 * pad}`;
+  }
 
   // ---------------------------------------------------------------- markup
   const panel = el('section', { id: 'interior-panel', hidden: true, 'aria-label': '인테리어 편집' });
@@ -127,6 +134,14 @@ export function createInteriorStudio(hooks) {
     <p id="ix-status" role="status" aria-live="polite"></p>`;
   hooks.ui.querySelector('#studio-title').after(panel);
   const $ = sel => panel.querySelector(sel);
+
+  const showUnit = el('button', { type: 'button', id: 'ix-show-unit', text: '집 전체 보기', hidden: true });
+  hooks.ui.querySelector('#plan-title').after(showUnit);
+  showUnit.onclick = () => {
+    focusedPlace = null;
+    renderPlan();
+    setView(view === 'inside' ? 'dollhouse' : view);
+  };
 
   const viewbar = el('div', { id: 'ix-viewbar', hidden: true, role: 'toolbar', 'aria-label': '3D 보기' });
   viewbar.innerHTML = `<div class="ix-segmented ix-segmented-dark" role="radiogroup" aria-label="시점">
@@ -332,6 +347,10 @@ export function createInteriorStudio(hooks) {
   function chooseRoom(roomId, { keepFace = false } = {}) {
     finishRoom = roomId; if (!keepFace) selectedFace = null;
     $('#ix-room').value = roomId ?? ''; $('#ix-fn-room').value = roomId ?? '';
+    if (focusedPlace && (focusedPlace.source_room_id ?? focusedPlace.id) !== roomId) {
+      focusedPlace = rooms().find(r => r.id === roomId) ?? null;
+      if (active) setView(view);
+    }
     if (tab === 'furniture') renderFurniturePanel(); else renderFinishPanel();
     renderPlan();
   }
@@ -586,14 +605,31 @@ export function createInteriorStudio(hooks) {
     return { id: `${now.getTime()}`, scope: boundScope, createdAt: now.toISOString(), rates: priceDB.rates,
       meta: { ...meta, number: quoteNumber(now), createdAt: now.toISOString(), image, plan: planMarkup() }, estimate: e, design: snapshotState(), tileMethod };
   }
-  function openQuote(quote = makeQuote()) {
+  function drawQuote(quote) {
     lastQuote = quote; $customer.value = quote.meta.customer ?? '';
-    quoteDialog.querySelector('iframe').srcdoc = quoteHTML(quote);
-    if (!quoteDialog.open) quoteDialog.showModal();
+    renderQuoteDocument();
   }
-  $customer.addEventListener('input', () => { if (!lastQuote) return; lastQuote.meta.customer = $customer.value.trim(); quoteDialog.querySelector('iframe').srcdoc = quoteHTML(lastQuote); });
+  function renderQuoteDocument() {
+    // Editing the recipient updates the printable document without adding
+    // iframe navigations between the quote and its estimate screen.
+    const frame = quoteDialog.querySelector('iframe').contentDocument;
+    frame.open(); frame.write(quoteHTML(lastQuote)); frame.close();
+  }
+  const quoteHistory = createDialogHistory(quoteDialog, { onOpen(id) {
+    if (lastQuote?.id === id) { drawQuote(lastQuote); return; }
+    store.getQuote(id).then(quote => {
+      const route = window.history.state?.cortexDialog;
+      if (route?.id === quoteDialog.id && route.data === id) drawQuote(quote ?? makeQuote());
+    });
+  } });
+  const priceHistory = createDialogHistory(priceDialog, { onOpen: renderPrices });
+  function openQuote(quote = makeQuote()) {
+    lastQuote = quote;
+    quoteHistory.open(quote.id);
+  }
+  $customer.addEventListener('input', () => { if (!lastQuote) return; lastQuote.meta.customer = $customer.value.trim(); renderQuoteDocument(); });
   quoteDialog.querySelector('#ix-print').onclick = () => { const frame = quoteDialog.querySelector('iframe'); frame.contentWindow.focus(); frame.contentWindow.print(); };
-  quoteDialog.querySelector('#ix-quote-close').onclick = () => quoteDialog.close();
+  quoteDialog.querySelector('#ix-quote-close').onclick = () => quoteHistory.close();
   async function saveQuote() {
     const quote = makeQuote();
     try { await store.saveQuote(quote); status(`견적을 저장했어요.${store.persistent ? '' : ' (임시 저장)'}`); renderQuotes(); }
@@ -669,7 +705,7 @@ export function createInteriorStudio(hooks) {
     table.append(head, body); host.append(table);
   }
   priceDialog.querySelector('#ix-price-search').addEventListener('input', renderPrices);
-  priceDialog.querySelector('#ix-price-close').onclick = () => priceDialog.close();
+  priceDialog.querySelector('#ix-price-close').onclick = () => priceHistory.close();
   priceDialog.querySelector('#ix-price-reset').onclick = async () => { await store.resetAllPrices(); overrides = new Map(); renderPrices(); scheduleEstimate(); renderGrid(); status('단가표를 기본값으로 되돌렸어요.'); };
 
   // ---------------------------------------------------------------- plan
@@ -716,8 +752,10 @@ export function createInteriorStudio(hooks) {
   }
   function renderPlan() {
     if (!active || !planEl) return;
-    const plan = planEl, b = info().bounds_m ?? [0, 0, 14, 10], pad = 0.45;
-    plan.setAttribute('viewBox', `${b[0] - pad} ${b[1] - pad} ${b[2] - b[0] + 2 * pad} ${b[3] - b[1] + 2 * pad}`);
+    const plan = planEl;
+    plan.setAttribute('viewBox', planViewBox(focusedPlace?.bounds_m ?? unitBounds()));
+    hooks.ui.querySelector('#plan-title').textContent = focusedPlace ? `${focusedPlace.name_ko} 2D 평면` : '인테리어 2D 평면';
+    showUnit.hidden = !focusedPlace;
     plan.replaceChildren();
     plan.dataset.interiorTab = tab; plan.dataset.interiorTool = tool;
     const defs = svg('defs'); defs.innerHTML = '<pattern id="ix-hatch" width=".12" height=".12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2=".12" stroke="#c0573a" stroke-width=".035"/></pattern>';
@@ -877,6 +915,7 @@ export function createInteriorStudio(hooks) {
     // Standalone plan for the quote (inline styles, no app CSS).
     if (!planEl) return '';
     const clone = planEl.cloneNode(true);
+    clone.setAttribute('viewBox', planViewBox(unitBounds()));
     clone.querySelectorAll('.ix-snap,.ix-draft,.ix-dim,.ix-face-line,.ix-fn-label').forEach(n => n.remove());
     clone.setAttribute('xmlns', NS); clone.setAttribute('preserveAspectRatio', 'xMidYMid meet');
     const style = document.createElementNS(NS, 'style');
@@ -1045,13 +1084,13 @@ export function createInteriorStudio(hooks) {
     view = next;
     for (const b of viewbar.querySelectorAll('[data-view]')) b.setAttribute('aria-checked', String(b.dataset.view === view));
     viewbar.querySelector('#ix-low').disabled = view === 'inside';
-    const b = info().bounds_m ?? [0, 0, 14, 10], cx = (b[0] + b[2]) / 2, cz = (b[1] + b[3]) / 2, span = Math.max(b[2] - b[0], b[3] - b[1]);
+    const b = focusedPlace?.bounds_m ?? unitBounds(), cx = (b[0] + b[2]) / 2, cz = (b[1] + b[3]) / 2;
     orbit.enabled = true; camera.up.set(0, 1, 0);
     // Interior photography framing: about 80 degrees across, clamped for tall viewports.
     const insideFov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(40)) / camera.aspect)), 55, 75);
     camera.far = view === 'inside' ? 350 : 80; camera.fov = view === 'inside' ? insideFov : 60; camera.updateProjectionMatrix();
     if (view === 'inside') {
-      const room = rooms().find(r => r.id === (finishRoom ?? selectionRoom())) ?? rooms().find(r => r.id === info().defaultRoom) ?? rooms()[0];
+      const room = focusedPlace ?? rooms().find(r => r.id === (finishRoom ?? selectionRoom())) ?? rooms().find(r => r.id === info().defaultRoom) ?? rooms()[0];
       orbit.minDistance = 0.05; orbit.maxDistance = 7; orbit.maxPolarAngle = Math.PI * 0.92;
       placeInside(room, focusKey);
       hooks.exterior.group.visible = true;
@@ -1059,7 +1098,7 @@ export function createInteriorStudio(hooks) {
       orbit.minDistance = 2; orbit.maxDistance = 60; orbit.maxPolarAngle = Math.PI * 0.48; hooks.exterior.group.visible = false;
       if (view === 'top') hooks.frame(b, true);
       else {
-        // Fit the unit's footprint sphere in the narrower of the two fields of view.
+        // Fit the selected footprint in the narrower of the two fields of view.
         const radius = Math.hypot(b[2] - b[0], b[3] - b[1]) / 2 * 0.92, vfov = THREE.MathUtils.degToRad(camera.fov);
         const hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect), distance = radius / Math.sin(Math.min(vfov, hfov) / 2);
         const dir = new THREE.Vector3(0.28, 0.82, 0.62).normalize();
@@ -1145,7 +1184,9 @@ export function createInteriorStudio(hooks) {
   });
 
   // ---------------------------------------------------------------- wiring
-  panel.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+  panel.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.tab !== tab) hooks.navigatePanel(() => setTab(b.dataset.tab));
+  }));
   panel.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
   panel.querySelectorAll('[data-type]').forEach(b => b.addEventListener('click', () => { partitionType = b.dataset.type; renderStructurePanel(); }));
   $('#ix-door').addEventListener('change', e => { partitionDoor = e.target.checked; });
@@ -1162,12 +1203,12 @@ export function createInteriorStudio(hooks) {
   viewbar.querySelector('#ix-walk').addEventListener('click', () => {
     const item = fnItem(fnSelected), room = finishRoom ?? (item && fnApi()?.roomOf(item)) ?? selectionRoom() ?? info().defaultRoom ?? rooms()[0]?.id;
     if (realistic()) hooks.realistic.disable();
-    hooks.walk?.(room);
+    hooks.walk?.(focusedPlace?.id ?? room);
   });
   $('#ix-quote-open').onclick = () => openQuote();
   $('#ix-quote-save').onclick = saveQuote;
   $('#ix-quote-csv').onclick = downloadCSV;
-  $('#ix-prices').onclick = () => { renderPrices(); priceDialog.showModal(); };
+  $('#ix-prices').onclick = () => priceHistory.open();
 
   function setTab(next) {
     tab = next;
@@ -1176,7 +1217,7 @@ export function createInteriorStudio(hooks) {
     draft = null; hover = null;
     if (tab !== 'finish') { finishes.setHighlight([]); finishes.clearPreview(); }
     if (tab === 'finish') { if (!finishRoom) chooseRoom(selectionRoom() ?? info().defaultRoom ?? rooms()[0]?.id); renderFinishPanel(); }
-    if (tab === 'furniture') { if (!finishRoom) chooseRoom(info().defaultRoom ?? rooms()[0]?.id); renderFurniturePanel(); }
+    if (tab === 'furniture') renderFurniturePanel();
     else { fnHover = null; }
     if (tab === 'estimate') { updateEstimate(); renderQuotes(); }
     syncPaintChip(); renderPlan(); syncGhosts(); syncFurnitureGhost();
@@ -1204,7 +1245,7 @@ export function createInteriorStudio(hooks) {
     tileMethod = saved?.tileMethod ?? 'overlay';
     if (!scopes.has(boundScope)) hooks.furniture?.restoreSaved?.().then(done => { if (done && bound === next) { history.past = []; history.future = []; syncHistory(); afterFurniture(); } }).catch(() => {});
     for (const id of ['#ix-room', '#ix-fn-room']) $(id).replaceChildren(el('option', { value: '', text: id === '#ix-fn-room' ? '집 전체' : '공간 선택' }), ...rooms().map(r => el('option', { value: r.id, text: r.name_ko ?? r.name })));
-    finishRoom = null; selectedFace = null; fnSelected = null; fnHover = null;
+    focusedPlace = null; finishRoom = null; selectedFace = null; fnSelected = null; fnHover = null;
     for (const b of Object.values(fnBoxes)) b.removeFromParent();
     syncHistory(); scheduleEstimate();
   }
@@ -1273,10 +1314,12 @@ export function createInteriorStudio(hooks) {
       const was = active; active = mode === 'interior';
       panel.hidden = viewbar.hidden = !active;
       if (!active) {
+        showUnit.hidden = true;
         if (was) { finishes.clearPreview(); finishes.setHighlight([]); armed = null; draft = null; hover = null; fnHover = null; fnDrag = null; fn3d = null; showTooltip(''); renderer.domElement.style.cursor = ''; for (const g of [...Object.values(ghosts), ...Object.values(fnBoxes)]) g.visible = false; orbit.minDistance = 2; orbit.maxPolarAngle = Math.PI * 0.48; if (realistic()) hooks.realistic.disable(); }
         syncPaintChip(); delete document.body.dataset.interiorTab; return;
       }
       bind(); setTab(tab); renderStructurePanel();
+      quoteHistory.restore(); priceHistory.restore();
       setView(view === 'inside' ? 'dollhouse' : view);
     },
     onVariant() { if (active) { bind(); setTab(tab); setView('dollhouse'); } else if (bound) bind(); },
@@ -1292,8 +1335,19 @@ export function createInteriorStudio(hooks) {
     },
     // New furniture templates (e.g. a piece made in the background) show up in an open furniture tab.
     refreshFurniture() { if (active && tab === 'furniture') renderFurniturePanel(); },
-    open(nextTab = 'structure', roomId = null) { tab = nextTab; hooks.setMode('interior'); if (roomId && rooms().some(r => r.id === roomId)) chooseRoom(roomId); },
+    open(nextTab, place = null) {
+      this.ensureBound();
+      tab = nextTab; focusedPlace = place; fnSelected = null;
+      chooseRoom(place?.source_room_id ?? place?.id ?? null);
+      hooks.setMode('interior');
+    },
     get tab() { return tab; },
+    get navigation() { return { tab, placeId: focusedPlace?.id ?? null, roomId: finishRoom, view }; },
+    restoreNavigation(state, place) {
+      this.open(state.tab, place);
+      if (finishRoom !== state.roomId) chooseRoom(state.roomId);
+      if (view !== state.view) setView(state.view);
+    },
     refreshFurniture() { if (active) afterFurniture(); else scheduleEstimate(); },
     // Test and automation surface (dev only).
     api: {

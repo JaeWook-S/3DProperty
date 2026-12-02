@@ -1,4 +1,5 @@
 import {completeEntry,failEntry} from '../entry-state.js';
+import { createDialogHistory } from '../navigation/dialog-history.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
@@ -35,12 +36,14 @@ import { TouchWalkControls } from '../mobile/touch-walk-controls.js';
 const $ = (id) => document.getElementById(id);
 populateVariantSelect($('variant'));
 const viewSettings = $('view-settings-dialog');
-$('view-settings').addEventListener('click', () => viewSettings.showModal());
-$('close-view-settings').addEventListener('click', () => viewSettings.close());
+const settingsHistory = createDialogHistory(viewSettings);
+$('view-settings').addEventListener('click', () => settingsHistory.open());
+$('close-view-settings').addEventListener('click', () => settingsHistory.close());
+settingsHistory.restore();
 viewSettings.addEventListener('click', event => {
   if (event.target !== viewSettings) return;
   const { left, right, top, bottom } = viewSettings.getBoundingClientRect();
-  if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) viewSettings.close();
+  if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) settingsHistory.close();
 });
 const keys = new Set();
 const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight']);
@@ -73,7 +76,7 @@ function toast(message) {
 function updateURL() {
   const url = new URL(location.href);
   for (const [key, value] of Object.entries(selected)) url.searchParams.set(key, value);
-  history.replaceState(null, '', url);
+  history.replaceState(history.state, '', url);
 }
 function setEnabled() {
   for (const id of ['start', 'eye', 'fov', 'body-width', 'reset', 'grid', 'quality', 'lighting', 'finish']) $(id).disabled = !ready || busy;
@@ -114,7 +117,7 @@ async function boot() {
     appearance.invalidateShadows(); needsRender = true;
   }
   function openCommonArea() {
-    if (!active || busy || studio?.mode !== 'tour') return false;
+    if (!active || busy || (studio?.mode ?? document.body.dataset.studioMode) !== 'tour') return false;
     const entrance = active.doors.find(d => d.definition.sourceOpening === 'door-00');
     if (!entrance) return false;
     const added = commonArea ?? createEntryCommonArea(active.definition.info);
@@ -275,7 +278,7 @@ async function boot() {
     keys.clear(); release();
     position.copy(next); camera.position.copy(next); camera.lookAt(9.05, eyeHeight, 7.52);
     needsRender = true; updateRoom();
-    const url = new URL(location.href); url.searchParams.set('view', 'living'); history.replaceState(null, '', url);
+    const url = new URL(location.href); url.searchParams.set('view', 'living'); history.replaceState(history.state, '', url);
   }
   $('living-view').addEventListener('click', showLivingFurniture);
   async function prepareVariant(key) {
@@ -508,19 +511,24 @@ async function boot() {
   }
   window.addEventListener('resize', resizeViewport);
   new ResizeObserver(resizeViewport).observe($('viewport'));
-  function enterRoom(room, { capture = true } = {}) {
-    const [x1,z1,x2,z2]=room.bounds_m;
-    const cx=(x1+x2)/2,cz=(z1+z2)/2,candidates=[];
-    const margin=bodyRadius+.08;
-    for(let z=z1+margin;z<z2-margin;z+=.12)for(let x=x1+margin;x<x2-margin;x+=.12)candidates.push(new THREE.Vector3(x,eyeHeight,z));
-    candidates.sort((a,b)=>Math.hypot(a.x-cx,a.z-cz)-Math.hypot(b.x-cx,b.z-cz));
-    const next=candidates.find(p=>pointInRoom(room,p.x,p.z)&&canStand(walkingWorld(),p,eyeHeight,bodyRadius));if(!next)return false;
-    keys.clear();position.copy(next);camera.position.copy(next);
-    let [tx,tz]=room.viewTarget ?? [cx,cz+.8];
-    // A target at the standing point makes tiny coordinate differences decide
-    // the initial direction. Prefer a view across the room in that case.
-    if(Math.hypot(tx-next.x,tz-next.z)<.6){tx=x2-.35;tz=z2-.35;}
-    camera.lookAt(tx,eyeHeight,tz);syncProjection();needsRender=true;updateRoom();
+  function enterRoom(room, { capture = true, pose } = {}) {
+    const previous = pose && new THREE.Vector3().fromArray(pose.position).setY(eyeHeight);
+    if (previous && canStand(walkingWorld(), previous, eyeHeight, bodyRadius)) {
+      position.copy(previous);camera.position.copy(previous);camera.quaternion.fromArray(pose.rotation);
+    } else {
+      const [x1,z1,x2,z2]=room.bounds_m;
+      const cx=(x1+x2)/2,cz=(z1+z2)/2,candidates=[];
+      const margin=bodyRadius+.08;
+      for(let z=z1+margin;z<z2-margin;z+=.12)for(let x=x1+margin;x<x2-margin;x+=.12)candidates.push(new THREE.Vector3(x,eyeHeight,z));
+      candidates.sort((a,b)=>Math.hypot(a.x-cx,a.z-cz)-Math.hypot(b.x-cx,b.z-cz));
+      const next=candidates.find(p=>pointInRoom(room,p.x,p.z)&&canStand(walkingWorld(),p,eyeHeight,bodyRadius));if(!next)return false;
+      position.copy(next);camera.position.copy(next);
+      let [tx,tz]=room.viewTarget ?? [cx,cz+.8];
+      // Prefer a view across the room when its target is on the standing point.
+      if(Math.hypot(tx-next.x,tz-next.z)<.6){tx=x2-.35;tz=z2-.35;}
+      camera.lookAt(tx,eyeHeight,tz);
+    }
+    keys.clear();syncProjection();needsRender=true;updateRoom();
     if (capture) startWalking();
     return true;
   }
@@ -693,7 +701,7 @@ async function boot() {
     };
     studio=createStudio({scene,camera,renderer,surfaceEditor,interiorHooks,initialMode:params.get('entry'),lighting:selected.lighting,getActive:()=>active,loadVariant,resize:resizeViewport,
       invalidate:(shadows=false)=>{if(shadows){appearance.invalidateShadows();}needsRender=true;},enterRoom,unlock:()=>{keys.clear();release();},
-      settle,standAt,openCommonArea,onModeChange:mode=>{furnitureHover.clear();if(mode!=='tour'){furnitureInfo.close();clearCommonArea();}updateBakedLighting(mode);},resume:()=>{if(ready&&!busy&&!walking())startWalking();}});
+      settle,standAt,openCommonArea,closeCommonArea:clearCommonArea,onModeChange:mode=>{furnitureHover.clear();if(mode!=='tour'){furnitureInfo.close();clearCommonArea();}updateBakedLighting(mode);},resume:()=>{if(ready&&!busy&&!walking())startWalking();}});
     // Finishes are edited in the interior mode (procedural PBR library); the
     // former image-based dock depended on texture files that are not shipped.
     if(import.meta.env.DEV&&params.has('test'))window.__surfaceMaterials={editor:surfaceEditor,camera,renderer,getActive:()=>active};

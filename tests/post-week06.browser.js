@@ -39,8 +39,7 @@ test('official location, floor selection, advisory placement and exterior contex
  expect((await page.evaluate(()=>window.__studio.inspect())).exteriorVisible).toBe(true);
  await page.evaluate(()=>{window.__walkthrough.place(6.5,7.5,6.5,15);document.exitPointerLock();});
  await page.screenshot({path:testInfo.outputPath('05-exterior-reference.png')});
- await page.locator('#exterior-enabled').uncheck();expect((await page.evaluate(()=>window.__studio.inspect())).exteriorVisible).toBe(false);
- await page.locator('#exterior-enabled').check();
+ await expect(page.getByRole('checkbox',{name:'창밖 풍경 보기'})).toHaveCount(0);
  await page.locator('#studio-room').selectOption('Entry');await page.locator('#room-walk').click();
  await expect.poll(()=>page.evaluate(()=>window.__walkthrough.getState().locked)).toBe(true);
  expect(await page.evaluate(()=>window.__walkthrough.getState().standing)).toBe(true);
