@@ -83,3 +83,15 @@ test('refreshing while a request is in flight runs one more request, not two at 
   release(); await Promise.all([first, second]);
   assert.equal(peak, 1);
 });
+
+test('a list that cannot be read is reported, and the next good read clears it', async () => {
+  const errors = [];
+  const h = harness({ lists: [new Error('502'), []] });
+  const jobs = createFurnitureJobs({ ...h.options, onError: (error) => errors.push(error?.message ?? null) });
+  await jobs.refresh();
+  assert.deepEqual(errors, ['502']);
+  assert.deepEqual(h.changes, [], 'nothing is shown as an empty list while the server is unreachable');
+  await jobs.refresh();
+  assert.deepEqual(errors, ['502', null], 'a good read reports the server back');
+  assert.deepEqual(h.changes, [[]]);
+});

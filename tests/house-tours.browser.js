@@ -67,9 +67,8 @@ test('the home page leads to 우리 집, 새로운 집 찾기 and 집들이, and
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.route(/^https:\/\//, route => route.abort());
   await landing(page, '&variant=expanded');
-  // 가구 처리 joins the menu where furniture uploads are on (src/walkthrough/furniture-processing.js).
-  const furnitureMenu = await page.locator('#nav-furniture').count();
-  await expect(page.locator('.studio-header nav button')).toHaveText(['우리 집', '새로운 집 찾기', '집들이', ...(furnitureMenu ? ['가구 처리'] : [])]);
+  // 가구 처리 is always in the menu; without the server its page says the server is off.
+  await expect(page.locator('.studio-header nav button')).toHaveText(['우리 집', '새로운 집 찾기', '집들이', '가구 처리']);
   await expect(page.locator('#studio-sidebar')).toBeHidden();
   // Above the fold: the most popular 집들이, 우리 집 and 새로운 집 찾기, then the shortcuts.
   await expect(page.locator('.hf-slide').first()).toHaveAttribute('data-tour', 'mountain-white'); // most popular first

@@ -111,20 +111,57 @@ test('가구 처리 shows each piece with its stage, announces finished furnitur
   await expect(screen).toBeVisible();
 });
 
-test('without the measurement server there is no 가구 처리 menu and no polling', async ({ page }) => {
+test('without the measurement server 가구 처리 stays in the menu, says the server is off and asks it nothing', async ({ page }) => {
   const requests = [];
   page.on('request', request => { if (request.url().includes('/api/furniture/jobs')) requests.push(request.url()); });
-  await page.route('**/furniture-processing.js*', async route => {
-    const response = await route.fetch(), source = await response.text();
-    const body = source.replace("measurementEnabled = import.meta.env?.VITE_FURNITURE_MEASUREMENT_ENABLED !== '0'", 'measurementEnabled = false');
-    expect(body).not.toBe(source);
-    await route.fulfill({ response, body });
-  });
+  for (const file of ['furniture-processing.js', 'furniture-registration.js']) {
+    await page.route(`**/${file}*`, async route => {
+      const response = await route.fetch(), source = await response.text();
+      const body = source.replace("measurementEnabled = import.meta.env?.VITE_FURNITURE_MEASUREMENT_ENABLED !== '0'", 'measurementEnabled = false');
+      expect(body).not.toBe(source);
+      await route.fulfill({ response, body });
+    });
+  }
   await page.goto('/?variant=112a-expanded-archisketch&test=1&quality=light');
   await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'complex', { timeout: 90000 });
-  await expect(page.locator('#nav-furniture')).toHaveCount(0);
+  const nav = page.locator('#nav-furniture');
+  await expect(nav).toBeVisible();
+  await expect(nav.locator('.nav-badge')).toBeHidden();
+  await nav.click();
+  const screen = page.locator('#furniture-processing');
+  await expect(screen).toBeVisible();
+  const queue = screen.locator('.fp-queue');
+  await expect(queue.locator('.fp-offline')).toHaveText('가구 처리 서버가 꺼져 있어요. 서버가 켜져야 가구를 등록하고 처리할 수 있어요.');
+  await expect(queue.locator('.fp-empty')).toBeHidden();
+  await screen.locator('#fp-file').setInputFiles({ name: 'chair.png', mimeType: 'image/png', buffer: PNG });
+  await expect(screen.locator('#fp-preview')).toBeVisible();
+  await expect(screen.locator('#fp-submit')).toBeDisabled();
   await page.waitForTimeout(1500);
   expect(requests).toEqual([]);
+});
+
+test('가구 처리 says when the server cannot be reached and clears it once the server answers', async ({ page }) => {
+  let reachable = false;
+  await enableMeasurement(page);
+  await page.route('**/api/furniture/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/assets')) return route.fulfill({ json: { assets: [] } });
+    if (path === '/api/furniture/jobs') return reachable ? route.fulfill({ json: { jobs: [] } }) : route.fulfill({ status: 502, body: 'Bad Gateway' });
+    return route.fulfill({ status: 404, json: { detail: 'not used' } });
+  });
+  await page.goto('/?variant=112a-expanded-archisketch&test=1&quality=light&view=furniture');
+  const screen = page.locator('#furniture-processing');
+  await expect(screen).toBeVisible({ timeout: 90000 });
+  const offline = screen.locator('.fp-queue .fp-offline');
+  await expect(offline).toHaveText('가구 처리 서버에 연결할 수 없어요. 서버가 꺼져 있는지 확인해 주세요.', { timeout: 15000 });
+  await expect(screen.locator('.fp-empty')).toBeHidden();
+  reachable = true;  // the server is back: opening 가구 처리 again reads the list
+  await screen.locator('.fp-back').click();
+  await expect(screen).toBeHidden();
+  await page.locator('#nav-furniture').click();
+  await expect(screen).toBeVisible();
+  await expect(offline).toBeHidden({ timeout: 15000 });
+  await expect(screen.locator('.fp-empty')).toBeVisible();
 });
 
 test('a piece finishing while the interior furniture tab is open shows up under 내 가구; [우리 집에 놓기] from 집들이 leaves 집들이', async ({ page }) => {
@@ -163,17 +200,9 @@ test('a piece finishing while the interior furniture tab is open shows up under 
     .filter(i => i.kind === `generated:${second.asset_id}` && !i.deleted).length, { timeout: 30000 }).toBe(1);
 });
 
-test('한 층 보기 links to 가구 처리 only where uploads are on', async ({ page }) => {
+test('한 층 보기 always links to 가구 처리, with or without the measurement server', async ({ page }) => {
   await page.goto('/paired-floor-review.html');
-  await expect(page.locator('.floor-header a', { hasText: '가구 처리' })).toBeVisible({ timeout: 60000 });
-  await page.route('**/src/paired-floor/main.js*', async route => {
-    const response = await route.fetch(), source = await response.text();
-    const body = source.replace("import.meta.env?.VITE_FURNITURE_MEASUREMENT_ENABLED === '0'", 'true');
-    expect(body).not.toBe(source);
-    await route.fulfill({ response, body });
-  });
-  await page.goto('/paired-floor-review.html');
-  await expect(page.locator('.floor-header nav')).toBeVisible({ timeout: 60000 });
-  await page.waitForTimeout(1000);
-  await expect(page.locator('.floor-header a', { hasText: '가구 처리' })).toBeHidden();
+  const link = page.locator('.floor-header a', { hasText: '가구 처리' });
+  await expect(link).toBeVisible({ timeout: 60000 });
+  expect(new URL(await link.getAttribute('href'), page.url()).searchParams.get('view')).toBe('furniture');
 });

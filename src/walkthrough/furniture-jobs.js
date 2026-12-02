@@ -12,11 +12,13 @@ function sessionStore() {
 
 export function createFurnitureJobs({
   intervalMs = 3000, onChange = () => {}, onCompleted = () => {},
+  // onError(error) when the list cannot be read (server off or unreachable); onError(null) once it can again.
+  onError = () => {},
   fetchJobs = () => fetchFurnitureJobs(), fetchJob = (id) => fetchFurnitureJob(id),
   setTimer = (callback, ms) => setTimeout(callback, ms), clearTimer = (timer) => clearTimeout(timer),
   storage = sessionStore(),
 } = {}) {
-  let jobs = [], timer = null, running = null, again = false;
+  let jobs = [], timer = null, running = null, again = false, failing = false;
   const notified = () => {
     try { return new Set(JSON.parse(storage?.getItem(NOTIFIED_KEY) ?? '[]')); } catch { return new Set(); }
   };
@@ -43,11 +45,14 @@ export function createFurnitureJobs({
     let next;
     try {
       next = await fetchJobs();
-    } catch {
+    } catch (error) {
       // Keep what the screen shows; try again next interval while work was under way.
+      failing = true;
+      onError(error);
       if (timer === null && jobs.some((job) => ACTIVE.has(job.status))) timer = setTimer(() => { timer = null; return refresh(); }, intervalMs);
       return;
     }
+    if (failing) { failing = false; onError(null); }
     const listed = new Set(next.map((job) => job.job_id));
     const left = jobs.filter((job) => ACTIVE.has(job.status) && !listed.has(job.job_id)).map((job) => job.job_id);
     jobs = next;

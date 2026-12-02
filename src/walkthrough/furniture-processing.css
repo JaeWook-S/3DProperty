@@ -46,3 +46,5 @@
   #furniture-processing .fp-dismiss { grid-column: 1 / -1; justify-self: end; }
   #furniture-ready-toast { right: 12px; left: 12px; bottom: 12px; max-width: none; flex-wrap: wrap; }
 }
+#furniture-processing .fp-offline { margin: 0 0 12px; color: var(--bad); font-weight: 600; }
+#furniture-processing .fp-offline[hidden] { display: none; }

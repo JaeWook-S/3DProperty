@@ -5,9 +5,6 @@ import { createPairedScene } from './scene.js';
 import { floorSlabs, transformPoint } from './geometry.js';
 
 const params=new URLSearchParams(location.search);
-// 가구 처리 lives in the studio and exists only where furniture uploads are on.
-const furnitureLink=document.getElementById('floor-furniture');
-if(furnitureLink)furnitureLink.hidden=import.meta.env?.VITE_FURNITURE_MEASUREMENT_ENABLED === '0';
 let variant=params.get('variant')==='basic'?'basic':'expanded';
 const serviceUrl = params.get('serviceUrl');
 if (serviceUrl) {

@@ -26,13 +26,15 @@ function element(tag, attributes = {}, ...children) {
   return node;
 }
 
+const SERVER_OFF = '가구 처리 서버가 꺼져 있어요. 서버가 켜져야 가구를 등록하고 처리할 수 있어요.';
+const SERVER_UNREACHABLE = '가구 처리 서버에 연결할 수 없어요. 서버가 꺼져 있는지 확인해 주세요.';
+
 /**
  * hooks: ui (studio root), furnitureEvents ({submitted}), installGenerated(assets), placeGenerated(asset),
- * measurementEnabled (false: no menu, no polling).
+ * measurementEnabled (false: the menu stays, 처리 중 says the server is off, and nothing asks the server).
  */
 export function createFurnitureProcessing({ ui, furnitureEvents, installGenerated = async () => {}, placeGenerated = async () => false,
   measurementEnabled = import.meta.env?.VITE_FURNITURE_MEASUREMENT_ENABLED !== '0', jobsOptions = {} }) {
-  if (!measurementEnabled) return { open() {}, close() {}, refresh() {}, get jobs() { return []; } };
   const header = ui.querySelector('.studio-header');
   const badge = element('span', { class: 'nav-badge', hidden: true, 'aria-hidden': 'true' });
   const navButton = element('button', { type: 'button', id: 'nav-furniture', onclick: () => open() }, '가구 처리', badge);
@@ -40,6 +42,7 @@ export function createFurnitureProcessing({ ui, furnitureEvents, installGenerate
 
   const list = element('ul', { class: 'fp-list', 'aria-live': 'polite' });
   const empty = element('p', { class: 'fp-empty', text: '처리 중인 가구가 없어요.' });
+  const offline = element('p', { class: 'fp-offline', role: 'alert', hidden: true });
   const count = element('span', { class: 'fp-count' });
   const register = element('section', { class: 'fp-register', 'aria-labelledby': 'fp-register-title' },
     element('h2', { id: 'fp-register-title', text: '가구 등록' }));
@@ -52,14 +55,25 @@ export function createFurnitureProcessing({ ui, furnitureEvents, installGenerate
       element('p', { class: 'fp-lead', text: '사진과 치수를 넣어 등록하면 서버에서 차례로 만들어요. 다 만들어지면 우리 집 인테리어의 내 가구에 생겨요.' }),
       register,
       element('section', { class: 'fp-queue', 'aria-labelledby': 'fp-list-title' },
-        element('h2', { id: 'fp-list-title' }, '처리 중 ', count), list, empty)));
+        element('h2', { id: 'fp-list-title' }, '처리 중 ', count), offline, list, empty)));
   ui.append(page);
   const toast = element('div', { id: 'furniture-ready-toast', role: 'status', hidden: true });
   ui.append(toast);
 
-  const jobs = createFurnitureJobs({ ...jobsOptions, onChange: render, onCompleted: completed });
-  setupFurnitureRegistrationForm(bindFurnitureForm(page, FORM_IDS), { onSubmitted: () => jobs.refresh() });
+  // Without the server there is nothing to read: 처리 중 says so and no request is made.
+  const jobs = measurementEnabled
+    ? createFurnitureJobs({ ...jobsOptions, onChange: render, onCompleted: completed, onError: unreachable })
+    : { refresh: async () => {}, start() {}, get jobs() { return []; } };
+  setupFurnitureRegistrationForm(bindFurnitureForm(page, FORM_IDS), { onSubmitted: () => jobs.refresh(), measurementEnabled });
   furnitureEvents.submitted = () => jobs.refresh();
+  if (!measurementEnabled) showOffline(SERVER_OFF);
+
+  function showOffline(text) {
+    if (offline.textContent !== text) offline.textContent = text;
+    offline.hidden = !text;
+    empty.hidden = Boolean(text) || jobs.jobs.length > 0;
+  }
+  function unreachable(error) { showOffline(error ? SERVER_UNREACHABLE : ''); }
 
   function steps(job, label) {
     const names = STEPS[job.mode] ?? STEPS.measure, current = STEP_OF[label];
@@ -85,7 +99,7 @@ export function createFurnitureProcessing({ ui, furnitureEvents, installGenerate
     navButton.setAttribute('aria-label', active ? `가구 처리, ${active}개 처리 중` : '가구 처리');
     count.textContent = current.length ? String(current.length) : '';
     list.replaceChildren(...current.map(item));
-    empty.hidden = current.length > 0;
+    empty.hidden = current.length > 0 || !offline.hidden;
   }
   async function dismiss(id) {
     try { await dismissFurnitureJob(id); } catch { /* the next refresh shows it again */ }
