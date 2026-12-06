@@ -94,9 +94,9 @@ test('finished models stay on reviewed exact matches while other types open cata
     }
   }
   assert.deepEqual(counts, {'168C': 19, '112A': 190});
-  // 모델이 없는 18호: 복층 도면(114F, 225B, 269A, 313A)과 대응 도면이 없는 318.75B-3.
-  assert.equal(structure, 1612 - 209 - 18);
-  assert.equal(none, 18);
+  // 모델이 없는 17호: 복층 도면(114F, 225B, 269A, 313A). 318.75B-3은 B-2 모델을 임시로 쓴다.
+  assert.equal(structure, 1612 - 209 - 17);
+  assert.equal(none, 17);
 });
 
 test('building 101 retains its 110 actual catalog units and opens their catalog structure models', () => {
@@ -170,7 +170,8 @@ test('the same 318.75 square metre supply area keeps B-2 and B-3 as different li
   assert.equal(records[1].supplyM2, 318.75);
   assert.notEqual(records[0].building, records[1].building);
   assert.deepEqual([...getUnitModelVariants(records[0])], ['318b-2-basic-catalog', '318b-2-expanded-catalog']);
-  assert.deepEqual(getUnitModelVariants(records[1]), []);
+  // B-3은 도면이 없어 같은 평면으로 추정되는 B-2 모델을 임시로 쓴다.
+  assert.deepEqual([...getUnitModelVariants(records[1])], ['318b-2-basic-catalog', '318b-2-expanded-catalog']);
 });
 
 test('variant selection preserves a valid choice and carries basic preference across prepared types', () => {

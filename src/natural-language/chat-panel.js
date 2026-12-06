@@ -38,10 +38,13 @@ function ensureStyle() {
   style.id = STYLE_ID;
   style.textContent = `
 .cortex-ai-panel{position:fixed;right:20px;bottom:20px;z-index:60;width:340px;max-width:calc(100vw - 32px);
-  max-height:min(560px,70vh);display:flex;flex-direction:column;background:#fff;color:#1d2a24;
+  max-height:min(560px,70vh);display:flex;flex-direction:column;background:rgba(255,255,255,.7);color:#1d2a24;
   border:1px solid #d8ded6;border-radius:12px;box-shadow:0 12px 32px rgba(20,40,30,.18);
-  font:14px/1.5 "Pretendard Variable",Pretendard,system-ui,sans-serif;overflow:hidden}
-.cortex-ai-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #e8ece7;background:#f4f7f2}
+  font:14px/1.5 "Pretendard Variable",Pretendard,system-ui,sans-serif;overflow:hidden;transition:background-color .2s}
+.cortex-ai-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #e8ece7;background:rgba(244,247,242,.7);transition:background-color .2s}
+/* 12/6 회의: 대화창이 3D 화면을 가려 평소에는 반투명으로 두고, 마우스를 올리거나 입력하는 동안에만 불투명하게 한다. */
+.cortex-ai-panel:hover,.cortex-ai-panel:focus-within{background:#fff}
+.cortex-ai-panel:hover .cortex-ai-head,.cortex-ai-panel:focus-within .cortex-ai-head{background:#f4f7f2}
 .cortex-ai-head strong{font-size:14px;letter-spacing:.3px}
 .cortex-ai-head .cortex-ai-beta{font-size:11px;color:#6c7b72;border:1px solid #cfd8cf;border-radius:999px;padding:1px 7px}
 .cortex-ai-clear{margin-left:auto;border:0;background:transparent;font-size:12px;color:#6c7b72;cursor:pointer;padding:3px 7px;border-radius:6px}
@@ -60,7 +63,7 @@ function ensureStyle() {
 .nl-chips{display:flex;flex-wrap:wrap;gap:6px}
 .nl-chip{border:1px solid #cfd8cf;background:#f4f7f2;color:#2f5241;border-radius:999px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer;text-align:left}
 .nl-chip:hover{background:#e6ebe4}
-.nl-form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #e8ece7;background:#fff}
+.nl-form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #e8ece7;background:transparent}
 .nl-input{flex:1;min-width:0;border:1px solid #cfd8cf;border-radius:8px;padding:9px 11px;font:inherit;color:inherit}
 .nl-input:focus{outline:2px solid #9fb8a9;outline-offset:-1px}
 .nl-send{border:0;background:#315744;color:#fff;border-radius:8px;padding:9px 14px;font:inherit;cursor:pointer}

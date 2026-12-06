@@ -15,8 +15,13 @@ const typeLabel = (type) => {
   const match = /^(\d+)\.\d+([A-Z]+(?:-\d+)?)$/.exec(String(type));
   return match ? match[1] + match[2] : null;
 };
-// 79.24E 확장형은 아키스케치에 78E로 올라 있다(전용 59.98㎡로 같음). 318.75B-3은 대응 도면이 없다.
-const LABEL_BY_FORM = Object.freeze({ '79.24E': Object.freeze({ expanded: '78E' }) });
+// 79.24E 확장형은 아키스케치에 78E로 올라 있다(전용 59.98㎡로 같음).
+// 318.75B-3은 아키스케치 도면이 없어 B-2 모델을 임시로 쓴다(12/6 사용자 결정). 공급, 전용, 방, 욕실 수와
+// 같은 층 라인 구성이 B-2와 같아 같은 평면으로 추정하지만 좌우 반전 여부는 네이버 평면도로 확인 전이다.
+const LABEL_BY_FORM = Object.freeze({
+  '79.24E': Object.freeze({ expanded: '78E' }),
+  '318.75B-3': Object.freeze({ basic: '318B-2', expanded: '318B-2' }),
+});
 const typeOfModel = (label, form) => catalog.types.find((t) => (LABEL_BY_FORM[t.type]?.[form] ?? typeLabel(t.type)) === label);
 const structureModel = (fields) => {
   const type = typeOfModel(fields.label, fields.form);
