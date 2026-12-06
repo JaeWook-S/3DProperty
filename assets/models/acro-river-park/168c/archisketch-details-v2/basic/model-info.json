@@ -6758,5 +6758,243 @@
       "normal_track_m": -0.018,
       "basis": "provisional_nonintersecting_sliding_profile"
     }
+  ],
+  "navigation_zones": [
+    {
+      "id": "living",
+      "name": "거실",
+      "name_ko": "거실",
+      "kind": "navigation_zone",
+      "source_room_id": "living-kitchen-hall",
+      "polygon_m": [
+        [
+          14.4,
+          9.591
+        ],
+        [
+          15.716,
+          9.591
+        ],
+        [
+          15.716,
+          10.248
+        ],
+        [
+          19.164,
+          10.248
+        ],
+        [
+          19.164,
+          4.818
+        ],
+        [
+          14.4,
+          4.818
+        ]
+      ],
+      "bounds_m": [
+        14.4,
+        4.818,
+        19.164,
+        10.248
+      ],
+      "width_m": 4.764,
+      "depth_m": 5.43,
+      "representative_point_m": [
+        16.85,
+        8.368
+      ],
+      "walk_start_m": [
+        15.0,
+        5.4
+      ],
+      "viewTarget": [
+        19.0,
+        8.2
+      ],
+      "navigable": true,
+      "basis": "semantic navigation partition; not a physical wall or separate measured room"
+    },
+    {
+      "id": "kitchen",
+      "name": "주방",
+      "name_ko": "주방",
+      "kind": "navigation_zone",
+      "source_room_id": "living-kitchen-hall",
+      "polygon_m": [
+        [
+          11.285,
+          5.977
+        ],
+        [
+          11.285,
+          6.784
+        ],
+        [
+          10.524,
+          6.784
+        ],
+        [
+          10.524,
+          10.552
+        ],
+        [
+          12.571,
+          10.552
+        ],
+        [
+          12.571,
+          9.591
+        ],
+        [
+          14.4,
+          9.591
+        ],
+        [
+          14.4,
+          4.818
+        ],
+        [
+          10.524,
+          4.818
+        ],
+        [
+          10.524,
+          5.977
+        ]
+      ],
+      "bounds_m": [
+        10.524,
+        4.818,
+        14.4,
+        10.552
+      ],
+      "width_m": 3.876,
+      "depth_m": 5.734,
+      "representative_point_m": [
+        13.774,
+        6.618
+      ],
+      "walk_start_m": [
+        13.9,
+        5.6
+      ],
+      "viewTarget": [
+        10.9,
+        9.0
+      ],
+      "navigable": true,
+      "basis": "semantic navigation partition; not a physical wall or separate measured room"
+    },
+    {
+      "id": "corridor",
+      "name": "복도",
+      "name_ko": "복도",
+      "kind": "navigation_zone",
+      "source_room_id": "living-kitchen-hall",
+      "polygon_m": [
+        [
+          9.849,
+          3.601
+        ],
+        [
+          8.165,
+          3.601
+        ],
+        [
+          8.165,
+          4.818
+        ],
+        [
+          3.114,
+          4.818
+        ],
+        [
+          3.114,
+          5.977
+        ],
+        [
+          10.524,
+          5.977
+        ],
+        [
+          10.524,
+          4.818
+        ],
+        [
+          9.849,
+          4.818
+        ]
+      ],
+      "bounds_m": [
+        3.114,
+        3.601,
+        10.524,
+        5.977
+      ],
+      "width_m": 7.41,
+      "depth_m": 2.376,
+      "representative_point_m": [
+        7.264,
+        5.301
+      ],
+      "walk_start_m": [
+        9.75,
+        5.4
+      ],
+      "viewTarget": [
+        3.5,
+        5.4
+      ],
+      "navigable": true,
+      "basis": "semantic navigation partition; not a physical wall or separate measured room"
+    },
+    {
+      "id": "entrance",
+      "name": "현관",
+      "name_ko": "현관",
+      "kind": "navigation_zone",
+      "source_room_id": "living-kitchen-hall",
+      "polygon_m": [
+        [
+          9.849,
+          3.601
+        ],
+        [
+          9.849,
+          2.257
+        ],
+        [
+          8.165,
+          2.257
+        ],
+        [
+          8.165,
+          3.601
+        ]
+      ],
+      "bounds_m": [
+        8.165,
+        2.257,
+        9.849,
+        3.601
+      ],
+      "width_m": 1.684,
+      "depth_m": 1.344,
+      "representative_point_m": [
+        9.015,
+        2.907
+      ],
+      "walk_start_m": [
+        9.57,
+        3.52
+      ],
+      "viewTarget": [
+        8.32,
+        2.29
+      ],
+      "navigable": true,
+      "basis": "semantic navigation partition; not a physical wall or separate measured room"
+    }
   ]
 }
