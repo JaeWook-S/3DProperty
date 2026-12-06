@@ -1,0 +1,1777 @@
+{
+  "schema_version": 1,
+  "unit_type": "78D_expanded_7907ba",
+  "variant": "expanded",
+  "revision": "catalog-structure-v1",
+  "units": "m",
+  "ceiling_height_m": 2.3,
+  "origin_mm": [
+    -6443.02298281173,
+    -4976.083130080835
+  ],
+  "source_boundary_repairs": [
+    {
+      "source_id": "D18DC05E-65FC-48BC-A108-3BB27DBCFB30",
+      "method": "dropped degenerate region",
+      "area_m2": 0.0021303446954764947
+    },
+    {
+      "source_id": "7422A1C1-F0AC-4E7B-B19A-5EC24E86D69E",
+      "method": "dropped degenerate region",
+      "area_m2": 0.009961462621599342
+    }
+  ],
+  "source_snapshot_kind": "catalog_map_detail_read",
+  "source_project_updated_at": "2025-03-27T01:19:05.040Z",
+  "spec_sha256": "66381b6dd529bf5b05835f6a35b2bcbbca395a177e74590dac46aab32c7914be",
+  "source_summary_sha256": "fac2f962d6046cb691a7c072b3d5884cfd44647654d74fbc5afa90cd82597fd3",
+  "unit_area": {
+    "catalog_model_area_m2": 84.65,
+    "active_floor_polygon_union_m2": 80.07165197593694,
+    "all_room_polygon_sum_m2": 84.63350798244723
+  },
+  "bounds_m": [
+    0.0,
+    0.0,
+    13.192756094703936,
+    9.711583776
+  ],
+  "rooms": [
+    {
+      "id": "primary",
+      "name": "안방",
+      "kind": "bedroom",
+      "source_id": "556629B5-3E0B-4AF0-95F9-4F8F575A3A54",
+      "source_type": "침실",
+      "source_type_code": 4,
+      "polygon_m": [
+        [
+          6.067075511,
+          1.883333358
+        ],
+        [
+          4.663576224,
+          1.883333358
+        ],
+        [
+          4.663576224,
+          0.2
+        ],
+        [
+          1.449903765,
+          0.2
+        ],
+        [
+          1.449903765,
+          1.507982109
+        ],
+        [
+          1.449903765,
+          1.877180106
+        ],
+        [
+          1.449903765,
+          3.436343586
+        ],
+        [
+          1.449903765,
+          3.774134251
+        ],
+        [
+          4.663576224,
+          3.774134251
+        ],
+        [
+          4.663576224,
+          3.18643582
+        ],
+        [
+          6.067075511,
+          3.18643582
+        ]
+      ],
+      "source_area_m2": 13.315000180731278,
+      "polygon_area_m2": 13.315,
+      "ceiling_height_m": 2.3,
+      "navigable": true,
+      "classification_basis": "source_room_type",
+      "room_boundary_status": "catalog_model_coordinates_not_as_built",
+      "bounds_m": [
+        1.449904,
+        0.2,
+        6.067076,
+        3.774134
+      ],
+      "bbox_width_m": 4.617172,
+      "bbox_depth_m": 3.574134,
+      "representative_point_m": [
+        3.758489638,
+        2.534884589
+      ]
+    },
+    {
+      "id": "bathroom-01",
+      "name": "욕실 1",
+      "kind": "wet",
+      "source_id": "04FC5BA0-AF03-496F-85A2-90CC8AD10566",
+      "source_type": "화장실",
+      "source_type_code": 6,
+      "polygon_m": [
+        [
+          6.067075511,
+          0.2
+        ],
+        [
+          4.863576224,
+          0.2
+        ],
+        [
+          4.863576224,
+          1.683333358
+        ],
+        [
+          6.067075511,
+          1.683333358
+        ],
+        [
+          6.067075511,
+          1.569439784
+        ]
+      ],
+      "source_area_m2": 1.7851906381920999,
+      "polygon_area_m2": 1.785191,
+      "ceiling_height_m": 2.3,
+      "navigable": true,
+      "classification_basis": "source_room_type",
+      "room_boundary_status": "catalog_model_coordinates_not_as_built",
+      "bounds_m": [
+        4.863576,
+        0.2,
+        6.067076,
+        1.683333
+      ],
+      "bbox_width_m": 1.203499,
+      "bbox_depth_m": 1.483333,
+      "representative_point_m": [
+        5.4653258675,
+        0.884719892
+      ]
+    },
+    {
+      "id": "bathroom-02",
+      "name": "욕실 2",
+      "kind": "wet",
+      "source_id": "4FE882C6-E3D0-4A44-B835-225E561954B1",
+      "source_type": "욕실",
+      "source_type_code": 5,
+      "polygon_m": [
+        [
+          7.805940318,
+          3.774134251
+        ],
+        [
+          6.267075511,
+          3.774134251
+        ],
+        [
+          6.267075511,
+          3.28643582
+        ],
+        [
+          6.267075511,
+          1.783333358
+        ],
+        [
+          6.267075511,
+          1.669439784
+        ],
+        [
+          7.067690991,
+          1.669439784
+        ],
+        [
+          7.805940318,
+          1.669439784
+        ],
+        [
+          7.805940318,
+          1.967002706
+        ]
+      ],
+      "source_area_m2": 3.2388402438104644,
+      "polygon_area_m2": 3.23884,
+      "ceiling_height_m": 2.3,
+      "navigable": true,
+      "classification_basis": "source_room_type",
+      "room_boundary_status": "catalog_model_coordinates_not_as_built",
+      "bounds_m": [
+        6.267076,
+        1.66944,
+        7.80594,
+        3.774134
+      ],
+      "bbox_width_m": 1.538865,
+      "bbox_depth_m": 2.104694,
+      "representative_point_m": [
+        7.0365079145,
+        2.626719263
+      ]
+    },
+    {
+      "id": "living-kitchen-hall",
+      "name": "거실, 주방, 복도",
+      "kind": "living",
+      "source_id": "5AAC5CC2-B114-47D1-B8BB-948F4CC3BAF8",
+      "source_type": "거실&다이닝",
+      "source_type_code": 25,
+      "polygon_m": [
+        [
+          0.2,
+          3.974134251
+        ],
+        [
+          0.826144611,
+          3.974134251
+        ],
+        [
+          1.349903765,
+          3.974134251
+        ],
+        [
+          4.763576224,
+          3.974134251
+        ],
+        [
+          6.167075511,
+          3.974134251
+        ],
+        [
+          8.005940318,
+          3.974134251
+        ],
+        [
+          8.005940318,
+          2.067002706
+        ],
+        [
+          8.116723438,
+          2.067002706
+        ],
+        [
+          9.753759014,
+          2.067002706
+        ],
+        [
+          9.753759014,
+          3.784728198
+        ],
+        [
+          11.739419322,
+          3.784728198
+        ],
+        [
+          11.739413668,
+          4.966015015
+        ],
+        [
+          10.4578585,
+          4.963211533
+        ],
+        [
+          8.008339649,
+          4.957853056
+        ],
+        [
+          7.475566642,
+          4.964439718
+        ],
+        [
+          7.475481711,
+          5.412904943
+        ],
+        [
+          7.475481711,
+          7.399352528
+        ],
+        [
+          7.475481711,
+          7.714660165
+        ],
+        [
+          7.475481711,
+          8.458686077
+        ],
+        [
+          7.474755511,
+          9.511583776
+        ],
+        [
+          6.83376409,
+          9.511583776
+        ],
+        [
+          5.877930071,
+          9.511583776
+        ],
+        [
+          5.712869336,
+          9.511583776
+        ],
+        [
+          5.712869336,
+          7.727390708
+        ],
+        [
+          3.307142909,
+          7.727390708
+        ],
+        [
+          1.687644585,
+          7.727390708
+        ],
+        [
+          0.2,
+          7.727390708
+        ],
+        [
+          0.2,
+          7.035667479
+        ],
+        [
+          0.2,
+          4.421138406
+        ]
+      ],
+      "source_area_m2": 38.372136395800666,
+      "polygon_area_m2": 38.372136,
+      "ceiling_height_m": 2.3,
+      "navigable": true,
+      "classification_basis": "source_room_type",
+      "room_boundary_status": "catalog_model_coordinates_not_as_built",
+      "bounds_m": [
+        0.2,
+        2.067003,
+        11.739419,
+        9.511584
+      ],
+      "bbox_width_m": 11.539419,
+      "bbox_depth_m": 7.444581,
+      "representative_point_m": [
+        3.8377408555,
+        6.224286211
+      ]
+    },
+    {
+      "id": "storage-01",
+      "name": "수납 1",
+      "kind": "storage",
+      "source_id": "F7249E54-71B9-448F-A81B-780F4CD041A6",
+      "source_type": "저장고",
+      "source_type_code": 10,
+      "polygon_m": [
+        [
+          3.207142909,
+          8.458720563
+        ],
+        [
+          3.207142909,
+          7.927390708
+        ],
+        [
+          1.787644585,
+          7.927390708
+        ],
+        [
+          1.787644585,
+          8.458720563
+        ],
+        [
+          1.787644585,
+          8.990050418
+        ],
+        [
+          2.208234311,
+          8.990050418
+        ],
+        [
+          3.109190305,
+          8.990050418
+        ],
+        [
+          3.207142909,
+          8.990050418
+        ],
+        [
+          3.207142909,
+          8.823196526
+        ]
+      ],
+      "source_area_m2": 1.5084436768035347,
+      "polygon_area_m2": 1.508444,
+      "ceiling_height_m": 2.3,
+      "navigable": true,
+      "classification_basis": "source_room_type",
+      "room_boundary_status": "catalog_model_coordinates_not_as_built",
+      "bounds_m": [
+        1.787645,
+        7.927391,
+        3.207143,
+        8.99005
+      ],
+      "bbox_width_m": 1.419498,
+      "bbox_depth_m": 1.06266,
+      "representative_point_m": [
+        2.497393747,
+        8.6409585445
+      ]
+    },
+    {
+      "id": "balcony-01",
+      "name": "발코니 1",
+      "kind": "balcony",
+      "source_id": "0991FB64-F0AB-4D36-A60B-1781D93D9F5A",
+      "source_type": "발코니",
+      "source_type_code": 14,
+      "polygon_m": [
+        [
+          5.512869336,
+          9.511583776
+        ],
+        [
+          5.326676989,
+          9.511583776
+        ],
+        [
+          4.478211197,
+          9.511583776
+        ],
+        [
+          4.388233394,
+          9.511583776
+        ],
+        [
+          4.388233394,
+          8.723196526
+        ],
+        [
+          3.407142909,
+          8.723196526
+        ],
+        [
+          3.407142909,
+          8.458720563
+        ],
+        [
+          3.407142909,
+          7.927390708
+        ],
+        [
+          5.512869336,
+          7.927390708
+        ]
+      ],
+      "source_area_m2": 2.56239797925628,
+      "polygon_area_m2": 2.562398,
+      "ceiling_height_m": 2.3,
+      "navigable": true,
+      "classification_basis": "source_room_type",
+      "room_boundary_status": "catalog_model_coordinates_not_as_built",
+      "bounds_m": [
+        3.407143,
+        7.927391,
+        5.512869,
+        9.511584
+      ],
+      "bbox_width_m": 2.105726,
+      "bbox_depth_m": 1.584193,
+      "representative_point_m": [
+        4.460006122499999,
+        8.590958544500001
+      ]
+    },
+    {
+      "id": "bedroom-01",
+      "name": "침실 1",
+      "kind": "bedroom",
+      "source_id": "18283F5D-ADBD-4107-A223-04CB4A7006E9",
+      "source_type": "침실",
+      "source_type_code": 4,
+      "polygon_m": [
+        [
+          10.357639745,
+          8.358720563
+        ],
+        [
+          10.357639745,
+          5.162992776
+        ],
+        [
+          8.1088484,
+          5.158073404
+        ],
+        [
+          8.1088484,
+          5.512914412
+        ],
+        [
+          7.675481711,
+          5.512914412
+        ],
+        [
+          7.675481711,
+          7.299352528
+        ],
+        [
+          8.1088484,
+          7.299352528
+        ],
+        [
+          8.1088484,
+          7.814660165
+        ],
+        [
+          7.675481711,
+          7.814660165
+        ],
+        [
+          7.675481711,
+          8.358720563
+        ],
+        [
+          7.764629919,
+          8.358720563
+        ],
+        [
+          8.261709814,
+          8.358720563
+        ],
+        [
+          8.434920028,
+          8.358720563
+        ],
+        [
+          9.93802249,
+          8.358720563
+        ]
+      ],
+      "source_area_m2": 8.202016732320436,
+      "polygon_area_m2": 8.202017,
+      "ceiling_height_m": 2.3,
+      "navigable": true,
+      "classification_basis": "source_room_type",
+      "room_boundary_status": "catalog_model_coordinates_not_as_built",
+      "bounds_m": [
+        7.675482,
+        5.158073,
+        10.35764,
+        8.358721
+      ],
+      "bbox_width_m": 2.682158,
+      "bbox_depth_m": 3.200647,
+      "representative_point_m": [
+        9.016560728,
+        6.40613347
+      ]
+    },
+    {
+      "id": "utility-01",
+      "name": "다용도실 1",
+      "kind": "utility",
+      "source_id": "C9191410-517F-4564-9198-053DB8466605",
+      "source_type": "NONE",
+      "source_type_code": 0,
+      "polygon_m": [
+        [
+          0.2,
+          0.2
+        ],
+        [
+          1.249903765,
+          0.2
+        ],
+        [
+          1.249903765,
+          1.407982109
+        ],
+        [
+          0.2,
+          1.407982109
+        ],
+        [
+          0.2,
+          1.347539829
+        ],
+        [
+          0.2,
+          0.382744866
+        ]
+      ],
+      "source_area_m2": 1.2682649645103254,
+      "polygon_area_m2": 1.268265,
+      "ceiling_height_m": 2.3,
+      "navigable": true,
+      "classification_basis": "untyped_region_with_source_door_connection",
+      "room_boundary_status": "catalog_model_coordinates_not_as_built",
+      "bounds_m": [
+        0.2,
+        0.2,
+        1.249904,
+        1.407982
+      ],
+      "bbox_width_m": 1.049904,
+      "bbox_depth_m": 1.207982,
+      "representative_point_m": [
+        0.7249518825,
+        0.8651423475
+      ]
+    },
+    {
+      "id": "bedroom-02",
+      "name": "침실 2",
+      "kind": "bedroom",
+      "source_id": "52D58AB4-76D3-46C9-9F90-D23286E8BEB8",
+      "source_type": "침실",
+      "source_type_code": 4,
+      "polygon_m": [
+        [
+          12.992755484,
+          8.358720563
+        ],
+        [
+          12.99274984,
+          5.168757246
+        ],
+        [
+          11.839194433,
+          5.166233771
+        ],
+        [
+          10.557639745,
+          5.163430289
+        ],
+        [
+          10.557639745,
+          8.358720563
+        ],
+        [
+          10.783730851,
+          8.358720563
+        ],
+        [
+          12.3037261,
+          8.358720563
+        ]
+      ],
+      "source_area_m2": 7.774406742639496,
+      "polygon_area_m2": 7.774407,
+      "ceiling_height_m": 2.3,
+      "navigable": true,
+      "classification_basis": "source_room_type",
+      "room_boundary_status": "catalog_model_coordinates_not_as_built",
+      "bounds_m": [
+        10.55764,
+        5.16343,
+        12.992755,
+        8.358721
+      ],
+      "bbox_width_m": 2.435116,
+      "bbox_depth_m": 3.19529,
+      "representative_point_m": [
+        11.7751962035,
+        6.7637389045
+      ]
+    },
+    {
+      "id": "balcony-02",
+      "name": "발코니 2",
+      "kind": "balcony",
+      "source_id": "459E48C4-8469-42D9-9D79-28B21F7130FB",
+      "source_type": "발코니",
+      "source_type_code": 14,
+      "polygon_m": [
+        [
+          0.2,
+          3.774134251
+        ],
+        [
+          0.2,
+          3.347396065
+        ],
+        [
+          0.2,
+          1.877180106
+        ],
+        [
+          0.2,
+          1.607982109
+        ],
+        [
+          1.249903765,
+          1.607982109
+        ],
+        [
+          1.249903765,
+          1.877180106
+        ],
+        [
+          1.249903765,
+          3.336343586
+        ],
+        [
+          0.726144611,
+          3.336343586
+        ],
+        [
+          0.726144611,
+          3.774134251
+        ]
+      ],
+      "source_area_m2": 2.044954420918676,
+      "polygon_area_m2": 2.044954,
+      "ceiling_height_m": 2.3,
+      "navigable": true,
+      "classification_basis": "source_room_type",
+      "room_boundary_status": "catalog_model_coordinates_not_as_built",
+      "bounds_m": [
+        0.2,
+        1.607982,
+        1.249904,
+        3.774134
+      ],
+      "bbox_width_m": 1.049904,
+      "bbox_depth_m": 2.166152,
+      "representative_point_m": [
+        0.7249518825,
+        2.606761846
+      ]
+    }
+  ],
+  "openings": [
+    {
+      "id": "door-01",
+      "label": "Archisketch Door 9",
+      "source_id": "2AFC644A-1C98-47CB-8735-9662E15E78D9",
+      "source_index": 0,
+      "kind": "door",
+      "axis": "x",
+      "center_m": [
+        0.756597211,
+        1.507982109
+      ],
+      "width_m": 0.9,
+      "height_m": 2.12,
+      "bottom_m": 0.0,
+      "depth_m": 0.77,
+      "source_rotation_radians": -2.321510359211799e-14,
+      "source_position": {
+        "x": -2843.212886130461,
+        "y": 531.0,
+        "z": -1734.0505105126433
+      },
+      "source_scale": {
+        "x": -1.0,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 900,
+        "height": 2120,
+        "depth": 770,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "utility-01"
+        ],
+        [
+          "balcony-02"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "leaf_width_m": 0.86,
+      "leaf_height_m": 2.1,
+      "mesh_names": [
+        "door-01/jamb-left",
+        "door-01/jamb-right",
+        "door-01/head",
+        "door-01/leaf"
+      ]
+    },
+    {
+      "id": "door-02",
+      "label": "Archisketch Door 9",
+      "source_id": "31E391BE-6789-4CA9-BC63-86A9121FDD89",
+      "source_index": 1,
+      "kind": "door",
+      "axis": "x",
+      "center_m": [
+        4.213576224,
+        3.874134251
+      ],
+      "width_m": 0.8,
+      "height_m": 2.12,
+      "bottom_m": 0.0,
+      "depth_m": 0.77,
+      "source_rotation_radians": 3.141592653589793,
+      "source_position": {
+        "x": -1114.7233794895292,
+        "y": 531.0,
+        "z": -550.9744397349668
+      },
+      "source_scale": {
+        "x": -0.8888888888888888,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 900,
+        "height": 2120,
+        "depth": 770,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "primary"
+        ],
+        [
+          "living-kitchen-hall"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "leaf_width_m": 0.76,
+      "leaf_height_m": 2.1,
+      "mesh_names": [
+        "door-02/jamb-left",
+        "door-02/jamb-right",
+        "door-02/head",
+        "door-02/leaf"
+      ]
+    },
+    {
+      "id": "door-03",
+      "label": "Archisketch Door 9",
+      "source_id": "CF952231-4276-43D7-A248-63F790762668",
+      "source_index": 2,
+      "kind": "door",
+      "axis": "x",
+      "center_m": [
+        7.355940318,
+        3.874134251
+      ],
+      "width_m": 0.8,
+      "height_m": 2.12,
+      "bottom_m": 0.0,
+      "depth_m": 0.77,
+      "source_rotation_radians": 3.141592653589793,
+      "source_position": {
+        "x": 456.4586673583978,
+        "y": 531.0,
+        "z": -550.974439734967
+      },
+      "source_scale": {
+        "x": -0.8888888888888888,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 900,
+        "height": 2120,
+        "depth": 770,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "bathroom-02"
+        ],
+        [
+          "living-kitchen-hall"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "leaf_width_m": 0.76,
+      "leaf_height_m": 2.1,
+      "mesh_names": [
+        "door-03/jamb-left",
+        "door-03/jamb-right",
+        "door-03/head",
+        "door-03/leaf"
+      ]
+    },
+    {
+      "id": "door-04",
+      "label": "Archisketch Door 9",
+      "source_id": "E2C4015C-BC7B-49BF-92F2-B1CACA36C410",
+      "source_index": 3,
+      "kind": "door",
+      "axis": "x",
+      "center_m": [
+        5.253768904,
+        1.783333358
+      ],
+      "width_m": 0.7,
+      "height_m": 2.12,
+      "bottom_m": 0.0,
+      "depth_m": 0.77,
+      "source_rotation_radians": 3.141592653589793,
+      "source_position": {
+        "x": -594.6270394926778,
+        "y": 531.0,
+        "z": -1596.3748861022118
+      },
+      "source_scale": {
+        "x": 0.7777777777777778,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 900,
+        "height": 2120,
+        "depth": 770,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "bathroom-01"
+        ],
+        [
+          "primary"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "leaf_width_m": 0.66,
+      "leaf_height_m": 2.1,
+      "mesh_names": [
+        "door-04/jamb-left",
+        "door-04/jamb-right",
+        "door-04/head",
+        "door-04/leaf"
+      ]
+    },
+    {
+      "id": "door-05",
+      "label": "Archisketch Door 9",
+      "source_id": "A17CCA45-1C9A-4F85-88C0-F3E49344E528",
+      "source_index": 4,
+      "kind": "door",
+      "axis": "x",
+      "center_m": [
+        11.070628748,
+        5.064552245
+      ],
+      "width_m": 0.8999999999999998,
+      "height_m": 2.12,
+      "bottom_m": 0.0,
+      "depth_m": 0.7699999999999998,
+      "source_rotation_radians": 0.002187559539350004,
+      "source_position": {
+        "x": 2313.8028823452005,
+        "y": 531.0,
+        "z": 44.234557678650766
+      },
+      "source_scale": {
+        "x": -0.9999999999999998,
+        "y": 1.0,
+        "z": 0.9999999999999998
+      },
+      "source_catalog_dimensions": {
+        "width": 900,
+        "height": 2120,
+        "depth": 770,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "living-kitchen-hall"
+        ],
+        [
+          "bedroom-02"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "leaf_width_m": 0.86,
+      "leaf_height_m": 2.1,
+      "mesh_names": [
+        "door-05/jamb-left",
+        "door-05/jamb-right",
+        "door-05/head",
+        "door-05/leaf"
+      ]
+    },
+    {
+      "id": "door-06",
+      "label": "Archisketch Door 9",
+      "source_id": "956AB408-B034-4AC3-9599-A32143025CC0",
+      "source_index": 5,
+      "kind": "door",
+      "axis": "x",
+      "center_m": [
+        9.907859577,
+        5.062008615
+      ],
+      "width_m": 0.8999999999999998,
+      "height_m": 2.12,
+      "bottom_m": 0.0,
+      "depth_m": 0.7699999999999998,
+      "source_rotation_radians": 0.002187559539350004,
+      "source_position": {
+        "x": 1732.4182971226705,
+        "y": 531.0,
+        "z": 42.962742254493214
+      },
+      "source_scale": {
+        "x": 0.9999999999999998,
+        "y": 1.0,
+        "z": 0.9999999999999998
+      },
+      "source_catalog_dimensions": {
+        "width": 900,
+        "height": 2120,
+        "depth": 770,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "living-kitchen-hall"
+        ],
+        [
+          "bedroom-01"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "leaf_width_m": 0.86,
+      "leaf_height_m": 2.1,
+      "mesh_names": [
+        "door-06/jamb-left",
+        "door-06/jamb-right",
+        "door-06/head",
+        "door-06/leaf"
+      ]
+    },
+    {
+      "id": "door-07",
+      "label": "Archisketch Door 9",
+      "source_id": "03FC9800-D333-4576-A40C-B14418E92DBE",
+      "source_index": 6,
+      "kind": "door",
+      "axis": "z",
+      "center_m": [
+        5.612869336,
+        8.377390708
+      ],
+      "width_m": 0.9,
+      "height_m": 2.12,
+      "bottom_m": 0.0,
+      "depth_m": 0.77,
+      "source_rotation_radians": 1.5707963267948963,
+      "source_position": {
+        "x": -415.07682349895134,
+        "y": 531.0,
+        "z": 1700.653788962678
+      },
+      "source_scale": {
+        "x": -1.0,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 900,
+        "height": 2120,
+        "depth": 770,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "balcony-01"
+        ],
+        [
+          "living-kitchen-hall"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "leaf_width_m": 0.86,
+      "leaf_height_m": 2.1,
+      "mesh_names": [
+        "door-07/jamb-left",
+        "door-07/jamb-right",
+        "door-07/head",
+        "door-07/leaf"
+      ]
+    },
+    {
+      "id": "door-08",
+      "label": "Archisketch Door 9",
+      "source_id": "6D0064E2-EAAB-485B-A632-73EA5CB5D21F",
+      "source_index": 7,
+      "kind": "door",
+      "axis": "x",
+      "center_m": [
+        2.757142909,
+        7.827390708
+      ],
+      "width_m": 0.9,
+      "height_m": 2.12,
+      "bottom_m": 0.0,
+      "depth_m": 0.77,
+      "source_rotation_radians": -1.2246467991473532e-16,
+      "source_position": {
+        "x": -1842.9400369114678,
+        "y": 531.0,
+        "z": 1425.6537889626793
+      },
+      "source_scale": {
+        "x": 1.0,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 900,
+        "height": 2120,
+        "depth": 770,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "living-kitchen-hall"
+        ],
+        [
+          "storage-01"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "leaf_width_m": 0.86,
+      "leaf_height_m": 2.1,
+      "mesh_names": [
+        "door-08/jamb-left",
+        "door-08/jamb-right",
+        "door-08/head",
+        "door-08/leaf"
+      ]
+    },
+    {
+      "id": "sliding-09",
+      "label": "Archisketch Sliding Door 06",
+      "source_id": "DD7A3B22-8FFE-49C5-A1B7-087662E13D02",
+      "source_index": 8,
+      "kind": "sliding",
+      "axis": "z",
+      "center_m": [
+        0.1,
+        5.728402943
+      ],
+      "width_m": 2.5743454802322634,
+      "height_m": 2.296,
+      "bottom_m": 0.0,
+      "depth_m": 0.19,
+      "source_rotation_radians": 1.5707963267948963,
+      "source_position": {
+        "x": -3171.5114914058604,
+        "y": 575.0,
+        "z": 376.15990632557157
+      },
+      "source_scale": {
+        "x": 0.6550497405171154,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 3930,
+        "height": 2296,
+        "depth": 190,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [],
+        [
+          "living-kitchen-hall"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "clear_span_m": [
+        2.47434548,
+        2.196
+      ],
+      "mesh_names": [
+        "sliding-09/frame-left",
+        "sliding-09/frame-right",
+        "sliding-09/frame-bottom",
+        "sliding-09/frame-top",
+        "sliding-09/glass-0",
+        "sliding-09/glass-1",
+        "sliding-09/mullion"
+      ]
+    },
+    {
+      "id": "window-10",
+      "label": "주방 창문",
+      "source_id": "EE088CE2-CD34-4A52-9FDA-F39F5B404CE3",
+      "source_index": 9,
+      "kind": "window",
+      "axis": "x",
+      "center_m": [
+        6.355847081,
+        9.611583776
+      ],
+      "width_m": 0.9558340188948855,
+      "height_m": 0.56,
+      "bottom_m": 0.8999999999999999,
+      "depth_m": 0.2,
+      "source_rotation_radians": 0.0,
+      "source_position": {
+        "x": -43.58795104234116,
+        "y": 590.0,
+        "z": 2317.7503231509345
+      },
+      "source_scale": {
+        "x": 0.5310188993860475,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 1800,
+        "height": 560,
+        "depth": 200,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "living-kitchen-hall"
+        ],
+        []
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "clear_span_m": [
+        0.855834019,
+        0.46
+      ],
+      "mesh_names": [
+        "window-10/frame-left",
+        "window-10/frame-right",
+        "window-10/frame-bottom",
+        "window-10/frame-top",
+        "window-10/glass-0",
+        "window-10/glass-1",
+        "window-10/mullion"
+      ]
+    },
+    {
+      "id": "window-11",
+      "label": "Archisketch Sliding Window 04",
+      "source_id": "C5AB7AD7-8A77-442B-910F-7254C9C01E1B",
+      "source_index": 10,
+      "kind": "window",
+      "axis": "x",
+      "center_m": [
+        2.658712308,
+        9.090050418
+      ],
+      "width_m": 0.89870360375741,
+      "height_m": 1.75,
+      "bottom_m": 0.2749999999999999,
+      "depth_m": 0.194,
+      "source_rotation_radians": 0.0,
+      "source_position": {
+        "x": -1892.155337588698,
+        "y": 575.0,
+        "z": 2056.983643926675
+      },
+      "source_scale": {
+        "x": 0.4504779968708822,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 1995,
+        "height": 1750,
+        "depth": 194,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "storage-01"
+        ],
+        []
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "clear_span_m": [
+        0.798703604,
+        1.65
+      ],
+      "mesh_names": [
+        "window-11/frame-left",
+        "window-11/frame-right",
+        "window-11/frame-bottom",
+        "window-11/frame-top",
+        "window-11/glass-0",
+        "window-11/glass-1",
+        "window-11/mullion"
+      ]
+    },
+    {
+      "id": "window-12",
+      "label": "Archisketch Sliding Window 04",
+      "source_id": "21AC5664-58CF-4EAF-A844-F09F27F5DDA4",
+      "source_index": 11,
+      "kind": "window",
+      "axis": "x",
+      "center_m": [
+        4.904444093,
+        9.611583776
+      ],
+      "width_m": 0.8463446275698566,
+      "height_m": 1.75,
+      "bottom_m": 0.2749999999999999,
+      "depth_m": 0.194,
+      "source_rotation_radians": 0.0,
+      "source_position": {
+        "x": -769.289445060318,
+        "y": 575.0,
+        "z": 2317.7503231509345
+      },
+      "source_scale": {
+        "x": 0.42423289602499076,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 1995,
+        "height": 1750,
+        "depth": 194,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "balcony-01"
+        ],
+        []
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "clear_span_m": [
+        0.746344628,
+        1.65
+      ],
+      "mesh_names": [
+        "window-12/frame-left",
+        "window-12/frame-right",
+        "window-12/frame-bottom",
+        "window-12/frame-top",
+        "window-12/glass-0",
+        "window-12/glass-1",
+        "window-12/mullion"
+      ]
+    },
+    {
+      "id": "sliding-13",
+      "label": "ReliaBilt300 Sliding Door",
+      "source_id": "1652A250-8834-420C-9969-5DB0CBDAA3D9",
+      "source_index": 12,
+      "kind": "sliding",
+      "axis": "z",
+      "center_m": [
+        1.349903765,
+        2.606761846
+      ],
+      "width_m": 1.4534952533006276,
+      "height_m": 1.977,
+      "bottom_m": 0.0,
+      "depth_m": 0.193,
+      "source_rotation_radians": 1.5707963267948963,
+      "source_position": {
+        "x": -2546.5596088395096,
+        "y": 495.0,
+        "z": -1184.6606420556905
+      },
+      "source_scale": {
+        "x": 0.8097466592204053,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 1795,
+        "height": 1977,
+        "depth": 193,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "balcony-02"
+        ],
+        [
+          "primary"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "clear_span_m": [
+        1.353495253,
+        1.877
+      ],
+      "mesh_names": [
+        "sliding-13/frame-left",
+        "sliding-13/frame-right",
+        "sliding-13/frame-bottom",
+        "sliding-13/frame-top",
+        "sliding-13/glass-0",
+        "sliding-13/glass-1",
+        "sliding-13/mullion"
+      ]
+    },
+    {
+      "id": "window-14",
+      "label": "Archisketch Sliding Window 04",
+      "source_id": "BECFF7F7-4286-465D-90C7-A1625F3C7F10",
+      "source_index": 13,
+      "kind": "window",
+      "axis": "z",
+      "center_m": [
+        0.1,
+        0.863142347
+      ],
+      "width_m": 0.9623829754149712,
+      "height_m": 1.75,
+      "bottom_m": 0.2749999999999999,
+      "depth_m": 0.194,
+      "source_rotation_radians": 1.5707963267948963,
+      "source_position": {
+        "x": -3171.5114914058604,
+        "y": 575.0,
+        "z": -2056.4703912936707
+      },
+      "source_scale": {
+        "x": 0.48239748141101313,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 1995,
+        "height": 1750,
+        "depth": 194,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [],
+        [
+          "utility-01"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "clear_span_m": [
+        0.862382975,
+        1.65
+      ],
+      "mesh_names": [
+        "window-14/frame-left",
+        "window-14/frame-right",
+        "window-14/frame-bottom",
+        "window-14/frame-top",
+        "window-14/glass-0",
+        "window-14/glass-1",
+        "window-14/mullion"
+      ]
+    },
+    {
+      "id": "door-00",
+      "label": "Archisketch Entrance Door",
+      "source_id": "F37262CD-FD3F-4147-BD4F-BC749BDDD6FD",
+      "source_index": 14,
+      "kind": "door",
+      "axis": "x",
+      "center_m": [
+        9.040609168,
+        1.967002706
+      ],
+      "width_m": 1.0,
+      "height_m": 2.3,
+      "bottom_m": 0.0,
+      "depth_m": 0.2,
+      "source_rotation_radians": 3.141592653589793,
+      "source_position": {
+        "x": 1298.7930927170635,
+        "y": 575.0,
+        "z": -1504.5402117941285
+      },
+      "source_scale": {
+        "x": -1.0,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 1000,
+        "height": 2300,
+        "depth": 200,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [],
+        [
+          "living-kitchen-hall"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "leaf_width_m": 0.96,
+      "leaf_height_m": 2.28,
+      "mesh_names": [
+        "door-00/jamb-left",
+        "door-00/jamb-right",
+        "door-00/head",
+        "door-00/leaf"
+      ]
+    },
+    {
+      "id": "window-16",
+      "label": "Archisketch Sliding Window 04",
+      "source_id": "06E9F044-4A7A-4B88-865B-9A2F5063F6AD",
+      "source_index": 15,
+      "kind": "window",
+      "axis": "x",
+      "center_m": [
+        11.543728476,
+        8.458720563
+      ],
+      "width_m": 1.5161952605145295,
+      "height_m": 1.2,
+      "bottom_m": 1.0,
+      "depth_m": 0.194,
+      "source_rotation_radians": 0.0,
+      "source_position": {
+        "x": 2550.352746344807,
+        "y": 800.0,
+        "z": 1741.3187164446767
+      },
+      "source_scale": {
+        "x": 0.75999762431806,
+        "y": 0.6857142857142857,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 1995,
+        "height": 1750,
+        "depth": 194,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "bedroom-02"
+        ],
+        []
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "clear_span_m": [
+        1.416195261,
+        1.1
+      ],
+      "mesh_names": [
+        "window-16/frame-left",
+        "window-16/frame-right",
+        "window-16/frame-bottom",
+        "window-16/frame-top",
+        "window-16/glass-0",
+        "window-16/glass-1",
+        "window-16/mullion"
+      ]
+    },
+    {
+      "id": "window-17",
+      "label": "Archisketch Sliding Window 04",
+      "source_id": "65E5C557-8CA5-45D8-9551-F565573FC616",
+      "source_index": 16,
+      "kind": "window",
+      "axis": "x",
+      "center_m": [
+        9.184471259,
+        8.458720563
+      ],
+      "width_m": 1.4993447057661318,
+      "height_m": 1.2,
+      "bottom_m": 1.0,
+      "depth_m": 0.194,
+      "source_rotation_radians": 0.0,
+      "source_position": {
+        "x": 1370.7241383067194,
+        "y": 800.0,
+        "z": 1741.3187164446767
+      },
+      "source_scale": {
+        "x": 0.751551230960467,
+        "y": 0.6857142857142857,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 1995,
+        "height": 1750,
+        "depth": 194,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "bedroom-01"
+        ],
+        []
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "clear_span_m": [
+        1.399344706,
+        1.1
+      ],
+      "mesh_names": [
+        "window-17/frame-left",
+        "window-17/frame-right",
+        "window-17/frame-bottom",
+        "window-17/frame-top",
+        "window-17/glass-0",
+        "window-17/glass-1",
+        "window-17/mullion"
+      ]
+    },
+    {
+      "id": "window-18",
+      "label": "Archisketch Sliding Window 04",
+      "source_id": "D3D4016E-B7A3-41DF-883A-0895310B82D3",
+      "source_index": 17,
+      "kind": "window",
+      "axis": "z",
+      "center_m": [
+        0.1,
+        2.630288086
+      ],
+      "width_m": 1.429758766335177,
+      "height_m": 1.75,
+      "bottom_m": 0.27436523437500004,
+      "depth_m": 0.194,
+      "source_rotation_radians": 1.5707963267948963,
+      "source_position": {
+        "x": -3171.5114914058604,
+        "y": 574.6826171875,
+        "z": -1172.8975222645363
+      },
+      "source_scale": {
+        "x": 0.7166710608196376,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 1995,
+        "height": 1750,
+        "depth": 194,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [],
+        [
+          "balcony-02"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "clear_span_m": [
+        1.329758766,
+        1.65
+      ],
+      "mesh_names": [
+        "window-18/frame-left",
+        "window-18/frame-right",
+        "window-18/frame-bottom",
+        "window-18/frame-top",
+        "window-18/glass-0",
+        "window-18/glass-1",
+        "window-18/mullion"
+      ]
+    }
+  ],
+  "issues": [],
+  "wall_inference": {
+    "external_buffer_m": 0.2,
+    "opening_cut_half_depth_m": 0.25,
+    "method": "outside bands around catalog innerPoints polygons; gaps between rooms keep catalog widths",
+    "status": "assumed_external_wall_band_not_surveyed",
+    "catalog_wall_thickness_mm_scaled": [
+      200
+    ]
+  },
+  "limitations": [
+    "Catalog floorplans are drawn by Archisketch staff from sale brochures, not surveyed.",
+    "Catalog coordinates are stored at 1/2 scale; factor verified per plan from room areas.",
+    "External wall thickness is a 0.2 m outward band (builder assumption).",
+    "Untyped regions: door-connected or window-touched -> utility, >= 2 m2 without door -> open floor, smaller -> solid.",
+    "Window sill heights come from catalog item positions; catalog default places 1750 mm windows on the floor.",
+    "Furniture, fixtures, kitchen and finishes are omitted in this structural phase."
+  ],
+  "mesh_count": 186,
+  "independent_as_built_validation": false,
+  "blend_sha256": "40cb631d14b97a36095b700fd33dcbcb017664d6c606a254477bf9afc2230cc0",
+  "glb_sha256": "d9e1371ecc2546b97307c77ab60918af0c91ca2f24654828bfdedf3bfb9d6965",
+  "catalog_source": {
+    "source_kind": "archisketch_public_catalog_map",
+    "source_map_floorplan_id": "63847aa578f59409227907ba",
+    "source_map_path": "complexes/seoul-seocho-acro-river-park/maps/78D_expanded_63847aa578f59409227907ba.json",
+    "source_planner_url": "https://planner.archisketch.com/?mapId=63847aa578f59409227907ba&flip=0",
+    "coordinate_scale": {
+      "factor": 2.0,
+      "basis": "room area (mm2) / innerPoints polygon area",
+      "area_ratio": 4.000000000000001,
+      "rooms_checked": 15
+    },
+    "ceiling_height_policy": "catalog wall height x2.0 = 2.3 m for every room (source walls [2300] mm after scaling)"
+  },
+  "builder": {
+    "upstream": "/home/nas5/kinamkim/Repos/geonwoo/11_projects/cortex/3DProperty/tools/blender/build_acro168c_archisketch.py",
+    "upstream_sha256": "a9ba2fdd92e3e88e66f23f2a28afb70e5d0348b0c975ce807fb36c951f03a7ed",
+    "patched_lines": [
+      "out=ROOT/f'assets/models/acro-river-park/{unit_key}/{output_revision}'/variant",
+      "stem=f'acro{unit_key}-{variant}-archisketch'",
+      "top=camera('Plan',(cx,-cz,35),24.5)",
+      "iso=camera('Isometric',(cx+15,-cz-21,24),27)"
+    ],
+    "wrapper": "regional-complexes/tools/build_unit_shell.py"
+  },
+  "entrance": {
+    "opening_id": "door-00",
+    "source_id": "F37262CD-FD3F-4147-BD4F-BC749BDDD6FD",
+    "center_m": [
+      9.040609168,
+      1.967002706
+    ],
+    "axis": "x",
+    "width_m": 1.0,
+    "height_m": 2.3,
+    "interior_room_ids": [
+      [],
+      [
+        "living-kitchen-hall"
+      ]
+    ]
+  }
+}
