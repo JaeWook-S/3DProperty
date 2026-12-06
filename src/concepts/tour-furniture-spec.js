@@ -242,6 +242,8 @@ export const tourPropModel = (tour, kind, over = null) => {
   const props = SETS[tour]?.props;
   return props?.[`${kind}:${over}`] ?? props?.[kind] ?? null;
 };
+/** Every model a 집들이's styling props can use (so they are loaded before the theme is applied). */
+export const tourPropModels = (tour) => [...new Set(Object.values(SETS[tour]?.props ?? {}))];
 
 function adapt(concept, tour, set) {
   const items = concept.items.map((item) => {

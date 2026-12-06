@@ -32,7 +32,7 @@ import { planSegments, planWindows } from '../natural-language/command-format.js
 import { FINISHES } from '../interior/finish-catalog.js';
 import { KIT_KINDS, buildFurniture } from '../concepts/kit.js';
 import { FURNITURE, expandSaved } from '../concepts/furniture-spec.js';
-import { installTourTemplates, tourCatalogKind } from '../concepts/tour-furniture.js';
+import { installTourTemplates, tourCatalogKind, loadTourFurniture, tourFurnitureNames } from '../concepts/tour-furniture.js';
 import { themeFinishes168c } from '../interior/theme-finishes.js';
 
 const catalogByKind=new Map(CATALOG_FURNITURE.map(asset=>[asset.kind,asset]));
@@ -740,6 +740,9 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
       const catalogKinds=[...new Set(data.items.filter(i=>i?.deleted!==true&&typeof i?.kind==='string'&&i.kind.startsWith('catalog:')).map(i=>i.kind))];
       // Resolve required templates before restoring, so a failed download leaves the current layout intact.
       for(const kind of catalogKinds){catalogLoading=true;status('저장된 CC0 가구를 불러오는 중이에요.');await installCatalogTemplate(target.staging,kind);}
+      // 저장된 배치에 쓰인 집들이 가구도 복원 전에 받는다(12/6: 처음부터 받지 않음).
+      const tourNames=tourFurnitureNames(expandSaved(data.items).filter(i=>i?.deleted!==true).map(i=>i?.kind));
+      if(tourNames.length){catalogLoading=true;status('저장된 집들이 가구를 불러오는 중이에요.');await loadTourFurniture(undefined,tourNames);}
       if(!operationCurrent(token)||current()!==target)throw Error('평면이 바뀌어 복원하지 않았어요. 원하는 평면에서 다시 불러와 주세요.');
       // Revision 2 surface finishes used the retired image library; revision 3 stores the interior design.
       surfaceRestore=await surfaceEditor?.prepareRestore(null);
@@ -752,7 +755,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
       let interiorNote='';
       if(data.revision===3&&data.interior){try{interior.ensureBound();interior.restore(data.interior);}catch(error){interiorNote=` 인테리어는 불러오지 못했어요. (${error.message})`;}}
       refreshRooms();refreshItems();renderPlan();showWarnings();dirty(true);status(`저장한 인테리어와 배치를 불러왔어요.${interiorNote}`);
-    }catch(error){status(error.message?.includes('생성 가구')||error.message?.includes('평면이 바뀌어')||error.message?.includes('마감')?error.message:catalogLoading?`CC0 가구를 불러오지 못해 배치를 복원하지 않았어요. ${error.message}`:'이 평면에 저장된 유효한 배치가 없어요.');}
+    }catch(error){status(error.message?.includes('생성 가구')||error.message?.includes('평면이 바뀌어')||error.message?.includes('마감')?error.message:catalogLoading?`저장된 가구를 불러오지 못해 배치를 복원하지 않았어요. ${error.message}`:'이 평면에 저장된 유효한 배치가 없어요.');}
     finally{surfaceRestore?.discard();setFurniturePending(null);}
   };
   $('reset-layout').onclick=()=>{current().staging.reset();assignments.clear();refreshRooms();refreshItems();renderPlan();showWarnings();dirty(true);status('초기 배치로 되돌렸어요. 저장한 배치는 유지돼요.');};
@@ -847,6 +850,8 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
       },
       remove(id){current().staging.remove(id);if(selection===id)selection=null;dirty(true);},
       snapshot:()=>current().staging.snapshot(),
+      // 인테리어 가구 목록을 열 때 집들이 가구 전체를 받는다(12/6). 끝나면 목록에 들어간다.
+      prepareCatalog(){return loadTourFurniture().then(()=>{ensureKitTemplates(current().staging);});},
       restore(saved){ensureKitTemplates(current().staging);current().staging.restore(saved,rooms());for(const i of current().staging.items)if(!i.deleted)assignments.set(i.id,placementRoom(i).id);dirty(true);},
       // The saved interior reopens with its furniture, unless furniture was already moved this session.
       async restoreSaved(){
@@ -855,8 +860,9 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
         if(!pristine||data?.revision!==3||!Array.isArray(data.items))return false;
         if(data.items.some(i=>i?.kind?.startsWith('generated:')&&!target.staging.templates.has(i.kind)))return false;
         try{for(const kind of new Set(data.items.filter(i=>i?.deleted!==true&&i?.kind?.startsWith('catalog:')).map(i=>i.kind)))await installCatalogTemplate(target.staging,kind);}catch{return false;}
-        if(current()!==target)return false;
         const savedItems=expandSaved(data.items);
+        try{await loadTourFurniture(undefined,tourFurnitureNames(savedItems.filter(i=>i?.deleted!==true).map(i=>i?.kind)));}catch{return false;}
+        if(current()!==target)return false;
         ensureKitTemplates(target.staging);target.staging.restore(savedItems,rooms());
         for(const i of savedItems)if(rooms().some(r=>r.id===i?.roomId))assignments.set(i.id,i.roomId);
         refreshItems();renderPlan();dirty(true);hooks.onLayoutRestored?.();return true;

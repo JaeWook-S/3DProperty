@@ -491,10 +491,20 @@ export function createInteriorStudio(hooks) {
   function rotateFurniture(id = fnSelected) { const item = fnItem(id); if (!item) return; record(); fnApi().move(id, { angle: (item.angle + Math.PI / 2) % (Math.PI * 2) }); afterFurniture({ estimate: false }); }
   function removeFurniture(id = fnSelected) { const item = fnItem(id); if (!item) return; record(); fnApi().remove(id); if (fnSelected === id) fnSelected = null; status(`${eul(item.title)} 뺐어요.`); afterFurniture(); }
   function nudgeFurniture(dx, dz) { const item = fnItem(fnSelected); if (!item) return; record(); fnApi().move(item.id, { x: +(item.x + dx).toFixed(3), z: +(item.z + dz).toFixed(3) }); afterFurniture(); }
+  // 집들이 가구는 처음부터 받지 않으므로(12/6) 가구 목록을 처음 열 때 받고, 끝나면 목록을 다시 그린다.
+  let catalogPrepared = null;
+  function prepareCatalog(api) {
+    if (catalogPrepared || !api.prepareCatalog) return;
+    status('집들이 가구를 목록에 불러오는 중이에요.');
+    catalogPrepared = api.prepareCatalog()
+      .then(() => { status('집들이 가구를 목록에 넣었어요.'); if (tab === 'furniture') renderFurniturePanel(); })
+      .catch((error) => { catalogPrepared = null; console.error('house tour furniture:', error); status(`집들이 가구를 불러오지 못했어요. ${error.message}`); });
+  }
   function renderFurniturePanel() {
     if (!bound) return;
     const api = fnApi(), grid = $('#ix-fn-grid'); grid.replaceChildren(); thumbQueue.length = 0;
     if (!api) { grid.append(el('p', { class: 'ix-empty', text: '가구를 불러올 수 없어요.' })); return; }
+    prepareCatalog(api);
     const kinds = api.kinds();
     $('#ix-fn-cats').replaceChildren(...FN_CATEGORIES.filter(([id]) => id === 'all' || kinds.some(d => fnCategoryOf(d) === id)).map(([id, label]) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(id === fnCategory), text: label, onclick: () => { fnCategory = id; renderFurniturePanel(); } })));
     for (const def of kinds.filter(d => fnCategory === 'all' || fnCategoryOf(d) === fnCategory)) {

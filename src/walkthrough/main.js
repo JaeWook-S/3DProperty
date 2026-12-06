@@ -25,7 +25,6 @@ import { verticalFromHorizontal, horizontalFromVertical, screenHorizontalFov } f
 import './style.css';
 import { stagingAssets } from './staging-assets.js';
 import { createStudio } from './studio.js';
-import { loadTourFurniture } from '../concepts/tour-furniture.js';
 import { createMinimap } from './minimap.js';
 import { createFurnitureInfo } from './furniture-info.js';
 import { createFurnitureHover } from './furniture-hover.js';
@@ -687,13 +686,8 @@ async function boot() {
     };
   }
   await loadVariant(selected.variant);
-  try {
-    $('status').textContent = '집들이 가구를 준비하는 중…';
-    await loadTourFurniture();
-  } catch (error) {
-    console.error('house tour furniture:', error);
-    $('status').textContent = `집들이 가구 로딩 실패 — ${error.message}`;
-  }
+  // 집들이 가구(43개 파일, 약 457MB)는 여기서 받지 않는다(12/6). 집들이를 적용할 때 그 집들이 가구만,
+  // 인테리어 가구 목록을 열 때 전체를, 저장된 배치를 되살릴 때 거기 쓰인 가구만 받는다(concepts/tour-furniture.js).
   // Studio is the default for every entry URL; the legacy viewer is opt-in.
   if (params.get('studio') !== '0' && active) {
     qualityReview=createQualityReview({renderer,camera,getActive:()=>active,getLights:()=>appearance.pathtraceLights,getLighting:()=>selected.lighting,rasterize:dt=>appearance.render(dt),invalidate:()=>{needsRender=true;}});

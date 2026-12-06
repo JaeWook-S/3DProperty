@@ -8,7 +8,7 @@ import { corners } from '../walkthrough/layout.js';
 import { rememberTheme } from '../walkthrough/my-home.js';
 import { coordinateConceptInput, conceptRoomId } from './coordinate-plan.js';
 import { conceptForTour } from './tour-furniture-spec.js';
-import { installTourTemplates, tourFurnitureLoadError, tourProp } from './tour-furniture.js';
+import { installTourTemplates, tourFurnitureLoadError, tourProp, loadTourFurniture, tourFurnitureNames, tourFurnitureLoaded } from './tour-furniture.js';
 import { themeFinishes168c } from '../interior/theme-finishes.js';
 import { TOURS } from '../house-tours/tours.js';
 import './concepts.css';
@@ -204,10 +204,31 @@ export function createConceptStudio(hooks) {
   // `url: false` leaves the address alone and `frame: false` the camera (house tours stage a
   // concept and then place the walker themselves); staged previews stay out of the theme
   // history. `tour` is the 집들이 the theme was taken from.
+  // 집들이 가구는 처음부터 받지 않는다(12/6). 그 집들이에 쓰이는 가구와 소품 파일만 적용 직전에 받는다.
+  function tourNamesOf(conceptId, tour) {
+    const concept = conceptForTour(CONCEPTS.find((c) => c.id === conceptId), tour);
+    return concept?.furnitureSet ? tourFurnitureNames(concept.items.flatMap((p) => piecesOf(p.kind).map(([kind]) => kind)), tour) : [];
+  }
+  /** Loads what a 집들이 needs before apply(); resolves false (with a status) when a file fails. */
+  async function prepare(conceptId, tour = null) {
+    const names = tourNamesOf(conceptId, tour);
+    if (tourFurnitureLoaded(names)) return true;
+    hooks.status('집들이 가구를 준비하는 중…');
+    try { await loadTourFurniture(undefined, names); return true; }
+    catch (error) { console.error('house tour furniture:', error); hooks.status(`집들이 가구 로딩 실패 — ${error.message}`); return false; }
+  }
+  let applyTicket = 0;
   function apply(conceptId, paletteId, { url = true, frame = true, tour = null } = {}) {
     if(!supported())return false;
     const concept = conceptForTour(CONCEPTS.find((c) => c.id === conceptId), tour);
     if (!concept) return false;
+    const ticket = ++applyTicket;
+    // Not loaded yet (a walk theme or a shared link): load, then apply unless something else was applied meanwhile.
+    if (concept.furnitureSet && !tourFurnitureLoaded(tourNamesOf(conceptId, tour))) {
+      const at = variant();
+      void prepare(conceptId, tour).then((ok) => { if (ok && ticket === applyTicket && variant() === at) apply(conceptId, paletteId, { url, frame, tour }); });
+      return false;
+    }
     const staging = hooks.current().staging;
     ensureTemplates();
     if (concept.furnitureSet && concept.items.some(p => piecesOf(p.kind).some(([kind]) => !staging.templates.has(kind)))) {
@@ -594,6 +615,8 @@ export function createConceptStudio(hooks) {
   // as it was — furniture, applied concept and floor finish of the loaded plan.
   hooksApi.api = {
     apply,
+    // await prepare(concept, tour) before apply() so the 집들이 가구 is loaded (12/6: no longer loaded at start).
+    prepare,
     roomId: modelRoomId,
     applied: (key = scope()) => state.applied.get(key)
       ?? (key === variant() || key === themePlan() ? appliedHere() : null),

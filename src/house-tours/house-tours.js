@@ -524,6 +524,8 @@ export function createHouseTours(hooks, concepts) {
   async function stage(tour, plan = state.home) {
     const prev = { variant: hooks.current().key, mode: hooks.mode, lighting: $('lighting')?.value };
     if (!(await hooks.loadVariant(plan))) { hooks.status('우리 집 평면을 불러오지 못했어요.'); return null; }
+    // 집들이 가구는 이 집들이에 쓰이는 것만 이때 받는다(12/6).
+    if (!(await concepts.prepare(tour.concept, tour.id))) return null;
     const snap = concepts.snapshot();
     if(!concepts.apply(tour.concept, tour.palette, { url: false, frame: false, tour: tour.id }))return null;
     setLighting(tour.lighting);
@@ -578,6 +580,7 @@ export function createHouseTours(hooks, concepts) {
       if (sheet.open) await sheetHistory.close();
       if (state.session) await stopPreview();
       if (!(await hooks.openOverview(plan))) { hooks.status('우리 집 평면을 불러오지 못했어요.'); return; }
+      if (!(await concepts.prepare(concept, tour))) return;
       const before = concepts.snapshot();
       hide();
       if(!concepts.apply(concept, palette, { tour }))return;

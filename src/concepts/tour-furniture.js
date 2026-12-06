@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { TOUR_FURNITURE_SPECS, tourPropModel, tourLabel } from './tour-furniture-spec.js';
+import { TOUR_FURNITURE_SPECS, tourPropModel, tourPropModels, tourLabel } from './tour-furniture-spec.js';
 import { buildDressing, buildTelevision } from './kit.js';
 
 const glb = (tour, file) => new URL(`../../assets/house-tours/${tour}/${file}`, import.meta.url).href;
@@ -88,7 +88,6 @@ export const TOUR_PARTS = {
 };
 const templates = new Map();
 const parts = new Map();
-let loading;
 let loadError = null;
 
 const excludedPart = node => /^Cube(?:$|\.)/.test(node.name) || /^BED_Floor(?:$|[_.])/.test(node.name) || node.isCamera || node.isLight;
@@ -159,20 +158,45 @@ async function loadScene(loader, url) {
   }
 }
 
-/** Loads every set once (each file once, even when two pieces share it); a failure names the file and the next call retries. */
-export function loadTourFurniture(loader = new GLTFLoader()) {
-  if (!loading) loading = (async () => {
-    const files = new Map();
-    const scene = (url) => { if (!files.has(url)) files.set(url, loadScene(loader, url)); return files.get(url); };
-    const loaded = Object.fromEntries(await Promise.all(Object.entries(TOUR_PARTS).map(async ([name, definition]) =>
-      [name, extract(definition, await scene(definition.url), name)])));
-    const entries = await Promise.all(Object.entries(TOUR_MODELS).map(async ([kind, definition]) =>
-      [kind, prepareTourModel(kind, await scene(definition.url))]));
-    for (const [name, object] of Object.entries(loaded)) parts.set(name, object);
-    for (const [kind, group] of entries) templates.set(kind, group);
-    loadError = null;
-  })().catch(error => { loading = null; loadError = error; throw error; });
-  return loading;
+// 12/6: the sets are 43 files, about 457MB. They used to load whenever a home opened; now a
+// caller loads only what it is about to show (a 집들이's pieces and props, the furniture catalog,
+// saved furniture). Each file loads once, even when two pieces share it.
+const files = new Map();
+const pending = new Map();
+const ALL_NAMES = [...Object.keys(TOUR_PARTS), ...Object.keys(TOUR_MODELS)];
+const loadedName = (name) => parts.has(name) || templates.has(name);
+
+function loadName(loader, name) {
+  if (loadedName(name)) return Promise.resolve();
+  if (!pending.has(name)) {
+    const part = TOUR_PARTS[name], definition = part ?? TOUR_MODELS[name];
+    if (!files.has(definition.url)) files.set(definition.url, loadScene(loader, definition.url).catch((error) => { files.delete(definition.url); throw error; }));
+    pending.set(name, files.get(definition.url).then((scene) => {
+      if (part) parts.set(name, extract(part, scene, name));
+      else templates.set(name, prepareTourModel(name, scene));
+    }).finally(() => pending.delete(name)));
+  }
+  return pending.get(name);
+}
+
+/** The set models and parts a 집들이 needs: its pieces among `kinds`, plus its styling props. */
+export function tourFurnitureNames(kinds = [], tour = null) {
+  const names = new Set(kinds.filter((kind) => TOUR_MODELS[kind]));
+  const props = tourPropModels(tour);
+  for (const name of props) names.add(name);
+  // tourProp puts the set's table lamp on every side table and nightstand.
+  if (props.length) names.add('tableLamp');
+  return [...names].filter((name) => TOUR_MODELS[name] || TOUR_PARTS[name]);
+}
+/** True once every named model is loaded (names outside the sets count as loaded). */
+export const tourFurnitureLoaded = (names = ALL_NAMES) => names.every((name) => !(TOUR_MODELS[name] || TOUR_PARTS[name]) || loadedName(name));
+
+/** Loads the named set models and parts (all of them by default); a failure names the file and the next call retries. */
+export function loadTourFurniture(loader = new GLTFLoader(), names = ALL_NAMES) {
+  const wanted = names.filter((name) => TOUR_MODELS[name] || TOUR_PARTS[name]);
+  return Promise.all(wanted.map((name) => loadName(loader, name)))
+    .then(() => { loadError = null; })
+    .catch((error) => { loadError = error; throw error; });
 }
 
 /**
