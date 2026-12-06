@@ -10,8 +10,9 @@ const node = (tag, text, className) => {
 
 // Registered areas are metadata, not the mesh footprint or the sum of room polygons.
 // Basic/expanded layouts share the same type's supply and exclusive areas.
-export function renderAreaSummary(host, unitType, { exclusiveOnly = false } = {}) {
-  const area = catalog.units[unitType];
+// area: 평면 정의에 붙은 면적(구조 평형, 지역 단지). 없으면 타입 이름으로 찾는다.
+export function renderAreaSummary(host, unitType, { exclusiveOnly = false, area: given = null } = {}) {
+  const area = given ?? catalog.units[unitType];
   host.classList.add('area-summary');
   host.setAttribute('aria-label', exclusiveOnly ? `${unitType} 전용면적` : `${unitType} 공급면적과 전용면적`);
   host.setAttribute('aria-live', 'polite');

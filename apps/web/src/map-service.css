@@ -143,3 +143,14 @@ body:has(#map-service){background:var(--bg);font-family:'Pretendard Variable',Pr
 @media (max-width: 650px) {
   .site-header:has(#service-back) { position: sticky; top: 0; z-index: 1200; }
 }
+
+/* 12/6: 검색 결과를 'Cortex 등록 단지'와 '지도 위치'로 나누고, 등록 단지는 건물 아이콘과 이름을 지도에 늘 보여 준다. */
+.result-note{font-size:12px;line-height:1.6;color:var(--sub);margin:6px 0 0}
+.result-note[hidden]{display:none}
+.result-empty{font-size:12px;color:var(--muted);margin:8px 0 0}
+.registered-heading{border-top:0;padding-top:0;margin-top:12px}
+#registered-results .place-card{border-color:var(--line-strong)}
+.place-card-state{font-size:11px;font-weight:700;color:var(--ink);margin-top:2px}
+.place-pin.ready{display:grid;place-items:center;border-radius:50%;background:var(--ink, #202020);color:#fff;border:2px solid #fff;line-height:0}
+.place-pin.ready svg{display:block}
+.leaflet-tooltip.place-name-tip{font-weight:700;font-size:12px;padding:2px 8px;border-radius:6px;box-shadow:0 2px 8px #00000026}

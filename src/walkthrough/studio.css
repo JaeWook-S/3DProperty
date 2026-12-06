@@ -33,3 +33,6 @@ body.studio{background:var(--surface, #f6f6f6);color:var(--ink, #202020)}body.st
 .context-credits>a{font-size:11px;color:var(--sub, #656565)}
 .context-credits .studio-source-details{position:relative;margin:0}
 .context-credits details[open]{background:#ffffff;padding:10px;border:1px solid var(--line, #e5e5e5);border-radius:6px;max-width:300px}
+
+#studio-notice{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);z-index:200;max-width:min(560px,calc(100vw - 32px));padding:12px 18px;border-radius:10px;background:var(--ink, #202020);color:#fff;font-size:13px;line-height:1.5;box-shadow:0 8px 24px #0000002b}
+#studio-notice[hidden]{display:none}

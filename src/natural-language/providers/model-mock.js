@@ -75,7 +75,8 @@ export function createMockProvider() {
       } else if (/(빼|제거|치워|삭제)/.test(text)) {
         commands.push({ op: 'remove_furniture', target: firstTarget(text, context) });
       } else if (/(놔|놓아|추가|넣어)/.test(text)) {
-        commands.push({ op: 'add_furniture', kind: firstTarget(text, context) });
+        const room = roomsIn(text, context)[0];
+        commands.push({ op: 'add_furniture', kind: firstTarget(text, context), ...(room ? { room } : {}) });
       } else if (/(벽|바닥)/.test(text) && (/(색|마감|바꿔|벽지|타일|미리|어때|대 ?봐)/.test(text) || finishIn(text, /바닥/.test(text) ? 'floor' : 'wall', context).label)) {
         const scope = /바닥/.test(text) ? 'floor' : 'wall';
         const { label: finish, examples } = finishIn(text, scope, context);
@@ -84,10 +85,11 @@ export function createMockProvider() {
         commands.push({ op: /미리|어때|대 ?봐/.test(text) ? 'preview_finish' : 'set_finish', scope, finish, ...(room ? { room } : {}) });
       } else if (/(옮겨|이동|로 가|쪽으로|중앙|가운데|옆|창가|창문)/.test(text)) {
         const target = firstTarget(text, context);
+        const room = roomsIn(text, context)[0];
         if (/창가|창문/.test(text)) {
-          commands.push({ op: 'move_furniture', target, anchor: { type: 'window' } });
+          commands.push({ op: 'move_furniture', target, anchor: { type: 'window', ...(room ? { room } : {}) } });
         } else if (/중앙|가운데/.test(text)) {
-          commands.push({ op: 'move_furniture', target, anchor: { type: 'room_center' } });
+          commands.push({ op: 'move_furniture', target, anchor: { type: 'room_center', ...(room ? { room } : {}) } });
         } else if (/옆/.test(text)) {
           const ref = WORDS.filter((w) => text.includes(w)).find((w) => w !== target) ?? null;
           commands.push({ op: 'move_furniture', target, anchor: { type: 'beside', ref } });

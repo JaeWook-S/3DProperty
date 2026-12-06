@@ -5,15 +5,49 @@ set -euo pipefail
 
 TASK_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 cd "$TASK_ROOT"
+# Real path, so a server started from this folder is recognised even through a symlink.
+TASK_REAL_ROOT="$(pwd -P)"
+
+# The process listening on a port, and the folder it was started from (empty when unknown).
+port_pid() { lsof -nP -iTCP:"$1" -sTCP:LISTEN -t 2>/dev/null | head -n 1 || true; }
+pid_folder() {
+  [[ "$1" =~ ^[0-9]+$ ]] || return 0
+  # On network drives lsof appends the mount, e.g. "/path (host:/)".
+  lsof -a -p "$1" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' | sed 's/ ([^()]*)$//' | head -n 1 || true
+}
+in_this_folder() { [[ "$1" == "$TASK_REAL_ROOT" || "$1" == "$TASK_REAL_ROOT"/* ]]; }
+
+stop_servers() {
+  for TASK_PORT in 5173 5185; do
+    TASK_PID="$(port_pid "$TASK_PORT")"
+    if [[ -z "$TASK_PID" ]]; then echo "[포트 $TASK_PORT] 켜진 서버가 없습니다."; continue; fi
+    TASK_FOLDER="$(pid_folder "$TASK_PID")"
+    if [[ -n "$TASK_FOLDER" ]] && in_this_folder "$TASK_FOLDER"; then
+      kill -TERM "$TASK_PID" 2>/dev/null || true
+      echo "[포트 $TASK_PORT] 이 폴더에서 띄운 서버를 껐습니다."
+    else
+      echo "[포트 $TASK_PORT] 다른 곳(${TASK_FOLDER:-확인 불가})에서 띄운 서버라 끄지 않습니다. 그 터미널에서 Ctrl+C로 끄세요."
+    fi
+  done
+}
 
 if [[ "${1:-}" == --help ]]; then
-  echo '사용법: bash start.sh'
+  echo '사용법: bash start.sh [--stop]'
   echo 'GPU 서버 API를 확인해 SSH 터널(선택) + 3D(5173) + 웹(5185)을 실행합니다.'
   echo '서버 API가 없으면 이미지 미리보기·JSON·3D는 유지하고 모델 측정만 건너뜁니다.'
-  echo '설정: services/furniture_pipeline/runyour.env / 종료: Ctrl+C'
+  echo '설정: services/furniture_pipeline/runyour.env / 종료: Ctrl+C 또는 bash start.sh --stop'
   exit 0
 fi
-[[ "$#" == 0 ]] || { echo '사용법: bash start.sh' >&2; exit 1; }
+if [[ "$#" == 1 && "$1" == --stop ]]; then stop_servers; exit 0; fi
+[[ "$#" == 0 ]] || { echo '사용법: bash start.sh [--stop]' >&2; exit 1; }
+
+# Which commit this folder runs, so the team can tell at a glance whether everyone is on the same version.
+TASK_VERSION=''
+if command -v git >/dev/null && git -C "$TASK_ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  TASK_VERSION="$(git -C "$TASK_ROOT" log -1 --format='%h (%cd) %s' --date=format:'%m/%d %H:%M' 2>/dev/null || true)"
+  echo "[버전] $TASK_VERSION"
+  echo '  최신인지 확인하려면 먼저 git pull 을 하세요.'
+fi
 
 for TASK_COMMAND in node npm; do
   command -v "$TASK_COMMAND" >/dev/null || {
@@ -202,6 +236,13 @@ start_web() {
   TASK_NAME="$1" TASK_PORT="$2" TASK_DIRECTORY="$3" TASK_MARKER="$4" TASK_LOG_NAME="$5"
   TASK_LATEST_PID=''
   if listening "$TASK_PORT"; then
+    # A server started from another folder (an older clone or the shared server copy) shows that folder's version.
+    TASK_FOLDER="$(pid_folder "$(port_pid "$TASK_PORT")")"
+    if [[ -n "$TASK_FOLDER" ]] && ! in_this_folder "$TASK_FOLDER"; then
+      echo "[$TASK_NAME] 포트 $TASK_PORT 를 다른 폴더($TASK_FOLDER)에서 띄운 서버가 쓰고 있습니다." >&2
+      echo '  그대로 쓰면 그 폴더의 예전 버전이 뜹니다. 그 서버를 끈 뒤 다시 실행하세요.' >&2
+      exit 1
+    fi
     if web_ready "$TASK_PORT" "$TASK_MARKER"; then
       echo "[$TASK_NAME] 기존 서버(포트 $TASK_PORT)를 재사용합니다."
       echo '  실행 모드·프록시 설정까지 반영하려면 기존 npm run dev를 종료한 뒤 이 스크립트를 다시 실행하세요.'
@@ -236,11 +277,13 @@ TASK_WEB_PID="$TASK_LATEST_PID"
 
 echo
 echo '시작 완료: http://127.0.0.1:5185/'
+[[ -z "$TASK_VERSION" ]] || echo "버전: $TASK_VERSION"
 if [[ "$TASK_MEASUREMENT_ENABLED" == 0 ]]; then
   echo '웹 전용 모드: 공간·3D·JSON·이미지 미리보기 사용 가능 / 모델 측정 불가'
 fi
 echo "로그: $TASK_LOG_DIR"
 echo '이 터미널을 켜두세요. Ctrl+C로 이번에 실행한 웹·3D·터널만 종료합니다.'
+echo '터미널을 닫아 버렸다면 같은 폴더에서 bash start.sh --stop 으로 끕니다.'
 
 while true; do
   for TASK_PID in "$TASK_VIEWER_PID" "$TASK_WEB_PID"; do

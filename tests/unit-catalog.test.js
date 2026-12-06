@@ -71,31 +71,58 @@ test('all 111 piloti and other-space cells are excluded from unit and floor look
   }
 });
 
-test('model availability is limited to the reviewed exact type and two-area matches', () => {
+// 12/6: 마감 모델은 검토된 정확한 타입(112A, 168C)에만 두고, 나머지 타입은 아키스케치 도면 구조 모델을 연다.
+test('finished models stay on reviewed exact matches while other types open catalog structure models', () => {
   const counts = {};
+  let structure = 0, none = 0;
   for (const record of allUnits()) {
     const tuple = `${record.type}/${record.supplyM2}/${record.exclusiveM2}`;
-    const expected = tuple === '112.74A/112.74/84.97' ? '112A'
+    const finished = tuple === '112.74A/112.74/84.97' ? '112A'
       : tuple === '168.95C/168.95/129.96' ? '168C' : null;
-    assert.equal(record.modelType, expected, key(record));
-    assert.deepEqual([...getUnitModelVariants(record)].sort(), [...(variants[expected] || [])].sort());
-    if (expected) counts[expected] = (counts[expected] || 0) + 1;
+    const allowed = getUnitModelVariants(record);
+    if (finished) {
+      assert.equal(record.modelType, finished, key(record));
+      assert.deepEqual([...allowed].sort(), [...variants[finished]].sort());
+      counts[finished] = (counts[finished] || 0) + 1;
+    } else if (allowed.length) {
+      structure++;
+      assert.ok(record.modelType, key(record));
+      assert.ok(allowed.every(variant => /-(basic|expanded)-(catalog|archisketch)$/.test(variant)), key(record));
+    } else {
+      none++;
+      assert.equal(record.modelType, null, key(record));
+    }
   }
   assert.deepEqual(counts, {'168C': 19, '112A': 190});
+  // 모델이 없는 18호: 복층 도면(114F, 225B, 269A, 313A)과 대응 도면이 없는 318.75B-3.
+  assert.equal(structure, 1612 - 209 - 18);
+  assert.equal(none, 18);
 });
 
-test('building 101 retains its 110 actual catalog units while reporting no prepared 3D model', () => {
+test('building 101 retains its 110 actual catalog units and opens their catalog structure models', () => {
   const records = getBuildingUnits('101');
   assert.equal(records.length, 110);
   assert.deepEqual(countBy(records, 'type'), {'79.24E': 18, '78.68D': 20, '110.68E': 46, '110.66G': 26});
   assert.deepEqual(getFloorUnits('101', 26).map(row => row.unit).sort(), ['2604', '2605']);
   assert.equal(lookupUnit('101', 1, '103'), null);
   assert.equal(lookupUnit('101', 4, '401'), null);
+  // 79.24E 확장형은 아키스케치에 78E로 올라 있다.
+  const expected = {
+    '79.24E': ['79e-basic-catalog', '78e-expanded-catalog'], '78.68D': ['78d-basic-catalog', '78d-expanded-catalog'],
+    '110.68E': ['110e-basic-catalog', '110e-expanded-catalog'], '110.66G': ['110g-basic-catalog', '110g-expanded-catalog'],
+  };
   for (const record of records) {
-    assert.equal(record.modelType, null);
-    assert.deepEqual(getUnitModelVariants(record), []);
-    assert.equal(variantForUnit(record, '112a-expanded-archisketch'), null);
+    assert.deepEqual([...getUnitModelVariants(record)], expected[record.type]);
+    assert.equal(variantForUnit(record, '112a-basic-archisketch'), expected[record.type][0]);
+    assert.equal(variantForUnit(record, '112a-expanded-archisketch'), expected[record.type][1]);
   }
+});
+
+test('types with one catalog layout fall back to it, and split duplex drawings stay unprepared', () => {
+  const first = type => allUnits().find(row => row.type === type);
+  assert.deepEqual([...getUnitModelVariants(first('80.54B'))], ['80b-basic-catalog']);
+  assert.equal(variantForUnit(first('80.54B'), '168c-expanded-archisketch'), '80b-basic-catalog');
+  for (const type of ['114.2F', '225.87B', '269.16A', '313.8A']) assert.deepEqual(getUnitModelVariants(first(type)), [], type);
 });
 
 test('floor lookup agrees with every source unit and accepts only exact floor values', () => {
@@ -142,7 +169,8 @@ test('the same 318.75 square metre supply area keeps B-2 and B-3 as different li
   assert.equal(records[0].supplyM2, 318.75);
   assert.equal(records[1].supplyM2, 318.75);
   assert.notEqual(records[0].building, records[1].building);
-  records.forEach(record => assert.deepEqual(getUnitModelVariants(record), []));
+  assert.deepEqual([...getUnitModelVariants(records[0])], ['318b-2-basic-catalog', '318b-2-expanded-catalog']);
+  assert.deepEqual(getUnitModelVariants(records[1]), []);
 });
 
 test('variant selection preserves a valid choice and carries basic preference across prepared types', () => {

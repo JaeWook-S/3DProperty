@@ -1,5 +1,6 @@
-import {lookupUnit,getUnitModelVariants,variantForUnit} from '../../../src/property/unit-catalog.js';
+import {lookupUnit,getUnitModelVariants,variantForUnit,ACRO_STRUCTURE_MODELS} from '../../../src/property/unit-catalog.js';
 import { writeSelection } from '../../../src/property/service-selection.js';
+import { REGIONAL_COMPLEXES } from '../../../src/property/regional-complexes.js';
 // The default plan matches 우리 집 in the viewer (168C 확장형, decided 11/16).
 export const DEFAULT_VARIANT = '168c-expanded-archisketch';
 export const VARIANTS = {
@@ -8,6 +9,15 @@ export const VARIANTS = {
   '168c-basic-archisketch': {title:'168C 기본형',unitType:'168C',structureOnly:false,coordinateBased:true,subtitle:'치수 기반 실내 발코니 분리',description:'아키스케치 기본형 좌표를 반영했습니다. 천장 2.50m이며 벽 두께와 일부 창호는 가정값입니다. 확장형 VR을 참고한 주방, 욕실, 바닥 마감을 반영했습니다. 집기 치수는 배치 가정값입니다.',image:'168c-archisketch-basic.png',caption:'168C 기본형 치수 기반 실내 모델'},
   '168c-expanded-archisketch': {title:'168C 확장형',unitType:'168C',structureOnly:false,coordinateBased:true,subtitle:'치수 기반 실내 확장부 반영',description:'아키스케치 확장형 좌표를 반영했습니다. 천장 2.50m이며 벽 두께와 일부 창호는 가정값입니다. 확장형 VR을 참고한 주방, 욕실, 바닥 마감을 반영했습니다. 집기 치수는 배치 가정값입니다.',image:'168c-archisketch-expanded.png',caption:'168C 확장형 치수 기반 실내 모델'},
 };
+// 아크로리버파크 호수용 구조 평형(src/walkthrough/variants.js와 같은 키). 화면에서는 구조 모델로 따로 구분하지 않는다.
+for (const model of ACRO_STRUCTURE_MODELS) {
+  const form = model.form === 'basic' ? '기본형' : '확장형';
+  VARIANTS[model.variant] = {title:`${model.label} ${form}`,unitType:model.label,structureOnly:true,coordinateBased:true,subtitle:`아키스케치 도면 좌표 ${form}`,description:`아키스케치 도면 좌표를 반영했습니다. 천장 ${model.ceilingM.toFixed(2)}m입니다.`};
+}
+// 지역 등록 단지 평형(src/walkthrough/variants.js의 regional 평면과 같은 키).
+for (const complex of REGIONAL_COMPLEXES) for (const unit of complex.units) {
+  VARIANTS[unit.variant] = {title:`${complex.name} ${unit.title}`,unitType:unit.label,structureOnly:!unit.finished,coordinateBased:true,regional:complex.id,subtitle:`${complex.region} ${unit.title}`,description:`${complex.name} ${unit.title} 평형입니다. 카탈로그 도면 좌표로 만들었습니다.`};
+}
 export function buildViewerUrl(base, variant, { entry = 'overview', selection = null, embedded = false } = {}) {
   if (!['overview', 'complex'].includes(entry)) throw new Error('지원하지 않는 시작 화면입니다.');
   variant = ({basic:'112a-basic-archisketch',expanded:'112a-expanded-archisketch','168c-basic':'168c-basic-archisketch','168c-expanded':'168c-expanded-archisketch'})[variant] || variant;

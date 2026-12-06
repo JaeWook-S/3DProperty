@@ -6,7 +6,8 @@
 // context(현재 집 상태) 모양:
 //   furniture: [{id, kind, title, x, z, angle, room}]
 //   faces:     [{key, kind('wall'|'floor'|...), roomId, label}]
-//   rooms:     [{id, name, kind?, center?:[x,z], bounds?:[minX,minZ,maxX,maxZ]}]
+//   rooms:     [{id, name, kind?, center?:[x,z], bounds?:[minX,minZ,maxX,maxZ], polygon?, source?, sourceName?}]
+//              source가 있으면 한 방을 나눈 구역(거실, 주방, 복도, 현관)이고 source는 실제 방 id다.
 //   finishes:  [{id, label}]   (마감 카탈로그)
 //   kinds:     [{kind, title, width?, depth?}] (놓을 수 있는 가구 종류)
 //   segments:  planSegments() 결과 (허물 수 있는 내부 벽)
@@ -31,6 +32,23 @@ const ALIASES = {
 const isNumber = (v) => typeof v === 'number' && Number.isFinite(v);
 const lower = (s) => String(s ?? '').toLowerCase();
 
+// 구역(거실, 주방처럼 한 방을 나눈 곳)은 source에 실제 방 id를 갖는다. 가구, 면, 벽, 창은 실제 방 id를 쓴다.
+const physicalOf = (room) => room?.source ?? room?.id ?? null;
+const placeShape = (room) => ({ polygon_m: room.polygon ?? null, bounds_m: room.bounds ?? [-1e9, -1e9, 1e9, 1e9] });
+// 가구가 그 장소 안에 있는지. 구역이면 실제 방이 같고 구역 모양 안이어야 한다.
+function itemIn(item, room) {
+  if (item.room !== physicalOf(room)) return false;
+  return !room.source || !(room.polygon || room.bounds) || roomContains(placeShape(room), item.x, item.z);
+}
+// 가구가 지금 있는 장소. 구역이 있으면 구역을, 없으면 실제 방을 돌려준다.
+const placeOf = (item, context) => (context.rooms ?? []).find((r) => r.source && itemIn(item, r)) ?? (context.rooms ?? []).find((r) => r.id === item.room) ?? null;
+// 제목의 중심 낱말: 가장 뒤에 나오는 가구 낱말("식탁 의자"는 의자).
+function headWord(title) {
+  const t = lower(title); let best = null, at = -1;
+  for (const k of Object.keys(ALIASES)) { const i = t.lastIndexOf(k); if (i > at) { at = i; best = k; } }
+  return best;
+}
+
 function textMatches(item, ref) {
   const r = lower(ref).trim();
   if (!r) return false;
@@ -46,7 +64,7 @@ function inRoom(item, roomRef, rooms) {
   const r = lower(roomRef);
   const room = (rooms || []).find((x) => lower(x.id) === r || lower(x.name) === r || lower(x.name).includes(r));
   if (!room) return true;
-  return item.room === room.id;
+  return itemIn(item, room);
 }
 
 // "그거/이거/방금 거/아까" 같은 대명사. 대상 생략 시와 함께 직전 대상으로 해석한다(B2 대화 맥락).
@@ -64,7 +82,10 @@ export function resolveTarget(ref, context, roomRef) {
   const exact = items.find((i) => i.id === ref);
   if (exact) return { id: exact.id, item: exact };
   if (PRONOUNS.has(lower(ref).replace(/\s+/g, ''))) return useLast();
-  const matches = items.filter((i) => textMatches(i, ref) && inRoom(i, roomRef, context.rooms));
+  let matches = items.filter((i) => textMatches(i, ref) && inRoom(i, roomRef, context.rooms));
+  // "식탁"이 식탁 의자까지 잡지 않게, 여럿이면 중심 낱말이 같은 것만 남긴다.
+  const word = lower(ref).replace(/\s/g, '');
+  if (matches.length > 1 && ALIASES[word]) { const heads = matches.filter((m) => headWord(m.title) === word); if (heads.length) matches = heads; }
   if (matches.length === 1) return { id: matches[0].id, item: matches[0] };
   if (matches.length === 0) return { error: `"${ref}"에 해당하는 가구를 찾지 못했어요.` };
   const roomName = (id) => (context.rooms ?? []).find((r) => r.id === id)?.name ?? null;
@@ -114,7 +135,7 @@ function finishKeys(scope, roomRef, context) {
     if (!roomRef) return true;
     const r = lower(roomRef);
     const room = (context.rooms ?? []).find((x) => lower(x.id) === r || lower(x.name).includes(r));
-    return !room || face.roomId === room.id;
+    return !room || face.roomId === physicalOf(room);
   }).map((f) => f.key);
 }
 
@@ -125,20 +146,16 @@ const DIR_VECTORS = {
 };
 const dirVec = (d) => DIR_VECTORS[lower(d).trim()] ?? null;
 
-// 방 이름/아이디로 방 중심 좌표를 찾는다(context.rooms에 center가 있어야 함).
-function roomCenterOf(roomRef, context) {
-  if (!roomRef) return null;
-  const r = lower(roomRef).trim();
-  const room = (context.rooms ?? []).find((x) => lower(x.id) === r || lower(x.name) === r || (r && lower(x.name).includes(r)));
-  return room && Array.isArray(room.center) ? { x: room.center[0], z: room.center[1] } : null;
-}
 
 // 기준점(anchor)을 실제 좌표로 바꾼다. 좌표는 코드가 계산하고, 모델은 기준만 고른다.
 function resolveAnchor(anchor, item, context) {
   const type = lower(anchor?.type ?? anchor?.kind).trim();
   if (type === 'room_center' || type === 'center' || type === '중앙' || type === '가운데') {
-    const c = roomCenterOf(anchor.room ?? item.room, context);
-    return c ? { to: c } : { error: '방 중심 위치를 알 수 없어요.' };
+    // 방을 말하지 않으면 가구가 지금 있는 구역(없으면 방)의 가운데로 옮긴다.
+    const room = anchor.room ? findRoom(anchor.room, context) : placeOf(item, context);
+    if (anchor.room && !room) return { error: `"${anchor.room}" 공간을 찾지 못했어요.` };
+    if (!room || !Array.isArray(room.center)) return { error: '방 중심 위치를 알 수 없어요.' };
+    return { to: { x: room.center[0], z: room.center[1] }, note: anchor.room ? `${room.name} 가운데` : null };
   }
   if (type === 'beside' || type === 'near' || type === 'next_to' || type === '옆') {
     const ref = resolveTarget(anchor.ref ?? anchor.target, context);
@@ -170,9 +187,11 @@ function findRoom(roomRef, context) {
 function windowAnchor(anchor, item, context) {
   const room = anchor.room ? findRoom(anchor.room, context) : null;
   if (anchor.room && !room) return { error: `"${anchor.room}" 공간을 찾지 못했어요.` };
-  const roomId = room?.id ?? item.room;
+  const roomId = room ? physicalOf(room) : item.room;
   const name = room?.name ?? (context.rooms ?? []).find((r) => r.id === roomId)?.name ?? '이 공간';
-  const wins = (context.windows ?? []).filter((w) => w.room === roomId);
+  let wins = (context.windows ?? []).filter((w) => w.room === roomId);
+  // 구역이면 그 구역 쪽으로 난 창만 쓴다(거실 창가가 주방 창으로 가지 않게).
+  if (room?.source) wins = wins.filter((w) => roomContains(placeShape(room), w.x + w.nx * 0.35, w.z + w.nz * 0.35));
   if (!wins.length) return { error: `${name}에는 창이 없어요. 방 중심이나 다른 가구 옆은 어떨까요?` };
   const far = (w) => Math.hypot(w.x - item.x, w.z - item.z);
   const best = wins.reduce((a, b) => (b.width > a.width + 0.01 || (Math.abs(b.width - a.width) <= 0.01 && far(b) < far(a)) ? b : a));
@@ -237,10 +256,10 @@ function resolveSegment(command, context) {
   const roomIds = (w) => {
     const name = (r) => lower(r.name).trim();
     const exact = named.filter((r) => name(r) === w || lower(r.id) === w);
-    if (exact.length) return new Set(exact.map((r) => r.id));
+    if (exact.length) return new Set(exact.map(physicalOf));
     const token = named.filter((r) => name(r).split(/[,\u00b7]/u).map((t) => t.trim()).includes(w));
-    if (token.length) return new Set(token.map((r) => r.id));
-    return new Set(named.filter((r) => name(r).includes(w)).map((r) => r.id));
+    if (token.length) return new Set(token.map(physicalOf));
+    return new Set(named.filter((r) => name(r).includes(w)).map(physicalOf));
   };
   const sets = wants.map(roomIds);
   const missing = wants.filter((w, i) => !sets[i].size);
@@ -341,7 +360,10 @@ export function interpret(command, context) {
   if (op === 'add_furniture') {
     const k = resolveKind(command.kind, context);
     if (k.error) return { ok: false, error: k.error };
-    return { ok: true, action: { op, kind: k.kind, room: command.room ?? null }, label: `${k.title} 추가` };
+    // 방을 말하지 않으면 지금 보고 있는 장소(context.currentPlace)에 놓는다.
+    const room = command.room ? findRoom(command.room, context) : (context.rooms ?? []).find((r) => r.id === context.currentPlace) ?? null;
+    if (command.room && !room) return { ok: false, error: `"${command.room}" 공간을 찾지 못했어요.` };
+    return { ok: true, action: { op, kind: k.kind, room: room?.id ?? null }, label: `${room ? `${room.name}에 ` : ''}${k.title} 추가` };
   }
 
   // 미리보기는 마감 변경과 인자가 같다. 적용하지 않고 화면에만 보여 준다(command-runner, chat-panel).
@@ -353,7 +375,9 @@ export function interpret(command, context) {
     if (surfaces && !surfaces.includes(command.scope)) return { ok: false, error: `${f.label}은(는) ${command.scope === 'wall' ? '바닥' : '벽'}에만 쓸 수 있어요.` };
     const keys = finishKeys(command.scope, command.room, context);
     if (!keys.length) return { ok: false, error: '바꿀 표면을 찾지 못했어요.' };
-    const where = command.room ? findRoom(command.room, context)?.name : null;
+    // 구역을 말해도 마감은 실제 방 단위로 바뀌므로 실제 방 이름(거실, 주방, 복도)을 알려 준다.
+    const whereRoom = command.room ? findRoom(command.room, context) : null;
+    const where = whereRoom ? (whereRoom.sourceName ?? whereRoom.name) : null;
     const label = `${where ? `${where} ` : ''}${command.scope === 'wall' ? '벽' : '바닥'} ${f.label}`;
     return { ok: true, action: { op, keys, finishId: f.finishId }, label: op === 'preview_finish' ? `${label} 미리보기` : label };
   }

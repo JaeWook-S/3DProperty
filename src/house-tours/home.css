@@ -13,6 +13,15 @@ body.studio:has(#location-hero.has-home:not([hidden])) #studio-sidebar{display:n
 .hf-slides{list-style:none;margin:0;padding:0;height:100%}
 .hf-slide{position:absolute;inset:0}
 .hf-slide[hidden]{display:none}
+/* 옆으로 넘기기: 새 장이 밀려 들어오고 이전 장이 반대쪽으로 빠진다. */
+.hf-slide.hf-in-next{animation:hf-in-next .6s cubic-bezier(.22,.61,.36,1)}
+.hf-slide.hf-in-prev{animation:hf-in-prev .6s cubic-bezier(.22,.61,.36,1)}
+.hf-slide.hf-out-next{animation:hf-out-next .6s cubic-bezier(.22,.61,.36,1) forwards;pointer-events:none}
+.hf-slide.hf-out-prev{animation:hf-out-prev .6s cubic-bezier(.22,.61,.36,1) forwards;pointer-events:none}
+@keyframes hf-in-next{from{transform:translateX(100%)}to{transform:none}}
+@keyframes hf-in-prev{from{transform:translateX(-100%)}to{transform:none}}
+@keyframes hf-out-next{from{transform:none}to{transform:translateX(-100%)}}
+@keyframes hf-out-prev{from{transform:none}to{transform:translateX(100%)}}
 .hf-slide a{display:block;height:100%;color:#fff;text-decoration:none}
 .hf-slide .tp-picture{height:100%}
 .hf-slide a:after{content:'';position:absolute;left:0;right:0;bottom:0;height:50%;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.42));pointer-events:none}

@@ -68,6 +68,10 @@ function ensureStyle() {
 .nl-actions{display:flex;gap:6px;align-self:flex-start;list-style:none}
 .nl-action{flex:none;white-space:nowrap;border:1px solid #315744;background:#fff;color:#315744;border-radius:8px;padding:5px 14px;font:inherit;font-size:13px;cursor:pointer}
 .nl-action.nl-primary{background:#315744;color:#fff}
+.cortex-ai-launcher{position:fixed;right:20px;bottom:20px;z-index:59;border:0;border-radius:999px;padding:12px 20px;
+  background:#315744;color:#fff;font:600 14px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:.3px;
+  box-shadow:0 8px 24px rgba(20,40,30,.22);cursor:pointer}
+.cortex-ai-launcher:hover{background:#264536}
 `;
   document.head.append(style);
 }
@@ -82,7 +86,8 @@ function saveHistory(key, msgs) {
   try { localStorage.setItem(key, JSON.stringify(msgs.slice(-100))); } catch { /* 저장 실패는 무시 */ }
 }
 
-export function createChatPanel({ mount, provider, api, getContext, onRequestClose, storageKey = 'cortex-ai-chat' }) {
+// onAfterSend: 한 번의 요청 처리가 끝날 때마다 부른다(화면이 편집 결과를 다시 그리게).
+export function createChatPanel({ mount, provider, api, getContext, onRequestClose, onAfterSend, storageKey = 'cortex-ai-chat' }) {
   ensureStyle();
   const panel = document.createElement('aside');
   panel.className = 'cortex-ai-panel';
@@ -90,7 +95,7 @@ export function createChatPanel({ mount, provider, api, getContext, onRequestClo
   panel.hidden = true;
   panel.innerHTML = `
     <header class="cortex-ai-head">
-      <strong>Cortex AI</strong>${provider?.name === 'mock' ? '<span class="cortex-ai-beta" title="실제 AI 모델 대신 정해진 규칙으로 알아듣는 연습용 모델로 동작 중이에요">연습 모드</span>' : '<span class="cortex-ai-beta">베타</span>'}
+      <strong>Cortex AI</strong><span class="cortex-ai-beta">Beta</span>
       <button class="cortex-ai-clear" type="button" aria-label="대화 지우기" title="대화 지우기">지우기</button>
       <button class="cortex-ai-close" type="button" aria-label="닫기">×</button>
     </header>
@@ -262,11 +267,13 @@ export function createChatPanel({ mount, provider, api, getContext, onRequestClo
     } finally {
       input.disabled = false;
       input.focus();
+      onAfterSend?.();
     }
   }
   form.addEventListener('submit', (event) => { event.preventDefault(); send(input.value); });
 
-  const open = () => { panel.hidden = false; input.focus(); };
+  // 화면에 들어가며 자동으로 열 때는 입력칸에 초점을 주지 않는다(휴대폰 키보드가 뜨지 않게).
+  const open = ({ focus = true } = {}) => { panel.hidden = false; if (focus) input.focus(); };
   // 닫으면 띄워 둔 미리보기도 지운다(적용하지 않은 마감이 화면에 남지 않게).
   const close = () => { panel.hidden = true; if (pending?.kind === 'preview') cancelPreview(api); pending = null; clearActions(); };
   const toggle = () => { panel.hidden ? open() : close(); };

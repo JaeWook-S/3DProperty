@@ -39,7 +39,7 @@ export function createMapService({host,viewerBase}){
   };
  }
  restorePlace();
- host.innerHTML=`<div class="explore-shell"><aside class="place-sidebar"><h1>새로운 집 찾기</h1><form id="place-search"><label for="place-query" class="visually-hidden">지역, 주소, 단지, 학교 검색</label><div class="search-field"><span aria-hidden="true">⌕</span><input id="place-query" type="search" placeholder="지역, 주소, 단지 또는 학교 이름" maxlength="120" autocomplete="off"><button type="submit">검색</button></div></form><div class="search-examples"><button data-search="서울역">서울역</button><button data-search="인하대">인하대</button></div><p id="search-status" class="map-status" role="status" aria-live="polite"></p><div class="result-heading" hidden><h2>검색 결과</h2><span id="result-count"></span></div><div id="place-results" aria-label="위치 검색 결과"></div><button id="clear-selected-point" class="subtle" type="button" hidden>위치 선택 해제</button>
+ host.innerHTML=`<div class="explore-shell"><aside class="place-sidebar"><h1>새로운 집 찾기</h1><form id="place-search"><label for="place-query" class="visually-hidden">지역, 주소, 단지, 학교 검색</label><div class="search-field"><span aria-hidden="true">⌕</span><input id="place-query" type="search" placeholder="지역, 주소, 단지 또는 학교 이름" maxlength="120" autocomplete="off"><button type="submit">검색</button></div></form><div class="search-examples"><button data-search="서울역">서울역</button><button data-search="인하대">인하대</button></div><p id="search-status" class="map-status" role="status" aria-live="polite"></p><div class="result-heading registered-heading"><h2>Cortex 등록 단지</h2><span id="registered-count"></span></div><p class="result-note">3D로 둘러볼 수 있는 단지예요.</p><div id="registered-results" aria-label="Cortex 등록 단지"></div><div class="result-heading" hidden><h2>지도 위치</h2><span id="result-count"></span></div><p class="result-note location-note" hidden>위치만 표시돼요. 이곳의 3D는 준비 중이에요.</p><div id="place-results" aria-label="지도 위치 검색 결과"></div><button id="clear-selected-point" class="subtle" type="button" hidden>위치 선택 해제</button>
   <section id="plan-request" hidden><h3>등록된 도면 없음</h3>
     <button id="save-plan-request">도면 요청 초안 저장</button>
     <p id="request-status" role="status"></p>
@@ -54,6 +54,8 @@ export function createMapService({host,viewerBase}){
  function choosePlanRoom(room){selection.room=room.id;selection.physicalRoom=room.id;save();drawPlan();}
  const isCampus=()=>selected?.id===INHA.id;
  const isResidential=()=>selected?.id===ACRO.id&&selected.ready===true;
+ // 지역 등록 단지: 실내 3D만 열 수 있고 단지투어와 평면은 '준비 중'으로 안내한다.
+ const isRegional=()=>selected?.kind==='regional';
  function save(push = false) {
   selection = normalizeSelection(selection);
   const next = writeSelection(location.href, selection);
@@ -65,29 +67,45 @@ export function createMapService({host,viewerBase}){
   try { sessionStorage.setItem('cortex-service-selection',JSON.stringify(selection)); } catch {}
   return next;
  }
+ // 등록 단지 표시 아이콘(아파트 건물).
+ const BUILDING_ICON='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 21V5l8-3v19M12 8l8 3v10M2 21h20"/><path d="M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2"/></svg>';
+ // 등록 단지 중 검색어와 맞는 곳. 검색어가 없으면 전부 보여 준다(이 화면에서 무엇을 볼 수 있는지 바로 알 수 있게).
+ const squash=t=>String(t??'').replaceAll(/\s/g,'').toLowerCase();
+ function registeredFor(text){
+  const q=squash(text);
+  if(!q)return [...PREPARED_PLACES];
+  return PREPARED_PLACES.filter(p=>[p.name,p.address,p.region,...(p.aliases??[])].some(w=>{const n=squash(w);return n&&(n.includes(q)||q.includes(n));}));
+ }
+ let pendingQuery=null;
  function feedback(text){$('map-feedback').textContent=text;$('map-feedback').hidden=false;}
  const isPoint=p=>p?.id?.startsWith('point:')===true;
- function syncMarkers(){if(!map)return;for(const m of markers.values())m.remove();markers.clear();const visible=new Map([...PREPARED_PLACES,...places,...(selected?[selected]:[])].map(p=>[p.id,p]));for(const p of visible.values()){const active=selected?.id===p.id;const marker=L.marker([p.lat,p.lon],{icon:L.divIcon({className:'place-pin'+(p.ready?' ready':'')+(isPoint(p)?' point':'')+(active?' selected':''),html:p.ready?'3D':isPoint(p)?'+':'•',iconSize:p.ready?[42,30]:[28,28]}),title:displayText(p.name),keyboard:true}).addTo(map);marker.bindTooltip(el('span', displayText(p.name)),{direction:'top'});marker.on('click',()=>select(p));markers.set(p.id,marker);}}
+ function syncMarkers(){if(!map)return;for(const m of markers.values())m.remove();markers.clear();const visible=new Map([...PREPARED_PLACES,...places,...(selected?[selected]:[])].map(p=>[p.id,p]));for(const p of visible.values()){const active=selected?.id===p.id;const marker=L.marker([p.lat,p.lon],{icon:L.divIcon({className:'place-pin'+(p.ready?' ready':'')+(isPoint(p)?' point':'')+(active?' selected':''),html:p.ready?BUILDING_ICON:isPoint(p)?'+':'•',iconSize:p.ready?[36,36]:[28,28]}),title:displayText(p.name),keyboard:true}).addTo(map);marker.bindTooltip(el('span', displayText(p.name)),{direction:'top',permanent:p.ready,className:p.ready?'place-name-tip':''});marker.on('click',()=>select(p));markers.set(p.id,marker);}}
+ function placeCard(place){
+  const button=el('button',undefined,'place-card'+(selected?.id===place.id?' selected':''));
+  button.type='button';button.dataset.placeId=place.id;button.setAttribute('aria-pressed',String(selected?.id===place.id));
+  button.append(el('strong', displayText(place.name)),el('small', displayText(place.address)));
+  if(place.ready)button.append(el('span',place.kind==='campus'?'캠퍼스 3D로 보기':'3D로 보기','place-card-state'));
+  button.onclick=()=>select(place);
+  return button;
+ }
  function renderResults(){
+  // 등록 단지: 외부 검색을 기다리지 않고 검색어만으로 바로 보여 준다.
+  const registered=registeredFor(pendingQuery??query);
+  $('registered-results').replaceChildren(...registered.map(placeCard));
+  $('registered-count').textContent=`${registered.length}곳`;
+  host.querySelector('.registered-heading + .result-note').hidden=!registered.length;
+  if(!registered.length)$('registered-results').append(el('p','검색어와 맞는 등록 단지가 없어요.','result-empty'));
   const list=$('place-results');
-  const listed=places.filter(p=>!isPoint(p));
+  const listed=places.filter(p=>!isPoint(p)&&!p.ready);
   list.replaceChildren();
-  host.querySelector('.result-heading').hidden=!listed.length;
+  host.querySelector('.result-heading:not(.registered-heading)').hidden=!listed.length;
+  host.querySelector('.location-note').hidden=!listed.length;
   $('result-count').textContent=`${listed.length}곳`;
-  for(const place of listed){
-   const button=el('button',undefined,'place-card'+(selected?.id===place.id?' selected':''));
-   button.type='button';
-   button.dataset.placeId=place.id;
-   button.setAttribute('aria-pressed',String(selected?.id===place.id));
-   button.append(el('strong', displayText(place.name)));
-   if(!place.ready) button.append(el('small', displayText(place.address)));
-   button.onclick=()=>select(place);
-   list.append(button);
-  }
+  list.append(...listed.map(placeCard));
   syncMarkers();
  }
  function chosenUnit(){return selection.locationId===ACRO.id?lookupUnit(selection.building,selection.floor,selection.unit):null;}
- function modelReady(){return isResidential()&&(getUnitModelVariants(chosenUnit()).length>0||selection.previewMode==='sample'&&!selection.unit);}
+ function modelReady(){return isRegional()||isResidential()&&(getUnitModelVariants(chosenUnit()).length>0||selection.previewMode==='sample'&&!selection.unit);}
  function renderSelection(){
   selection=normalizeSelection(selection);
   selection.buildingType='';
@@ -100,7 +118,8 @@ export function createMapService({host,viewerBase}){
    const view=button.dataset.serviceView;
    const interior=view==='plan'||view==='3d';
    button.hidden=campus&&interior;
-   button.disabled=view!=='map'&&(!selected?.ready||interior&&!modelReady());
+   // 12/6: 평면과 실내 3D 탭은 세대 준비 여부와 상관없이 켜 두고, 준비 안 된 세대는 누를 때 '준비 중'으로 안내한다.
+   button.disabled=view!=='map'&&!selected?.ready;
    if(view==='site') button.textContent=campus?'캠퍼스 3D':'단지투어';
   }
   $('plan-open-3d').disabled=!modelReady()||!planData;
@@ -135,10 +154,11 @@ export function createMapService({host,viewerBase}){
   selection = {...selection, locationId:p.id, locationName:p.name, address:p.address, lat:p.lat, lon:p.lon};
   if (changed) {
    Object.assign(selection, {building:'', floor:null, unit:'', unitType:'unknown', room:'', physicalRoom:''});
+   if (p.kind === 'regional') Object.assign(selection, {sampleVariant:p.sampleVariant, previewMode:'sample'});
    resetLocation();
   }
   renderSelection();
-  setView(p.ready ? 'site' : 'map', {newSelection:changed});
+  setView(p.ready ? (p.kind === 'regional' ? '3d' : 'site') : 'map', {newSelection:changed});
   if (pan && map) map.setView([p.lat,p.lon],Math.max(map.getZoom(),15),{animate:false});
  }
  let viewerTimer,siteTimer;
@@ -241,7 +261,9 @@ export function createMapService({host,viewerBase}){
   status.textContent = message;
  }
  function setView(view, {record=true, newSelection=false}={}){
+  if(isRegional()&&['site','plan'].includes(view)){feedback(view==='site'?'이 단지의 단지투어는 준비 중이에요. 실내 3D로 둘러볼 수 있어요.':'이 단지의 평면 화면은 준비 중이에요. 실내 3D로 둘러볼 수 있어요.');return;}
   if(view!=='map'&&!selected?.ready){feedback('이 위치에는 등록된 도면과 3D 모델이 없습니다.');return;}
+  if(['plan','3d'].includes(view)&&!modelReady()&&chosenUnit()){feedback(`${selection.building}동 ${selection.unit}호 ${view==='plan'?'평면은':'실내 3D는'} 준비 중입니다.`);return;}
   if(['plan','3d'].includes(view)&&!modelReady()){feedback(isCampus()?'인하대학교 실내 공간은 준비 중입니다. 캠퍼스 외관을 둘러보세요.':'단지투어에서 평면이 등록된 세대를 선택하세요.');view='site';}else $('map-feedback').hidden=true;
   const push = record && (view !== selection.serviceView || newSelection);
   selection.serviceView = view;
@@ -289,7 +311,8 @@ export function createMapService({host,viewerBase}){
   $('place-query').value = text;
   const seq = ++searchSequence;
   if (!search) { feedback('지도 검색 연결을 준비하고 있습니다.'); return; }
-  $('search-status').textContent = '검색 중…';
+  pendingQuery = text; renderResults();
+  $('search-status').textContent = '지도 위치를 찾는 중…';
   $('place-search button').disabled = true;
   try {
    const found = await search(text);
@@ -305,7 +328,7 @@ export function createMapService({host,viewerBase}){
   } catch (error) {
    if (seq === searchSequence) $('search-status').textContent = error.message;
   } finally {
-   if (seq === searchSequence) $('place-search button').disabled = false;
+   if (seq === searchSequence) { $('place-search button').disabled = false; pendingQuery = null; }
   }
  }
  $('place-search').onsubmit=e=>{e.preventDefault();submitSearch($('place-query').value);};host.querySelectorAll('[data-search]').forEach(b=>b.onclick=()=>submitSearch(b.dataset.search));

@@ -55,6 +55,9 @@ body:not([data-studio-mode=complex]):not([data-tours]) .header-search,body[data-
 .hs-text strong{display:block;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hs-text small{font-size:12px;color:var(--sub)}
 .hs-empty{margin:0;padding:14px 10px;font-size:13px;color:var(--sub)}
+.hs-group{margin:6px 8px 2px;font-size:11px;font-weight:700;color:var(--sub)}
+.hs-group:not(:first-child){margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.hs-results .hs-empty{padding:6px 8px}
 
 /* --- studio sidebar: the same type and color as the pages ------------------------------- */
 body.studio #studio-sidebar{background:#fff;border-right-color:var(--line)}

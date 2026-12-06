@@ -465,9 +465,17 @@ export function createInteriorStudio(hooks) {
   }
   function selectFurniture(id) { fnSelected = id; const item = fnItem(id); if (item && tab === 'furniture') { const r = fnApi().roomOf(item); if (r && r !== finishRoom) { finishRoom = r; $('#ix-fn-room').value = r; $('#ix-room').value = r; } } afterFurniture({ estimate: false }); }
   let fnBusy = false;
-  async function addFurniture(kind) {
+  // placeId: 방 id 또는 구역 id(거실, 주방처럼 한 방을 나눈 곳). 없으면 지금 보고 있는 구역이나 방에 놓는다.
+  async function addFurniture(kind, placeId = null) {
     const api = fnApi(); if (!api || fnBusy) return;
-    const room = rooms().find(r => r.id === finishRoom) ?? rooms().find(r => r.id === info().defaultRoom) ?? rooms()[0];
+    const zones = info().navigationZones ?? [];
+    const picked = placeId ? zones.find(z => z.id === placeId) ?? rooms().find(r => r.id === placeId) : null;
+    const base = rooms().find(r => r.id === finishRoom) ?? rooms().find(r => r.id === info().defaultRoom) ?? rooms()[0];
+    // 고른 곳이 없고 그 방이 구역으로 나뉘어 있으면 거실 구역에 놓는다(없으면 첫 구역).
+    // 방 대표점은 복도에 있을 수 있고, 넓이로 고르면 주방이 거실보다 넓은 평면(112A, 168C)이 있다.
+    const own = zones.filter(z => z.source_room_id === base?.id);
+    const living = own.find(z => z.id === 'living' || z.name_ko === '거실') ?? own[0] ?? null;
+    const room = picked ?? (focusedPlace?.source_room_id && focusedPlace.source_room_id === finishRoom ? focusedPlace : null) ?? living ?? base;
     const def = api.kinds().find(k => k.kind === kind);
     fnBusy = true; panel.querySelector('#ix-fn-grid').setAttribute('aria-busy', 'true');
     if (def?.catalog) status(`${def.title} 불러오는 중…`);
@@ -475,7 +483,7 @@ export function createInteriorStudio(hooks) {
     try {
       const result = await api.add(kind, room);
       if (result?.error) { history.past.pop(); syncHistory(); status(result.error, 'error'); return; }
-      fnSelected = result.item.id; finishRoom = room.id;
+      fnSelected = result.item.id; finishRoom = room.source_room_id ?? room.id;
       status(`${room.name_ko ?? room.name}에 ${eul(def?.title ?? '가구')} 놓았어요.`);
       afterFurniture();
     } finally { fnBusy = false; panel.querySelector('#ix-fn-grid').removeAttribute('aria-busy'); }
@@ -1358,7 +1366,7 @@ export function createInteriorStudio(hooks) {
       applyFinish: (keys, id) => { record(); return finishes.apply(keys, id); }, assignment: key => finishes.assignment(key), preview: (keys, id) => finishes.setPreview(keys, id), clearPreview: () => finishes.clearPreview(),
       chooseRoom, chooseFace, setScope: s => { finishScope = s; renderFinishPanel(); },
       furniture: () => fnItems().map(i => ({ id: i.id, kind: i.kind, title: i.title, x: i.x, z: i.z, angle: i.angle, room: fnApi().roomOf(i), price: productOf(i).price })),
-      addFurniture: kind => addFurniture(kind), selectFurniture, rotateFurniture: id => rotateFurniture(id), removeFurniture: id => removeFurniture(id), moveFurniture: (id, x, z) => { record(); fnApi().move(id, { x, z }, true); afterFurniture(); },
+      addFurniture: (kind, placeId) => addFurniture(kind, placeId), selectFurniture, rotateFurniture: id => rotateFurniture(id), removeFurniture: id => removeFurniture(id), moveFurniture: (id, x, z) => { record(); fnApi().move(id, { x, z }, true); afterFurniture(); },
       estimate: () => computeEstimate(), quantities: () => ({ structure: structures.quantities(current()), finishes: finishes.quantities() }), quote: () => makeQuote(), openQuote: () => openQuote(), library: () => library.inspect(), ready: id => library.load(id),
       inspect: () => ({ lastApply, tab, tool, view, selected, structure: structure(), structureState: structures.inspect(current()), finishes: finishes.inspect(), history: { past: history.past.length, future: history.future.length }, clip: renderer.clippingPlanes.map(p => p.constant) }),
     },

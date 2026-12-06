@@ -61,10 +61,17 @@ test('theme and AI shortcuts go back to the screen where they were opened', asyn
   await expect(panel).toBeVisible();
   await page.goBack();
   await page.locator('#open-my-home').click();
+  // Cortex AI는 저절로 열리지 않고, 오른쪽 아래 버튼으로 열고 닫기는 화면을 떠나지 않는다.
+  await expect(page.locator('#mode-cortex')).toBeVisible();
+  await expect(page.locator('.cortex-ai-panel')).toBeHidden();
   await page.locator('#studio-room').selectOption('bedroom-1');
   await page.locator('#mode-cortex').click();
   await expect(page.locator('.cortex-ai-panel')).toBeVisible();
+  await expect(page.locator('.cortex-ai-beta')).toHaveText('Beta');
+  await expect(page.locator('#mode-cortex')).toBeHidden();
+  await expect(page.locator('body')).toHaveAttribute('data-studio-mode','overview');
   await page.locator('.cortex-ai-close').click();
+  await expect(page.locator('.cortex-ai-panel')).toBeHidden();
   await expect(page.locator('body')).toHaveAttribute('data-studio-mode','overview');
   await expect(page.locator('#studio-room')).toHaveValue('bedroom-1');
   await page.goForward();

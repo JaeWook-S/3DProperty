@@ -21,7 +21,7 @@ async function observe(page){
   if(route.request().resourceType()==='stylesheet')return route.fulfill({contentType:'text/css',body:''});
   return route.fulfill({contentType:'image/svg+xml',body:PHOTO});
  });
- const fontPath='/home/nas5/kinamkim/Repos/geonwoo/3D-To-Video/blender-5.1.0-linux-x64/5.1/datafiles/fonts/Noto Sans CJK Regular.woff2';
+ const fontPath='/home/nas5/kinamkim/Repos/geonwoo/01_Repos/01_OmniShowcase/3D-To-Video-OC/blender-5.1.0-linux-x64/5.1/datafiles/fonts/Noto Sans CJK Regular.woff2';
  if(fs.existsSync(fontPath)){
   await page.context().route('**/__integration-font.woff2',route=>route.fulfill({contentType:'font/woff2',body:fs.readFileSync(fontPath)}));
   await page.addInitScript(()=>{window.__qaFontReady=Promise.all(['Pretendard','Noto Sans KR'].map(async name=>{const font=new FontFace(name,'url(/__integration-font.woff2)');await font.load();document.fonts.add(font);}));});

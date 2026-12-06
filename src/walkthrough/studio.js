@@ -5,9 +5,10 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { corners, doorFootprints, placementWarnings } from './layout.js';
 import { wallSectionPath } from './wall-slice.js';
 import { navigationRooms, navigationPlaces, pointInRoom, hingedSegment } from './minimap-geometry.js';
+import { installTrackpadOrbit } from './trackpad-orbit.js';
 import { LOCATION, createFloorTower, createExterior } from './location.js';
 import './studio.css';
-import {VARIANTS,variantTitle,populateVariantSelect,resolveVariant} from './variants.js';
+import {VARIANTS,variantTitle,populateVariantSelect,resolveVariant,prefetchVariant} from './variants.js';
 import { renderAreaSummary } from '../property/area-summary.js';
 import './location.css';
 import { installFloorControl } from './floor-control.js';
@@ -54,7 +55,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   <section id="editor-tools" hidden><div class="editor-row"><label for="add-kind">가구 추가</label><select id="add-kind"></select><button id="add-item">＋ 추가</button></div><label for="selected-item">배치한 가구</label><select id="selected-item"></select><p id="item-size"></p><div class="coordinate-inputs"><label>X (m)<input id="item-x" type="number" step="0.01"></label><label>Z (m)<input id="item-z" type="number" step="0.01"></label></div><div class="editor-row"><button id="apply-position">위치 적용</button><button id="rotate-item">90° 회전</button><button id="remove-item">삭제</button></div><div class="editor-row"><button id="save-layout">배치 저장</button><button id="restore-layout">저장 불러오기</button><button id="reset-layout">초기 배치</button></div></section>
 
   <p id="studio-status" role="status" aria-live="polite"></p></aside>
-  <section id="plan-pane" hidden><div class="pane-label"><strong id="plan-title">2D 배치도</strong></div><svg id="layout-plan" role="img" aria-label="공간과 가구 배치도"></svg></section><div id="three-label" class="pane-label"><strong>단지 둘러보기</strong></div><button id="back-plan" hidden>← 세대 전체 보기</button><button id="back-interior" hidden>← 인테리어로 돌아가기</button>`;
+  <section id="plan-pane" hidden><div class="pane-label"><strong id="plan-title">2D 배치도</strong></div><svg id="layout-plan" role="img" aria-label="공간과 가구 배치도"></svg></section><div id="three-label" class="pane-label"><strong>단지 둘러보기</strong></div><button id="back-plan" hidden>← 세대 전체 보기</button><button id="back-interior" hidden>← 인테리어로 돌아가기</button><button id="tour-edit" hidden>이곳 꾸미기</button>`;
   document.body.append(ui);
   const commonStart=document.createElement('button');commonStart.id='common-area-start';commonStart.hidden=true;
   commonStart.textContent='현관 밖 둘러보기 예시 공용부';
@@ -127,6 +128,9 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   const initialParams=new URLSearchParams(location.search);
   let viewingHome=initialParams.get('home')==='mine'&&parent===window&&!initialParams.get('locationId')&&!initialParams.has('embedded');
   let mode='complex',roomId='Living front',placeId=null,selection=null,drag=null,ready=false,fromInterior=false;
+  // 둘러보기와 편집 오가기(12/6): 둘러보다 편집으로 간 자리(tourResume)에서 다시 걷고,
+  // 편집으로 돌아갈 때는 지금 서 있는 구역(editHere)을 편집한다.
+  let tourResume=null,editHere=null;
   let walkStartPlaceId=null;
   const initialScreen=history.state?.studioRoute;
   const newScreenId=()=>crypto.getRandomValues(new Uint32Array(2)).join('-');
@@ -171,12 +175,14 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     return changed;
   }
   function restrictVariants(){
-    const unit=actualUnit(),allowed=unit?getUnitModelVariants(unit):Object.keys(VARIANTS);
+    const complex=current().definition.regional??null;
+    const unit=complex?null:actualUnit(),include=unit?getUnitModelVariants(unit):null;
     for(const id of ['studio-model','studio-variant','variant']){
-      const select=$(id);populateVariantSelect(select);
-      for(const option of [...select.options])if(!allowed.includes(option.value))option.remove();
+      const select=$(id);populateVariantSelect(select,complex,{include,keep:current().key});
       select.value=current().key;
     }
+    // 같은 호수의 다른 평면(기본형, 확장형) 3D 파일을 미리 받아 두어 바꿀 때 기다리지 않게 한다.
+    for(const key of include??[])if(key!==current().key)prefetchVariant(key);
     $('room-picker').querySelector('label[for="studio-model"]').textContent=unit?'기본형 / 확장형 보기':'평면 선택';
   }
   const generatedModels=new Map();
@@ -194,6 +200,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   const warningControl=document.createElement('div');warningControl.innerHTML='<label class="placement-toggle"><input id="allow-overlap" type="checkbox" checked> 겹침 허용 경고로 확인</label><div id="placement-warnings" role="status" aria-live="polite"></div>';$('editor-tools').append(warningControl);
   const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=false;orbit.maxPolarAngle=Math.PI*.48;orbit.minDistance=2;orbit.maxDistance=90;
   orbit.addEventListener('change',()=>invalidate());
+  installTrackpadOrbit(orbit);
   const clipping=new THREE.Plane(new THREE.Vector3(0,-1,0),1.35);
   const tower=createFloorTower(scene,()=>dirty(true),{lazy:true});let complex=tower.group;
   if(serviceSelection.building)tower.selectBuilding(serviceSelection.building);tower.setFloor(floor);
@@ -206,7 +213,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   for (const [selectId, areaId] of [['studio-variant', 'unit-area'], ['studio-model', 'studio-area']]) {
     const area = document.createElement('section'); area.id = areaId; $(selectId).after(area);
   }
-  $('studio-variant').addEventListener('change', () => renderAreaSummary($('unit-area'), VARIANTS[$('studio-variant').value].unitType));
+  $('studio-variant').addEventListener('change', () => renderAreaSummary($('unit-area'), VARIANTS[$('studio-variant').value].unitType, {area: VARIANTS[$('studio-variant').value].area}));
   const photoPanel=document.createElement('section');photoPanel.id='context-photo-panel';photoPanel.hidden=true;
   photoPanel.innerHTML=`<img src="${LOCATION.night}" alt="ACRO 공식 단지 야경"><div><button id="close-context-photo">3D로 돌아가기</button><a href="${LOCATION.source}" target="_blank" rel="noopener">ACRO 공식 소개 ↗</a></div>`;ui.append(photoPanel);
   let contextView='focus',floorCameraFrame=0,floorCameraOffset=0;
@@ -256,7 +263,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     exterior.setUnit?.(current().definition.coordinateBased?'structure':current().definition.unitType);
     $('studio-model').value=$('studio-variant').value=current().key;
     $('nav-plan').textContent='우리 집';$('nav-plan').title=(actualUnit()?`${actualUnit().building}동 ${actualUnit().unit}호 `:'')+variantTitle(current().definition);
-    renderAreaSummary($('unit-area'), current().definition.unitType);
+    renderAreaSummary($('unit-area'), current().definition.unitType, {area: current().definition.area});
     $('studio-dimension-note').textContent=(actualUnit()?'동과 호수의 타입은 제공 자료 기준입니다. 실제 확장 여부, 좌우 반전, 내부 시공 상태는 미확인으로 기본형/확장형을 선택해 비교합니다. ':'')+(current().definition.coordinateBased ? current().definition.note : current().definition.unitType==='168C' ? '천장고 2.50m 일반 문짝 0.80×2.40m. VR을 참고한 마감이며 주방 집기, 일부 창호 치수는 임시값입니다.' : '천장고 2.6m 문 개구부 2.1m 가정. 안방 킹 167×207.5cm 작은 방은 빈 방/서재. 집기 세부 치수는 가정입니다.');
   }
   populateVariantSelect($('studio-model'));populateVariantSelect($('studio-variant'));
@@ -325,11 +332,11 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     const ownHome=viewingHome&&current().key===resolveVariant(readHome());
     $('studio-model').hidden=ownHome;
     $('room-picker').querySelector('label[for="studio-model"]').hidden=ownHome;
-    renderAreaSummary($('studio-area'), current().definition.unitType, {exclusiveOnly:ownHome});
+    renderAreaSummary($('studio-area'), current().definition.unitType, {exclusiveOnly:ownHome, area: current().definition.area});
     if(mode==='interior')ui.querySelector('#interior-panel [data-pane="furniture"]').prepend(registrationButton);
     else $('room-picker').before(registrationButton);
     registrationButton.hidden=!ownHome||!['overview','edit','interior'].includes(mode);
-    $('plan-pane').hidden=!['overview','edit','interior'].includes(mode);$('back-plan').hidden=mode!=='tour'||fromInterior;$('back-interior').hidden=mode!=='tour'||!fromInterior;if(['overview','complex'].includes(mode))fromInterior=false;
+    $('plan-pane').hidden=!['overview','edit','interior'].includes(mode);$('back-plan').hidden=mode!=='tour'||fromInterior;$('back-interior').hidden=mode!=='tour'||!fromInterior;$('tour-edit').hidden=mode!=='tour'||fromInterior;if(['overview','complex'].includes(mode))fromInterior=false;
     $('back-plan').textContent=previousScreen==='tour'?'← 둘러보기로 돌아가기':!previousScreen||previousScreen==='overview'?'← 평면으로 돌아가기':'← 이전 화면';
     $('back-from-interior').hidden=mode!=='interior';
     $('back-from-interior').textContent=previousScreen==='tour'?'← 둘러보기로 돌아가기':'← 이전 화면';
@@ -470,7 +477,16 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     if(parent!==window){parent.postMessage({type:'cortex:show-map'},new URL(document.referrer||location.href).origin);return;}
     const url = mapURL();
     if(query)url.searchParams.set('query',query);
-    location.href=url.href;
+    // 지도 화면 서버가 꺼져 있으면 빈 오류 화면 대신 안내한다(12/6: 5180만 터널로 열었을 때 생긴 문제).
+    fetch(url.origin+'/',{mode:'no-cors',cache:'no-store',signal:AbortSignal.timeout(3000)})
+      .then(()=>{location.href=url.href;})
+      .catch(()=>notice(`지도 화면(${url.host})에 연결하지 못했어요. ./start.sh로 실행하면 지도 화면도 함께 켜져요.`));
+  }
+  // 잠깐 보였다 사라지는 안내(화면 아래 가운데).
+  function notice(text){
+    let box=document.getElementById('studio-notice');
+    if(!box){box=document.createElement('div');box.id='studio-notice';box.setAttribute('role','status');document.body.append(box);}
+    box.textContent=text;box.hidden=false;clearTimeout(notice.timer);notice.timer=setTimeout(()=>{box.hidden=true;},6000);
   }
   function screenSnapshot(){
     const place=mode==='overview'&&whole?null:selectedPlace();
@@ -542,7 +558,8 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
       refreshRooms();
     }
     viewingHome=ownHome;
-    $('studio-variant').value=current().key;setMode('overview');chooseRoom(WHOLE);saveScreen();
+    $('studio-variant').value=current().key;setMode('overview');chooseRoom(WHOLE);
+    saveScreen();
     if(typeof after==='function'){
       combinedNavigation=true;let result;
       try{result=after();}finally{combinedNavigation=false;}
@@ -569,10 +586,17 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     if(record)saveScreen();
     return entered;
   }
+  const placeHere=()=>places().find(p=>pointInRoom(p,camera.position.x,camera.position.z))??null;
+  // 둘러보기에서 편집으로 넘어갈 때 지금 자리와 방향을 기억한다.
+  function rememberTour(){
+    const here=placeHere();
+    tourResume={placeId:here?.id??placeId,pose:{position:camera.position.toArray(),rotation:camera.quaternion.toArray()}};
+    return here;
+  }
   function enterInterior(tab=interior.tab){
     if(mode==='interior'&&!urlHasOverlay())return;
     let place=mode==='complex'||mode==='overview'&&whole?null:selectedPlace();
-    if(mode==='tour'&&placeId===walkStartPlaceId)place=places().find(p=>pointInRoom(p,camera.position.x,camera.position.z))??place;
+    if(mode==='tour')place=placeHere()??place;
     beginScreen('interior');
     const url=new URL(location.href);url.searchParams.set('studioTab',tab);history.replaceState(history.state,'',url);
     if(place)chooseRoom(place.id);
@@ -616,14 +640,17 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
         }
       }
       else if(route.mode==='interior'&&route.editor){
-        interior.restoreNavigation(route.editor,places().find(p=>p.id===route.editor.placeId));
+        const here=editHere?places().find(p=>p.id===editHere):null;editHere=null;
+        const editor=here?{...route.editor,placeId:here.id,roomId:here.source_room_id??here.id}:route.editor;
+        if(here){placeId=here.id;roomId=here.source_room_id||here.id;}
+        interior.restoreNavigation(editor,places().find(p=>p.id===editor.placeId));
       }else{
         setMode(route.mode);
         if(route.mode==='overview')chooseRoom(route.placeId??WHOLE);
       }
       concepts.restoreNavigation?.(route.concepts??null);
-      if(route.cortex)cortex.open();else cortex.close();
-      cortexBtn.classList.toggle('selected',Boolean(route.cortex));
+      if(route.cortex)cortex.open({focus:false});else cortex.close();
+      syncCortexButton();
       if(route.photo&&buildingSelected)photoPanel.hidden=false;
       requestAnimationFrame(()=>{
         if(revision!==navigationRevision)return;
@@ -633,7 +660,10 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
       tellParentHistory();return true;
     }finally{if(revision===navigationRevision)restoringScreen=false;}
   }
-  $('back-from-interior').onclick=$('back-plan').onclick=$('back-interior').onclick=$('studio-back').onclick=back;
+  $('back-from-interior').onclick=$('back-plan').onclick=$('studio-back').onclick=back;
+  $('tour-edit').onclick=()=>{if(mode!=='tour')return;rememberTour();enterInterior('furniture');};
+  // 편집에서 둘러보기로 왔다면 편집 화면으로 돌아가되, 지금 서 있는 구역을 편집한다.
+  $('back-interior').onclick=()=>{if(mode==='tour')editHere=rememberTour()?.id??null;back();};
   const touchBack=document.createElement('button');touchBack.type='button';touchBack.id='touch-studio-back';touchBack.textContent='← 뒤로';touchBack.onclick=back;
   document.querySelector('#touch-walk .touch-top')?.prepend(touchBack);
   const pauseTouch=document.querySelector('#touch-walk .touch-exit');if(pauseTouch)pauseTouch.textContent='일시정지';
@@ -658,14 +688,18 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   $('rotate-item').onclick=()=>{if(item())moveSelected({angle:(item().angle+Math.PI/2)%(Math.PI*2)});};
   $('remove-item').onclick=()=>{current().staging.remove(selection);selection=null;refreshItems();renderPlan();showWarnings();dirty(true);status('가구를 제거했어요.');};
   // Shared by the interior furniture tab: add a template (or CC0 catalog model) to a room.
+  // targetRoom은 방이거나 방 안의 구역(거실, 주방처럼 source_room_id가 있는 것)이다.
+  // 구역이면 그 구역 안에서 구역 대표점에 가까운 자리에 놓고, 충돌 검사는 실제 방으로 한다.
   async function addFurniture(kind,targetRoom){
     if(furniturePending)return {error:'가구를 불러오는 중이에요.'};
     const target=current(),token=operationToken(),asset=catalogByKind.get(kind);
+    const zone=targetRoom?.source_room_id?targetRoom:null;
+    const physical=zone?rooms().find(r=>r.id===zone.source_room_id)??targetRoom:targetRoom;
     try{
       if(asset){setFurniturePending('add');await installCatalogTemplate(target.staging,kind);if(!operationCurrent(token)||current()!==target)return {error:'평면이 바뀌어 추가하지 않았어요.'};}
-      const result=target.staging.add(kind,targetRoom,true);
+      const result=target.staging.add(kind,physical,true,zone?{near:zone.representative_point_m??null,within:zone.polygon_m??null}:{});
       if(result.error)return result;
-      selection=result.item.id;assignments.set(selection,targetRoom.id);dirty(true);return result;
+      selection=result.item.id;assignments.set(selection,physical.id);dirty(true);return result;
     }catch(error){return {error:`가구를 불러오지 못했어요. ${error.message}`};}
     finally{if(asset)setFurniturePending(null);}
   }
@@ -793,7 +827,10 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     save:()=>$('save-layout').onclick(),
     savedInterior:()=>{try{const data=JSON.parse(localStorage.getItem(key()));return data?.revision===3?data.interior:null;}catch{return null;}},
     // Interior → walk: start in the room being designed, with a way back.
-    walk(target){const place=places().find(p=>p.id===target)||places().find(p=>p.source_room_id===target);if(place){placeId=place.id;roomId=place.source_room_id||place.id;}fromInterior=true;return walk();},
+    walk(target){const place=places().find(p=>p.id===target)||places().find(p=>p.source_room_id===target);if(place){placeId=place.id;roomId=place.source_room_id||place.id;}fromInterior=true;
+      // 이 구역을 둘러보다 편집으로 왔다면 그 자리와 방향에서 이어서 걷는다.
+      const pose=tourResume&&tourResume.placeId===placeId?tourResume.pose:undefined;
+      return walk({pose});},
     furniture:{
       items:()=>current().staging.items.filter(i=>!i.deleted),
       // One card per 집들이 GLB: kinds of other 집들이 that load the same model stay out of the catalog.
@@ -842,37 +879,54 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
       await interior.api.addFurniture(generatedKind(asset));
       return true;
     }});
-  // Cortex AI: 자연어 편집 패널을 인테리어 모드에 붙이고, 헤더 'Cortex AI' 버튼으로 연다.
+  // Cortex AI: 자연어 편집 패널. 우리 집 첫 화면(2D 평면, 3D)과 인테리어 화면에서 쓰고,
+  // 화면 오른쪽 아래의 'Cortex AI' 버튼으로 연다(12/6 결정: 자동으로 열지 않음).
   // 좌표는 코드가 계산하므로 방 중심, 허물 수 있는 벽, 창 위치, 가구 크기를 컨텍스트에 싣는다.
-  const cortexRooms=()=>rooms().map(r=>({id:r.id,name:r.name_ko||r.name||r.id,kind:r.kind??null,
-    center:Array.isArray(r.bounds_m)?[(r.bounds_m[0]+r.bounds_m[2])/2,(r.bounds_m[1]+r.bounds_m[3])/2]:null,bounds:r.bounds_m??null}));
+  // 다각형 넓이 무게중심. 점이 셋 미만이거나 넓이가 0이면 null.
+  function polygonCentroid(p){
+    if(!Array.isArray(p)||p.length<3)return null;let a=0,x=0,z=0;
+    for(let i=0,j=p.length-1;i<p.length;j=i++){const c=p[j][0]*p[i][1]-p[i][0]*p[j][1];a+=c;x+=(p[j][0]+p[i][0])*c;z+=(p[j][1]+p[i][1])*c;}
+    return Math.abs(a)<1e-9?null:[x/(3*a),z/(3*a)];
+  }
+  // 장소 목록(places)을 쓴다: 거실, 주방, 복도, 현관처럼 한 방을 나눈 구역이 있으면 그 방 대신 구역이 들어간다.
+  // 가운데는 구역이면 구역 대표점, 방이면 도형 무게중심(밖이면 외곽 범위 가운데).
+  const cortexRooms=()=>places().map(r=>{
+    const src=r.source_room_id?rooms().find(x=>x.id===r.source_room_id):null;
+    const box=Array.isArray(r.bounds_m)?[(r.bounds_m[0]+r.bounds_m[2])/2,(r.bounds_m[1]+r.bounds_m[3])/2]:null;
+    const mid=polygonCentroid(r.polygon_m);
+    const center=r.source_room_id&&r.representative_point_m?r.representative_point_m:mid&&pointInRoom(r,mid[0],mid[1])?mid:box;
+    return {id:r.id,name:r.name_ko||r.name||r.id,kind:r.kind??null,center,bounds:r.bounds_m??null,polygon:r.polygon_m??null,
+      source:r.source_room_id??null,sourceName:src?(src.name_ko||src.name||src.id):null};
+  });
   const cortexKinds=()=>(hooks.furniture?.kinds?.()??[]).map(k=>({kind:k.kind,title:k.title,width:k.width??null,depth:k.depth??null}));
   const cortexFinishes=()=>FINISHES.map(f=>({id:f.id,label:f.name,surfaces:f.surfaces}));
+  const cortexModes=['overview','interior'];
+  function syncCortexButton(){cortexBtn.hidden=!cortexModes.includes(mode)||cortex.isOpen();}
   function dismissCortex(){
-    if(!hooks.backFromPanel()){
-      cortex.close();
-      cortexBtn.classList.remove('selected');
-    }
+    if(!hooks.backFromPanel()){cortex.close();syncCortexButton();saveScreen();}
   }
   const cortex=createNaturalLanguageStudio({interior,ui,onRequestClose:dismissCortex,
+    // 첫 화면에서는 인테리어 편집기를 연 적이 없을 수 있어 요청마다 마감 면을 먼저 묶고, 처리 뒤 2D를 다시 그린다.
+    onAfterSend:()=>{if(mode!=='interior')renderPlan();dirty(true);},
     rooms:cortexRooms,kinds:cortexKinds,finishes:cortexFinishes,
-    getContext:()=>({
-      furniture:interior.api.furniture?.()??[],
-      faces:interior.api.faces?.()??[],
-      rooms:cortexRooms(),kinds:cortexKinds(),finishes:cortexFinishes(),
-      segments:planSegments(interior.api.segments?.(),interior.api.structure?.()?.removed??[]),
-      windows:planWindows(current()?.definition?.info)})});
-  const cortexBtn=document.createElement('button');cortexBtn.id='mode-cortex';cortexBtn.type='button';cortexBtn.textContent='Cortex AI';
+    getContext:()=>{
+      interior.ensureBound();
+      return {
+        furniture:interior.api.furniture?.()??[],
+        faces:interior.api.faces?.()??[],
+        rooms:cortexRooms(),kinds:cortexKinds(),finishes:cortexFinishes(),
+        // 장소 선택에서 고른 곳(집 전체면 없음). 방을 말하지 않은 "의자 놔줘"는 여기에 놓는다.
+        currentPlace:!whole&&selectedPlace()?selectedPlace().id:null,
+        segments:planSegments(interior.api.segments?.(),interior.api.structure?.()?.removed??[]),
+        windows:planWindows(current()?.definition?.info)};
+    }});
+  const cortexBtn=document.createElement('button');cortexBtn.id='mode-cortex';cortexBtn.type='button';cortexBtn.className='cortex-ai-launcher';cortexBtn.textContent='Cortex AI';
   cortexBtn.onclick=()=>{
     if(cortex.isOpen()){dismissCortex();return;}
-    hooks.navigatePanel(()=>{
-      if(mode!=='interior')enterInterior();
-      cortex.open();
-      cortexBtn.classList.add('selected');
-    });
+    hooks.navigatePanel(()=>{cortex.open();syncCortexButton();});
   };
-  ui.querySelector('.mode-switch')?.append(cortexBtn);
-  extensions.push({onMode:(m)=>{if(m!=='interior'){cortex.close();cortexBtn.classList.remove('selected');}}});
+  ui.append(cortexBtn);syncCortexButton();
+  extensions.push({onMode:(m)=>{if(!cortexModes.includes(m))cortex.close();syncCortexButton();}});
   refreshRooms();syncModelUI();setMode(viewingHome||['overview','tour','edit','interior'].includes(initialMode)?'overview':'complex');ready=true;
   if(serviceSelection.room)chooseRoom(serviceSelection.room);
   if(initialScreen?.variant&&!history.state?.tourPreview)void restoreScreen(initialScreen);

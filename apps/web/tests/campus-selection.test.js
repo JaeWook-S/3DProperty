@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ACRO,INHA,PREPARED_PLACES,createPlaceSearch,photonPlaces} from '../src/place-search.js';
+import {ACRO,INHA,PREPARED_PLACES,createPlaceSearch,photonPlaces,REGIONAL_PLACES} from '../src/place-search.js';
 import {normalizeSelection,readSelection,writeSelection} from '../../../src/property/service-selection.js';
 
 test('prepared campus has official location and exterior-only identity',()=>{
- assert.deepEqual(PREPARED_PLACES.map(p=>p.id),['acro-river-park','inha-university']);
+ // 12/6: 아크로리버파크와 인하대 사이에 지역 등록 단지가 들어간다.
+ assert.deepEqual(PREPARED_PLACES.map(p=>p.id),['acro-river-park',...REGIONAL_PLACES.map(p=>p.id),'inha-university']);
+ assert.ok(REGIONAL_PLACES.length>=6&&REGIONAL_PLACES.every(p=>p.ready&&p.kind==='regional'&&p.sampleVariant));
  assert.equal(INHA.name,'인하대학교');assert.equal(INHA.address,'인천 미추홀구 인하로 100');
  assert.deepEqual([INHA.lat,INHA.lon],[37.4501371,126.6537133]);assert.equal(INHA.kind,'campus');assert.equal(INHA.ready,true);
  assert.match(INHA.basis,/외관.*실내 준비 중/);

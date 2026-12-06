@@ -284,7 +284,10 @@ async function boot() {
   async function prepareVariant(key) {
     const definition = VARIANTS[key];
     loadingStage = `fetch:${key}`;
-    const gltf = await new GLTFLoader().loadAsync(definition.url);
+    // 구조 평형은 모델 정보와 3D 파일 주소를 이때 불러온다. 미리 받아 둔 3D 파일이 있으면 그것을 쓴다.
+    if (definition.load) await definition.load();
+    const loader = new GLTFLoader(), prefetched = await definition.takeBuffer?.()?.catch(() => null);
+    const gltf = prefetched ? await loader.parseAsync(prefetched, THREE.LoaderUtils.extractUrlBase(definition.url)) : await loader.loadAsync(definition.url);
     definition.prepareModel?.(gltf, definition.info);
     loadingStage = `prepare:${key}`;
     const model = gltf.scene;
@@ -422,9 +425,10 @@ async function boot() {
       position.copy(spawn); camera.position.copy(position); camera.rotation.set(0, Math.PI, 0);
       if (params.get('view') === 'living' && key === 'expanded') showLivingFurniture();
       ready = true; needsRender = true;
+      if (![...$('variant').options].some((option) => option.value === key)) populateVariantSelect($('variant'), VARIANTS[key].regional ?? null, { keep: key });
       $('variant').value = key;
       $('project-variant').textContent = variantTitle(VARIANTS[key]);
-      renderAreaSummary($('viewer-area'), active.definition.unitType);
+      renderAreaSummary($('viewer-area'), active.definition.unitType, { area: active.definition.area });
       $('start').innerHTML = '공간에 들어가기 <span>↗</span>';
       $('status').textContent = '';
       document.body.dataset.loadState = 'ready'; document.body.dataset.finishState = 'ready';
@@ -521,6 +525,10 @@ async function boot() {
       const margin=bodyRadius+.08;
       for(let z=z1+margin;z<z2-margin;z+=.12)for(let x=x1+margin;x<x2-margin;x+=.12)candidates.push(new THREE.Vector3(x,eyeHeight,z));
       candidates.sort((a,b)=>Math.hypot(a.x-cx,a.z-cz)-Math.hypot(b.x-cx,b.z-cz));
+      // 데이터가 정해 둔 시작점(walk_start_m)이 있고 설 수 있으면 먼저 쓴다. 가운데가 소파 위인 거실처럼
+      // 가운데에서 가까운 자리가 가구 뒤가 되는 경우를 피한다(12/6, 168C 구역).
+      const start=Array.isArray(room.walk_start_m)?new THREE.Vector3(room.walk_start_m[0],eyeHeight,room.walk_start_m[1]):null;
+      if(start)candidates.unshift(start);
       const next=candidates.find(p=>pointInRoom(room,p.x,p.z)&&canStand(walkingWorld(),p,eyeHeight,bodyRadius));if(!next)return false;
       position.copy(next);camera.position.copy(next);
       let [tx,tz]=room.viewTarget ?? [cx,cz+.8];

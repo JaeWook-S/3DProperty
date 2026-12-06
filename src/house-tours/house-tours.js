@@ -1,4 +1,5 @@
 import { TOURS, TAG_GROUPS, LIGHTING, PLANS, MY_HOME, HOME_TYPES, tourById, tagLabel, matchTours, similarity, isSimilar, homeLine, photoSource } from './tours.js';
+import { REGIONAL_COMPLEXES } from '../property/regional-complexes.js';
 import { compareFit, verdictText } from './fit.js';
 import { tourPlanInput } from './plan-input.js';
 import { CONCEPTS, PALETTES } from '../concepts/catalog.js';
@@ -30,6 +31,10 @@ const STATS_KEY = 'cortex-tour-stats';
 // registered by viewers will join it.
 const COMPLEXES = [
   { id: 'acro-river-park', name: '아크로 리버파크', region: '서울 서초구 반포동', address: LOCATION.address, map: LOCATION.map, units: '112A 168C 기본형 / 확장형', keywords: ['아크로', 'acro', '리버파크', '반포', '서초', '서울', '한강'] },
+  // 지역 등록 단지(12/6): 카탈로그 도면 평형 3D가 있는 곳.
+  ...REGIONAL_COMPLEXES.map((c) => ({ id: c.id, name: c.name, region: `${c.region} ${c.address.split(' ').slice(0, 2).join(' ')}`, address: c.address,
+    map: `https://www.openstreetmap.org/?mlat=${c.lat}&mlon=${c.lon}#map=17/${c.lat}/${c.lon}`, units: c.units.map((u) => u.title).join(' / '),
+    keywords: [c.name, ...c.name.split(/\s+/), ...c.address.split(/\s+/).slice(0, 3)].map((k) => k.toLowerCase()) })),
 ];
 const findComplexes = (text) => {
   const query = text.trim().toLowerCase();

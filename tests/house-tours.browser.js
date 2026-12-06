@@ -82,6 +82,10 @@ test('the home page leads to 우리 집, 새로운 집 찾기 and 집들이, and
   const slide = await page.locator('.hf-count').textContent();
   await page.locator('.hf-next').click();
   await expect(page.locator('.hf-count')).not.toHaveText(slide);
+  // 마우스를 치우면 5초 뒤 다음 장으로 저절로 넘어간다.
+  const clicked = await page.locator('.hf-count').textContent();
+  await page.mouse.move(0, 0);
+  await expect(page.locator('.hf-count')).not.toHaveText(clicked, { timeout: 9000 });
   // Homes like 우리 집, then spaces and styles from the 집들이 photos; the complex photo stays the official one.
   const near = page.locator('.home-section', { has: page.locator('h2', { hasText: '우리 집과 비슷한 집들이' }) });
   await expect(near.locator('.tp-card')).toHaveCount(3); // 우리 집 168C (51평 방 4): mountain-white, pink-nursery, river-view

@@ -32,7 +32,7 @@ function apply(action, api) {
       for (let i = 0; i < turns(action.deg); i++) api.rotateFurniture(action.id);
       return;
     }
-    case 'add_furniture': return api.addFurniture(action.kind);
+    case 'add_furniture': return api.addFurniture(action.kind, action.room ?? null);
     case 'remove_furniture': return api.removeFurniture(action.id);
     case 'set_finish': return api.applyFinish(action.keys, action.finishId);
     case 'demolish_wall': return api.demolish(action.id);

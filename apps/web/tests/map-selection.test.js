@@ -9,8 +9,12 @@ test('catalog unit type roundtrips while expansion remains an explicit preview c
  assert.equal(v.searchParams.get('variant'),'168c-basic-archisketch');assert.equal(v.searchParams.get('unit'),'305');assert.equal(v.searchParams.get('room'),'kitchen');assert.equal(u.searchParams.get('test'),'1');assert.equal(v.searchParams.get('embedded'),'1');
 });
 test('unsupported and fabricated households cannot open an unrelated interior',()=>{
- const state={locationId:'acro-river-park',building:'101',floor:7,unit:'701',sampleVariant:'168c-expanded-archisketch'};
- const result=readSelection(writeSelection('http://localhost',state));assert.equal(result.unitType,'79.24E');
+ // 12/6: 79.24E는 아키스케치 구조 모델(확장형은 78E)을 열고, 168C 평면으로 바뀌어 열리지 않는다.
+ { const own=readSelection(writeSelection('http://localhost',{locationId:'acro-river-park',building:'101',floor:7,unit:'701',sampleVariant:'168c-expanded-archisketch'}));assert.equal(own.unitType,'79.24E');
+   assert.equal(new URL(buildViewerUrl('http://localhost:5173/','168c-expanded-archisketch',{selection:own})).searchParams.get('variant'),'78e-expanded-catalog'); }
+ // 복층 도면이라 모델이 없는 225.87B 호수.
+ const state={locationId:'acro-river-park',building:'106',floor:8,unit:'803',sampleVariant:'168c-expanded-archisketch'};
+ const result=readSelection(writeSelection('http://localhost',state));assert.equal(result.unitType,'225.87B');
  assert.throws(()=>buildViewerUrl('http://localhost:5173/',state.sampleVariant,{selection:result}),/준비 중/);
  assert.doesNotThrow(()=>buildViewerUrl('http://localhost:5173/',state.sampleVariant,{selection:result,entry:'complex'}));
  const wrong=readSelection(writeSelection('http://localhost',{...state,unit:'9999',unitType:'168C'}));assert.equal(wrong.unitType,'unknown');assert.throws(()=>buildViewerUrl('http://localhost',state.sampleVariant,{selection:wrong}),/준비 중/);

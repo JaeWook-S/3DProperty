@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { collisionTree } from './doors.js';
 import { placementError } from './layout.js';
+import { pointInRoom } from './minimap-geometry.js';
 
 export function stagingAssets(model,info) {
   const items=[],templates=new Map(),obstacles=[];
@@ -39,14 +40,21 @@ export function stagingAssets(model,info) {
   function apply(item) {item.group.position.set(item.x,0,item.z);item.group.rotation.y=item.angle;item.group.visible=!item.deleted;item.group.updateWorldMatrix(true,true);}
   function rebuild(){tree=collisionTree(model,o=>{let p=o;while(p){if(p.userData.collisionDisabled)return false;if(p.userData.stagingId)return p.visible;p=p.parent;}return false;});}
   function snapshot(){return items.map(({id,title,kind,width,depth,height,x,z,angle,deleted})=>({id,title,kind,width,depth,height,x,z,angle,deleted}));}
-  function add(kind,room,allowOverlap=false) {
+  // 새 가구는 방(또는 within 구역)의 대표점에서 가까운 빈 자리부터 찾는다. 모서리부터 훑으면
+  // 거실, 주방, 복도, 현관이 한 방으로 이어진 평면에서 현관 앞에 놓인다(12/6).
+  function add(kind,room,allowOverlap=false,{near=null,within=null}={}) {
     const source=templates.get(kind);if(!source)return {error:'이 평면에서 사용할 수 없는 가구예요.'};
     const candidate={...source,id:`added-${++serial}`,deleted:false,angle:0};
     const [x1,z1,x2,z2]=room.bounds_m;let found=false;
-    for(let z=z1+source.depth/2+.06;z<=z2-source.depth/2-.04&&!found;z+=.15)
-      for(let x=x1+source.width/2+.06;x<=x2-source.width/2-.04;x+=.15){candidate.x=x;candidate.z=z;if(!placementError(candidate,room,items,obstacles)){found=true;break;}}
+    const [cx,cz]=near??room.representative_point_m??[(x1+x2)/2,(z1+z2)/2];
+    const area=within?{polygon_m:within,bounds_m:[Math.min(...within.map(p=>p[0])),Math.min(...within.map(p=>p[1])),Math.max(...within.map(p=>p[0])),Math.max(...within.map(p=>p[1]))]}:null;
+    const spots=[];
+    for(let z=z1+source.depth/2+.06;z<=z2-source.depth/2-.04;z+=.15)
+      for(let x=x1+source.width/2+.06;x<=x2-source.width/2-.04;x+=.15)if(!area||pointInRoom(area,x,z))spots.push([x,z]);
+    spots.sort((a,b)=>Math.hypot(a[0]-cx,a[1]-cz)-Math.hypot(b[0]-cx,b[1]-cz));
+    for(const [x,z] of spots){candidate.x=x;candidate.z=z;if(!placementError(candidate,room,items,obstacles)){found=true;break;}}
     if(!found&&!allowOverlap)return {error:'이 방에는 겹치지 않게 배치할 공간이 부족해요.'};
-    if(!found){candidate.x=(x1+x2)/2;candidate.z=(z1+z2)/2;}
+    if(!found){candidate.x=cx;candidate.z=cz;}
     candidate.group=source.group.clone(true);candidate.group.userData.stagingId=candidate.id;
     candidate.group.traverse(o=>{delete o.userData.asset_id;});
     model.add(candidate.group);candidate.initial={x:candidate.x,z:candidate.z,angle:0};items.push(candidate);apply(candidate);rebuild();return {item:candidate};

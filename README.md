@@ -42,29 +42,20 @@
 
 ## 웹 개발 시작하기
 
-### Mac에서 H200의 최신 Studio 열기
+### 실행과 종료 (팀 공통)
 
-서버의 최신 지도 서비스와 실내 모델을 보려면 **[open-studio.command](open-studio.command)** 파일 하나를 Mac에 저장하고 더블클릭합니다. 기존 SSH 설정의 `yj1-H200-kinamkim` 연결을 사용하며 요청될 때 비밀번호를 입력합니다. Mac에 Node.js나 모델 파일을 설치할 필요가 없습니다.
+모두 GitHub main을 받은 폴더에서 같은 방법으로 실행합니다.
 
-최초 한 번만 Mac 터미널에서 실행하면 바탕화면에 파일을 복사하고 실행 권한을 설정합니다.
+1. 켜 둔 서버가 있으면 먼저 끕니다. 실행한 터미널에서 Ctrl+C, 터미널을 닫았다면 같은 폴더에서 `bash start.sh --stop`
+2. `git pull`
+3. `bash start.sh` 로 실행합니다. 시작 화면은 http://127.0.0.1:5185/ , 3D 뷰어는 5173입니다.
+4. 시작할 때 나오는 `[버전]` 줄의 커밋이 팀원과 같은지 확인합니다.
 
-```bash
-scp \
-  yj1-H200-kinamkim:/home/nas5/kinamkim/Repos/geonwoo/11_projects/cortex/3DProperty/open-studio.command \
-  ~/Desktop/open-studio.command &&
-chmod +x ~/Desktop/open-studio.command &&
-open ~/Desktop/open-studio.command
-```
-
-이후에는 바탕화면의 **open-studio.command**를 더블클릭합니다. SSH 연결과 지도·뷰어 서버 시작/재사용을 처리한 뒤 **지도에서 위치 선택** 화면을 엽니다. 아크로리버파크를 고르면 단지 3D → 동·층 → 2D 평면·측정 / 실내 3D로 이어집니다. 다른 위치는 준비 중 목업입니다. Mac 잠자기 등으로 연결이 끊겼다면 다시 더블클릭합니다. 실행 완료 후 터미널 창은 닫아도 됩니다. 이전 파일을 이미 받았다면 위 명령을 한 번 다시 실행해 갱신합니다.
-
-기본 로컬 포트는 뷰어 **35173**, 지도 **35185**이며, 각각 사용 중이면 비어 있는 포트를 자동으로 선택하고 기억합니다. 구버전의 뷰어 포트·SSH 연결은 유지하고 지도 포워딩만 추가합니다. 실제 뷰어 주소를 `viewerUrl`, 지도 복귀 주소를 `serviceUrl`로 전달하므로 임의 로컬 포트도 연결됩니다. 포트가 바뀌면 이전 저장 배치는 이전 주소에 남습니다. 비밀번호는 SSH에서 직접 입력하며 실행 파일에 저장하지 않습니다.
-
-종료가 필요하면 Mac에서 `bash ~/Desktop/open-studio.command --stop`을 실행합니다. 이 파일의 지도·뷰어 SSH 연결만 닫으며, 서버·Blender MCP·다른 사용자의 포트는 유지합니다. 서버 도우미는 `tools/start-remote-studio.sh`, 로그는 `runtime/dev/remote-studio.log`와 `remote-service.log`입니다. 서버가 이미 실행 중이면 재시작하지 않습니다. 새로 시작할 때는 가구 추론 API가 비활성인 웹 전용 모드입니다.
+다른 폴더에서 띄운 서버가 5173이나 5185를 쓰고 있으면, 그 폴더의 예전 버전이 뜨지 않도록 시작하지 않고 알려 줍니다. `open-studio.command`는 서버의 원본 작업 폴더(main이 아님)를 띄우므로 쓰지 않습니다.
 
 ### Mac의 로컬 소스로 개발하기
 
-기본 시작 화면은 **http://localhost:5185 (`apps/web`)의 지도**다. 루트에서 **`bash start.sh`** 하나로 웹과 3D 뷰어를 실행한다. 패키지가 없거나 `package-lock.json`이 바뀌었으면 스크립트가 루트와 `apps/web`에서 `npm ci`를 자동으로 실행한다(Node.js 20.19 이상 필요). GPU 서버 API가 준비돼 있으면 SSH 터널도 켜서 이미지 측정을 연결하고, 서버가 없으면 이미지 미리보기·JSON 확인·3D 기능만 사용한다. 서버 API 실행과 SSH 설정은 [가구 측정 실행 안내](services/furniture_pipeline/README.md)를 따른다. 5173은 서비스 시작 화면이 아니라 3D 공간 뷰어다. 기존처럼 두 폴더의 `npm run dev`와 `npm run furniture:tunnel`을 수동 실행해도 된다. 수동 개발 실행의 API 설정과 별개로 `open-studio.command`는 새 서버를 웹 전용 모드로 시작하며 기존 서버의 설정은 바꾸지 않는다. 이후 API를 연결했다면 두 Vite 서버를 재시작한다. 명시한 `VITE_FURNITURE_MEASUREMENT_ENABLED=0/1`은 자동 감지보다 우선한다.
+기본 시작 화면은 **http://localhost:5185 (`apps/web`)의 지도**다. 루트에서 **`bash start.sh`** 하나로 웹과 3D 뷰어를 실행한다. 패키지가 없거나 `package-lock.json`이 바뀌었으면 스크립트가 루트와 `apps/web`에서 `npm ci`를 자동으로 실행한다(Node.js 20.19 이상 필요). GPU 서버 API가 준비돼 있으면 SSH 터널도 켜서 이미지 측정을 연결하고, 서버가 없으면 이미지 미리보기·JSON 확인·3D 기능만 사용한다. 서버 API 실행과 SSH 설정은 [가구 측정 실행 안내](services/furniture_pipeline/README.md)를 따른다. 5173은 서비스 시작 화면이 아니라 3D 공간 뷰어다. 기존처럼 두 폴더의 `npm run dev`와 `npm run furniture:tunnel`을 수동 실행해도 된다. 이후 API를 연결했다면 두 Vite 서버를 재시작한다. 명시한 `VITE_FURNITURE_MEASUREMENT_ENABLED=0/1`은 자동 감지보다 우선한다.
 
 ### 단지 → 세대 → 방 선택 및 꾸미기
 

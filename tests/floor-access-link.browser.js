@@ -3,7 +3,7 @@ import net from 'node:net';
 import fs from 'node:fs';
 import {readSelection, writeSelection} from '../src/property/service-selection.js';
 const out = new URL('../runtime/service-readiness/2026-10-25/floor-access-link/', import.meta.url);
-const font = '/home/nas5/kinamkim/Repos/geonwoo/3D-To-Video/blender-5.1.0-linux-x64/5.1/datafiles/fonts/Noto Sans CJK Regular.woff2';
+const font = '/home/nas5/kinamkim/Repos/geonwoo/01_Repos/01_OmniShowcase/3D-To-Video-OC/blender-5.1.0-linux-x64/5.1/datafiles/fonts/Noto Sans CJK Regular.woff2';
 async function capture(page, name, locator) {
   if (fs.existsSync(font)) {
     await page.addStyleTag({content: '@font-face{font-family:ReviewKorean;src:url(data:font/woff2;base64,'+fs.readFileSync(font).toString('base64')+')}body,button,input,select,text{font-family:ReviewKorean,sans-serif!important}'});
