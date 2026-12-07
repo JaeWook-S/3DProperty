@@ -6,12 +6,15 @@ export const BODY_RADIUS = 0.22;
 export const DEFAULT_EYE_HEIGHT = 1.6;
 export const SPAWN = Object.freeze({ x: 7.808262348175049, z: 5.193963527679443 });
 
-// The apartment has one level. Feet remain above floor finishes; no jumping,
-// stair climbing or artificial camera bob. Model coordinates stay in meters.
+// Feet remain above floor finishes; no jumping, stair climbing or artificial
+// camera bob. Model coordinates stay in meters.
+// 복층(12/7): 걷는 층의 바닥 높이. 한 층 평형과 다른 화면은 늘 0이고, 둘러보기(main.js)가 층을 옮길 때만 바꾼다.
+let walkFloor = 0;
+export function setWalkFloor(y) { walkFloor = Number.isFinite(y) ? y : 0; }
 export function bodyAt(position, eyeHeight = DEFAULT_EYE_HEIGHT, radius = BODY_RADIUS) {
   return new Capsule(
-    new Vector3(position.x, 0.06 + radius, position.z),
-    new Vector3(position.x, eyeHeight + 0.12 - radius, position.z),
+    new Vector3(position.x, walkFloor + 0.06 + radius, position.z),
+    new Vector3(position.x, walkFloor + eyeHeight + 0.12 - radius, position.z),
     radius,
   );
 }

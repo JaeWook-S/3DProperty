@@ -20,7 +20,7 @@ import {readSelection} from '../property/service-selection.js';
 import { readHome } from './my-home.js';
 import {lookupUnit,getUnitModelVariants,variantForUnit} from '../property/unit-catalog.js';
 import { renderAreaSummary } from '../property/area-summary.js';
-import { SPAWN, BODY_RADIUS, DEFAULT_EYE_HEIGHT, movementVector, moveWithCollisions, canStand, bodyAt } from './movement.js';
+import { SPAWN, BODY_RADIUS, DEFAULT_EYE_HEIGHT, movementVector, moveWithCollisions, canStand, bodyAt, setWalkFloor } from './movement.js';
 import { verticalFromHorizontal, horizontalFromVertical, screenHorizontalFov } from './view-calibration.js';
 import './style.css';
 import { stagingAssets } from './staging-assets.js';
@@ -60,6 +60,11 @@ const selected = {
 };
 let eyeHeight = DEFAULT_EYE_HEIGHT, active = null, ready = false, busy = false, toastTimer;
 let bodyRadius=BODY_RADIUS,horizontalFov=85;
+// 복층(12/7): 지금 서 있는 층의 바닥 높이. 한 층 평형은 늘 0이다. 카메라 높이는 바닥 + 눈높이.
+let floorY = 0;
+const setFloor = (y) => { floorY = y; setWalkFloor(y); };
+const eyeY = () => floorY + eyeHeight;
+const onLevel = (room) => (room.floor_y ?? 0) === floorY;
 const position = new THREE.Vector3(SPAWN.x, eyeHeight, SPAWN.z);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.04, 80);
@@ -125,8 +130,8 @@ async function boot() {
     // A safe indoor position is checked against the unchanged apartment world.
     for (const distance of [1.2, 1, .8, 1.4, .6]) {
       for (const offset of [0, -.12, .12, -.24, .24]) {
-        const [x,z] = added.layout.point(offset,-distance), candidate = new THREE.Vector3(x,eyeHeight,z);
-        if (active.definition.info.rooms.some(r=>pointInRoom(r,x,z)) && canStand(active.world,candidate,eyeHeight,bodyRadius)) { safe=candidate; break; }
+        const [x,z] = added.layout.point(offset,-distance), candidate = new THREE.Vector3(x,eyeY(),z);
+        if (active.definition.info.rooms.some(r=>onLevel(r)&&pointInRoom(r,x,z)) && canStand(active.world,candidate,eyeHeight,bodyRadius)) { safe=candidate; break; }
       }
       if (safe) break;
     }
@@ -136,7 +141,7 @@ async function boot() {
       commonWorld={capsuleIntersect(body){const a=active.world.capsuleIntersect(body),b=added.world.capsuleIntersect(body);return b&&(!a||b.depth>a.depth)?b:a;}};
     }
     keys.clear();position.copy(safe);camera.position.copy(position);
-    const [x,z]=added.layout.point(0,2);camera.lookAt(x,eyeHeight,z);
+    const [x,z]=added.layout.point(0,2);camera.lookAt(x,eyeY(),z);
     entrance.target=1;syncProjection();appearance.invalidateShadows();needsRender=true;updateRoom();
     return true;
   }
@@ -270,12 +275,12 @@ async function boot() {
   let loadingStage = 'idle';
   function showLivingFurniture() {
     if (active?.key !== 'expanded') return;
-    const next = new THREE.Vector3(6.35, eyeHeight, 6.4);
+    const next = new THREE.Vector3(6.35, eyeY(), 6.4);
     if (!canStand(walkingWorld(), next, eyeHeight, bodyRadius)) {
       toast('이 위치로 이동할 수 없어요. 시작 위치에서 거실로 걸어가 주세요.'); return;
     }
     keys.clear(); release();
-    position.copy(next); camera.position.copy(next); camera.lookAt(9.05, eyeHeight, 7.52);
+    position.copy(next); camera.position.copy(next); camera.lookAt(9.05, eyeY(), 7.52);
     needsRender = true; updateRoom();
     const url = new URL(location.href); url.searchParams.set('view', 'living'); history.replaceState(history.state, '', url);
   }
@@ -413,7 +418,7 @@ async function boot() {
       if (sequence !== loadSequence) return;
       for (const door of next.doors) { door.setProgress(0); door.target = 0; }
       const [sx,sz]=next.definition.info.spawn || [SPAWN.x,SPAWN.z];
-      const spawn = new THREE.Vector3(sx, eyeHeight, sz);
+      setFloor(0); const spawn = new THREE.Vector3(sx, eyeHeight, sz);
       if (!studio && !canStand(next.world, spawn, eyeHeight, bodyRadius)) throw new Error('Spawn intersects selected model');
       clearCommonArea();
       if (active) { active.bakedLighting.setEnabled(false); scene.remove(active.model); }
@@ -474,8 +479,8 @@ async function boot() {
   });
   $('eye').addEventListener('input', (event) => {
     const proposed = Number(event.target.value);
-    if (!canStand(walkingWorld(), position, proposed, bodyRadius)) { event.target.value = String(eyeHeight); toast('머리 위 장애물 때문에 더 높일 수 없어요.'); return; }
-    eyeHeight = proposed; position.y = eyeHeight;if(!studio||studio.mode==='tour')camera.position.copy(position); needsRender = true;
+    if (!canStand(walkingWorld(), position.clone().setY(floorY + proposed), proposed, bodyRadius)) { event.target.value = String(eyeHeight); toast('머리 위 장애물 때문에 더 높일 수 없어요.'); return; }
+    eyeHeight = proposed; position.y = eyeY();if(!studio||studio.mode==='tour')camera.position.copy(position); needsRender = true;
     $('eye-value').textContent = $('hud-eye').textContent = `${eyeHeight.toFixed(2)} m`;
     syncProjection();
   });
@@ -504,7 +509,7 @@ async function boot() {
   }
   for(const id of ['projection-mode','display-width','view-distance'])$(id).addEventListener('input',syncProjection);
   $('reset').addEventListener('click', () => {
-    keys.clear(); const [sx,sz]=active.definition.info.spawn || [SPAWN.x,SPAWN.z]; position.set(sx, eyeHeight, sz); camera.position.copy(position);
+    keys.clear(); const [sx,sz]=active.definition.info.spawn || [SPAWN.x,SPAWN.z]; setFloor(0); position.set(sx, eyeY(), sz); camera.position.copy(position);
     camera.rotation.set(0, Math.PI, 0); needsRender = true;
   });
   function resizeViewport() {
@@ -515,25 +520,26 @@ async function boot() {
   window.addEventListener('resize', resizeViewport);
   new ResizeObserver(resizeViewport).observe($('viewport'));
   function enterRoom(room, { capture = true, pose } = {}) {
-    const previous = pose && new THREE.Vector3().fromArray(pose.position).setY(eyeHeight);
+    const previousFloor = floorY; setFloor(room.floor_y ?? 0);
+    const previous = pose && new THREE.Vector3().fromArray(pose.position).setY(eyeY());
     if (previous && canStand(walkingWorld(), previous, eyeHeight, bodyRadius)) {
       position.copy(previous);camera.position.copy(previous);camera.quaternion.fromArray(pose.rotation);
     } else {
       const [x1,z1,x2,z2]=room.bounds_m;
       const cx=(x1+x2)/2,cz=(z1+z2)/2,candidates=[];
       const margin=bodyRadius+.08;
-      for(let z=z1+margin;z<z2-margin;z+=.12)for(let x=x1+margin;x<x2-margin;x+=.12)candidates.push(new THREE.Vector3(x,eyeHeight,z));
+      for(let z=z1+margin;z<z2-margin;z+=.12)for(let x=x1+margin;x<x2-margin;x+=.12)candidates.push(new THREE.Vector3(x,eyeY(),z));
       candidates.sort((a,b)=>Math.hypot(a.x-cx,a.z-cz)-Math.hypot(b.x-cx,b.z-cz));
       // 데이터가 정해 둔 시작점(walk_start_m)이 있고 설 수 있으면 먼저 쓴다. 가운데가 소파 위인 거실처럼
       // 가운데에서 가까운 자리가 가구 뒤가 되는 경우를 피한다(12/6, 168C 구역).
-      const start=Array.isArray(room.walk_start_m)?new THREE.Vector3(room.walk_start_m[0],eyeHeight,room.walk_start_m[1]):null;
+      const start=Array.isArray(room.walk_start_m)?new THREE.Vector3(room.walk_start_m[0],eyeY(),room.walk_start_m[1]):null;
       if(start)candidates.unshift(start);
-      const next=candidates.find(p=>pointInRoom(room,p.x,p.z)&&canStand(walkingWorld(),p,eyeHeight,bodyRadius));if(!next)return false;
+      const next=candidates.find(p=>pointInRoom(room,p.x,p.z)&&canStand(walkingWorld(),p,eyeHeight,bodyRadius));if(!next){setFloor(previousFloor);return false;}
       position.copy(next);camera.position.copy(next);
       let [tx,tz]=room.viewTarget ?? [cx,cz+.8];
       // Prefer a view across the room when its target is on the standing point.
       if(Math.hypot(tx-next.x,tz-next.z)<.6){tx=x2-.35;tz=z2-.35;}
-      camera.lookAt(tx,eyeHeight,tz);
+      camera.lookAt(tx,eyeY(),tz);
     }
     keys.clear();syncProjection();needsRender=true;updateRoom();
     if (capture) startWalking();
@@ -543,10 +549,10 @@ async function boot() {
   // overlaps the body, preferring a spot in the same room so walls are never crossed.
   function settle() {
     if (!active || canStand(walkingWorld(), position, eyeHeight, bodyRadius)) return true;
-    const here = roomAt(active.definition.info.rooms,position.x,position.z);
+    const here = roomAt(active.definition.info.rooms.filter(onLevel),position.x,position.z);
     const inRoom = (p) => !here || pointInRoom(here,p.x,p.z);
     for (const sameRoom of [true, false]) for (let r = 0.1; r <= 2.4; r += 0.1) for (let a = 0; a < 16; a++) {
-      const p = new THREE.Vector3(position.x + Math.cos(a * Math.PI / 8) * r, eyeHeight, position.z + Math.sin(a * Math.PI / 8) * r);
+      const p = new THREE.Vector3(position.x + Math.cos(a * Math.PI / 8) * r, eyeY(), position.z + Math.sin(a * Math.PI / 8) * r);
       if ((sameRoom && !inRoom(p)) || !canStand(walkingWorld(), p, eyeHeight, bodyRadius)) continue;
       position.copy(p); camera.position.copy(p); needsRender = true; updateRoom();
       return true;
@@ -556,15 +562,15 @@ async function boot() {
   // Stand at a chosen viewpoint (e.g. a corner that shows the furniture); false if the body does not fit.
   // `drop` lowers the look target below eye level (0 looks level, as an interior photo would).
   function standAt(x, z, targetX, targetZ, drop = 0.5) {
-    const next = new THREE.Vector3(x, eyeHeight, z);
+    const next = new THREE.Vector3(x, eyeY(), z);
     if (!active || !canStand(walkingWorld(), next, eyeHeight, bodyRadius)) return false;
-    keys.clear(); position.copy(next); camera.position.copy(next); camera.lookAt(targetX, eyeHeight - drop, targetZ);
+    keys.clear(); position.copy(next); camera.position.copy(next); camera.lookAt(targetX, eyeY() - drop, targetZ);
     needsRender = true; updateRoom();
     return true;
   }
   function updateRoom() {
     if (!active) return;
-    const room = roomAt(navigationPlaces(active.definition.info),position.x,position.z);
+    const room = roomAt(navigationPlaces(active.definition.info).filter(onLevel),position.x,position.z);
     $('room').textContent = commonArea?.contains(position.x,position.z) ? '예시 공용부 실제 동과 층 배치 아님' : room?.name_ko ?? '복도 주방 연결 공간';
   }
   let serviceVisible=true;
@@ -589,7 +595,7 @@ async function boot() {
       if (result.changed) { appearance.invalidateShadows(); needsRender = true; }
       if (result.blocked) toast('문이 몸에 닿아 멈췄어요. 조금 물러나 다시 여닫아 주세요.');
     }
-    minimap.update({active,position,yaw:camera.rotation.y,horizontalFov:horizontalFromVertical(camera.fov,camera.aspect),
+    minimap.update({active,position,level:floorY,yaw:camera.rotation.y,horizontalFov:horizontalFromVertical(camera.fov,camera.aspect),
       visible:ready&&!busy&&!commonArea?.contains(position.x,position.z)&&(studio?studio.mode==='tour':walking())});
     if (now-lastHUD >= 100) { if (walking()) { updateRoom(); updateInteraction(); } furnitureInfo.update(); lastHUD=now; }
     if (furnitureInfo.isOpen) furnitureInfo.update();
@@ -605,7 +611,7 @@ async function boot() {
   });
   if (import.meta.env.DEV && params.has('test')) {
     window.__walkthrough = {
-      getState: () => ({ position: position.toArray(), eyeHeight, fov: camera.fov,horizontalFov:horizontalFromVertical(camera.fov,camera.aspect),bodyRadius,headTop:eyeHeight+.12,pitch:camera.rotation.x,
+      getState: () => ({ position: position.toArray(), eyeHeight, floorY, fov: camera.fov,horizontalFov:horizontalFromVertical(camera.fov,camera.aspect),bodyRadius,headTop:eyeHeight+.12,pitch:camera.rotation.x,
         scale: active?.model.scale.toArray(), meshCount: active?.meshCount, locked: controls.isLocked,
         touchWalking: touch.isLocked, touchInput: [touch.forward, touch.right], yaw: camera.rotation.y,
         furnitureInfo: furnitureInfo.inspect(), furnitureTarget: furnitureInfo.target(),
@@ -668,7 +674,7 @@ async function boot() {
       move: (dx, dz) => { moveWithCollisions(walkingWorld(), position, new THREE.Vector3(dx, 0, dz), eyeHeight, bodyRadius); camera.position.copy(position); needsRender = true; },
       look: (yaw, pitch = 0) => { camera.rotation.set(pitch, yaw, 0); needsRender = true; },
       place: (x, z, targetX, targetZ, targetY = 1.1) => {
-        const next = new THREE.Vector3(x, eyeHeight, z);
+        const next = new THREE.Vector3(x, eyeY(), z);
         if (!canStand(walkingWorld(), next, eyeHeight, bodyRadius)) throw new Error('Test position intersects geometry');
         position.copy(next); camera.position.copy(next); camera.lookAt(targetX, targetY, targetZ); needsRender = true;
       },

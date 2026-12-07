@@ -48,7 +48,7 @@ function fallbackSources(info) {
     if (!Array.isArray(p) || p.length < 2 || !p.slice(0, 2).every(Number.isFinite)) return [];
     const room = info.rooms?.[i];
     const width = Math.max(.6, Math.min(1.4, (room?.width_m ?? 2.5) * .55, (room?.depth_m ?? 2.5) * .55));
-    return [{ ...source(`Approximate interior light ${room?.id ?? i}`, [p[0], (info.ceilingHeight_m ?? 2.6) - .12, p[1]], width, 35), basis: 'room_representative_point_appearance_assumption' }];
+    return [{ ...source(`Approximate interior light ${room?.id ?? i}`, [p[0], (p[2] ?? 0) + (info.ceilingHeight_m ?? 2.6) - .12, p[1]], width, 35), basis: 'room_representative_point_appearance_assumption' }];
   });
 }
 

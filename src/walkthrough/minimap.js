@@ -21,7 +21,7 @@ export function createMinimap() {
   const button = host.querySelector('button'), content = host.querySelector('#minimap-content');
   const plan = host.querySelector('svg'), label = host.querySelector('#minimap-room');
   let collapsed = matchMedia('(max-height:520px)').matches;
-  let activeKey = null, roomNodes = new Map(), rooms = [], currentRoomId = null;
+  let activeKey = null, activeLevel = 0, roomNodes = new Map(), rooms = [], currentRoomId = null;
   let furnitureKey = '', doorKey = '', poseKey = '', furnitureLayer, doorLayer, marker, sector;
   let furnitureNodes = new Map();
   const setCollapsed = value => {
@@ -37,10 +37,12 @@ export function createMinimap() {
   });
   setCollapsed(collapsed);
 
-  function rebuild(active) {
-    activeKey = active.key; host.dataset.variant = active.key;
-    host.querySelector('#minimap-variant').textContent = `${active.definition.unitType} ${active.definition.label}`;
-    rooms = navigationPlaces(active.definition.info);
+  // level: 지금 서 있는 층의 바닥 높이(복층 12/7). 그 층의 방과 벽만 그린다.
+  function rebuild(active, level = 0) {
+    activeKey = active.key; activeLevel = level; host.dataset.variant = active.key;
+    const levelName = active.definition.info.levels?.find(l => l.floorY === level)?.name;
+    host.querySelector('#minimap-variant').textContent = `${active.definition.unitType} ${active.definition.label}${levelName ? ` ${levelName}` : ''}`;
+    rooms = navigationPlaces(active.definition.info).filter(r => (r.floor_y ?? 0) === level);
     plan.setAttribute('viewBox',planBounds(rooms).join(' ')); plan.replaceChildren(); roomNodes = new Map();
     for (const room of rooms) {
       const [x,z,x2,z2] = room.bounds_m;
@@ -54,8 +56,8 @@ export function createMinimap() {
     active.model.traverse(object => {
       if (!object.isMesh || active.definition.info.objects[object.userData.object_id]?.category !== 'Structure') return;
       const b = new Box3().setFromObject(object);
-      if (b.min.y > 1 || b.max.y < 1) return;
-      if (active.definition.info.wallSlice) walls.append(svg('path',{d:wallSectionPath(object),fill:'currentColor','fill-rule':'evenodd',stroke:'currentColor','stroke-width':.008}));
+      if (b.min.y > level + 1 || b.max.y < level + 1) return;
+      if (active.definition.info.wallSlice) walls.append(svg('path',{d:wallSectionPath(object, level + 1),fill:'currentColor','fill-rule':'evenodd',stroke:'currentColor','stroke-width':.008}));
       else walls.append(svg('rect',{x:b.min.x,y:b.min.z,width:b.max.x-b.min.x,height:b.max.z-b.min.z}));
     });
     plan.append(walls);
@@ -74,12 +76,12 @@ export function createMinimap() {
     furnitureKey = doorKey = poseKey = ''; currentRoomId = null;
   }
 
-  function update({active,position,yaw,horizontalFov,visible}) {
+  function update({active,position,level = 0,yaw,horizontalFov,visible}) {
     const hidden = !visible || !active;
     if (host.hidden !== hidden) host.hidden = hidden;
     if (host.hidden) return;
-    if (active.key !== activeKey) rebuild(active);
-    const room = roomAt(rooms,position.x,position.z) || roomAt(active.definition.info.rooms,position.x,position.z);
+    if (active.key !== activeKey || level !== activeLevel) rebuild(active, level);
+    const room = roomAt(rooms,position.x,position.z) || roomAt(active.definition.info.rooms.filter(r => (r.floor_y ?? 0) === level),position.x,position.z);
     const id = room?.id || '';
     if (currentRoomId !== id) {
       roomNodes.get(currentRoomId)?.classList.remove('current'); roomNodes.get(id)?.classList.add('current');
@@ -104,8 +106,8 @@ export function createMinimap() {
       }
       furnitureKey = signature;
     }
-    const doors = active.doors.filter(d => d.definition.type === 'hinged');
-    const doorSignature = doors.map(d => d.progress).join(':');
+    const doors = active.doors.filter(d => d.definition.type === 'hinged' && (d.definition.hinge?.[1] ?? 1) >= level && (d.definition.hinge?.[1] ?? 1) < level + 2.5);
+    const doorSignature = level + ':' + doors.map(d => d.progress).join(':');
     if (doorSignature !== doorKey) {
       doorLayer.replaceChildren(...doors.map(d => {
         const [x1,y1,x2,y2] = hingedSegment(d.definition,d.progress);

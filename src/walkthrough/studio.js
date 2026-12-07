@@ -273,12 +273,50 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   function rooms(){return current()?navigationRooms(current().definition.info):[];}
   const room=()=>rooms().find(r=>r.id===roomId)||rooms()[0];
   const places=()=>current()?navigationPlaces(current().definition.info):[];
+  // 복층(12/7): 평면, 장소 목록, 단면 높이는 고른 층(planLevel, 그 층 바닥 높이) 기준이다. 한 층 평형은 늘 0.
+  // 둘러보기에서는 서 있는 층을 따라간다.
+  let planLevel=0,levelKey=null;
+  const levels=()=>current()?.definition.info.levels??null;
+  const onPlanLevel=r=>(r.floor_y??0)===planLevel;
+  const levelPlaces=()=>places().filter(onPlanLevel);
+  const doorOnPlanLevel=d=>!d.hinge||(d.hinge[1]>=planLevel&&d.hinge[1]<planLevel+2.5);
+  const levelBar=document.createElement('div');levelBar.id='studio-levels';levelBar.className='studio-levels';levelBar.setAttribute('role','group');levelBar.setAttribute('aria-label','층 선택');levelBar.hidden=true;
+  $('room-picker').querySelector('label[for="studio-room"]').before(levelBar);
+  // 둘러보기(1인칭) 화면에서는 사이드바가 숨으니 오른쪽 위에 층 이동 버튼을 둔다. 계단 오르기는 아직 없다.
+  const levelJump=document.createElement('button');levelJump.id='level-jump';levelJump.type='button';levelJump.hidden=true;document.body.append(levelJump);
+  levelJump.onclick=()=>{const other=levels()?.find(l=>l.floorY!==planLevel);if(other)setPlanLevel(other.floorY);};
+  function renderLevels(){
+    const list=levels(),other=list?.find(l=>l.floorY!==planLevel);
+    levelJump.hidden=!list||mode!=='tour';if(other)levelJump.textContent=`${other.name}으로 이동`;
+    // 복층은 인테리어로 가는 버튼을 끄고, 위층에서는 현관 공용부(아래층 현관 밖) 버튼도 숨긴다.
+    const upper=Boolean(list)&&planLevel!==0;
+    if(list){commonStart.hidden=upper||mode!=='tour';$('tour-edit').hidden=true;}
+    $('room-edit').disabled=Boolean(list);$('mode-interior').disabled=mode==='complex'||Boolean(list);
+    levelBar.hidden=!list;levelBar.replaceChildren();if(!list)return;
+    for(const l of list){const b=document.createElement('button');b.type='button';b.textContent=l.name;b.dataset.level=String(l.floorY);b.setAttribute('aria-pressed',String(l.floorY===planLevel));b.classList.toggle('selected',l.floorY===planLevel);b.onclick=()=>setPlanLevel(l.floorY);levelBar.append(b);}
+  }
+  // 그 층에서 처음 보여 줄 장소: 아래층은 정해 둔 거실, 위층은 발코니를 뺀 가장 넓은 방.
+  function levelStart(){
+    const list=levelPlaces(),fixed=list.find(p=>p.id===current().definition.info.defaultRoom);if(fixed)return fixed;
+    const size=p=>p.polygon_area_m2??(p.bounds_m[2]-p.bounds_m[0])*(p.bounds_m[3]-p.bounds_m[1]);
+    return [...list].filter(p=>!/balcony/.test(p.kind??'')).sort((a,b)=>size(b)-size(a))[0]??list[0];
+  }
+  function applyPlanLevel(y){planLevel=levels()?.some(l=>l.floorY===y)?y:0;clipping.constant=planLevel+1.35;}
+  function setPlanLevel(y){
+    if(!levels()||y===planLevel)return;
+    applyPlanLevel(y);const start=levelStart();placeId=start.id;roomId=start.source_room_id||start.id;
+    refreshRooms();
+    if(mode==='tour')walk({record:false});
+    else if(mode==='edit')setMode('edit');
+    else{whole=mode==='overview';$('studio-room').value=whole?WHOLE:placeId;roomActions();renderPlan();if(mode==='overview')frame(unitBounds(),true);}
+    status(`${levels().find(l=>l.floorY===planLevel).name}을 보고 있어요.`);dirty(true);
+  }
   const selectedPlace=()=>places().find(p=>p.id===placeId)||room();
   const item=()=>current()?.staging.items.find(i=>i.id===selection&&!i.deleted);
   const key=()=>layoutStorageKey(serviceSelection,current().key,current().definition.info.finishRevision||1);
   function placementRoom(i){const saved=assignments.get(i.id);return rooms().find(r=>r.id===saved)||rooms().find(r=>inside(i,r))||room();}
   const doorAreas=new WeakMap();
-  function clearances(){const definitions=current().definition.doors;if(!doorAreas.has(definitions))doorAreas.set(definitions,doorFootprints(definitions));return doorAreas.get(definitions);}
+  function clearances(){const definitions=current().definition.doors;if(!doorAreas.has(definitions))doorAreas.set(definitions,new Map());const cache=doorAreas.get(definitions);if(!cache.has(planLevel))cache.set(planLevel,doorFootprints(levels()?definitions.filter(doorOnPlanLevel):definitions));return cache.get(planLevel);}
   function warnings(i){return placementWarnings(i,placementRoom(i),current().staging.items,current().staging.obstacles,clearances());}
   function showWarnings(){
     const host=$('placement-warnings');host.replaceChildren();
@@ -301,7 +339,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   }
   function status(text){$('studio-status').textContent=text;}
   function dirty(shadows=false){invalidate(shadows);}
-  function frame(bounds,top=false){const [x1,z1,x2,z2]=bounds,cx=(x1+x2)/2,cz=(z1+z2)/2,span=Math.max(x2-x1,z2-z1);const fit=Math.max(z2-z1,(x2-x1)/camera.aspect)/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)))*1.18;orbit.target.set(cx,.2,cz);camera.up.set(0,1,0);camera.position.set(cx+(top?0:span*.7),top?fit:Math.max(span,fit*.65),cz+(top?.001:span*.8));camera.lookAt(orbit.target);orbit.update();dirty();}
+  function frame(bounds,top=false){const [x1,z1,x2,z2]=bounds,cx=(x1+x2)/2,cz=(z1+z2)/2,span=Math.max(x2-x1,z2-z1);const fit=Math.max(z2-z1,(x2-x1)/camera.aspect)/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)))*1.18;orbit.target.set(cx,planLevel+.2,cz);camera.up.set(0,1,0);camera.position.set(cx+(top?0:span*.7),planLevel+(top?fit:Math.max(span,fit*.65)),cz+(top?.001:span*.8));camera.lookAt(orbit.target);orbit.update();dirty();}
   function setMode(next){
     if(!current())return;
     if(next==='complex'&&viewingHome){
@@ -356,6 +394,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     if(mode==='edit'){selection=current().staging.items.find(i=>!i.deleted&&inside(i,room()))?.id||null;}
     renderPlan();refreshItems();showWarnings();status('');
     if(mode==='interior')resize();
+    renderLevels();
     for(const extension of extensions)extension.onMode?.(mode);
   }
   function roomActions(){
@@ -368,11 +407,14 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   function inside(i,r){return pointInRoom(r,i.x,i.z);}
   function refreshRooms(){
     const value=roomId;
+    // 평면을 바꾸면 아래층부터 본다.
+    if(current().key!==levelKey){levelKey=current().key;applyPlanLevel(0);}
+    renderLevels();
     $('studio-room').replaceChildren();
-    const all=document.createElement('option');all.value=WHOLE;all.textContent='전체 보기 2D/3D 평면';$('studio-room').append(all);
-    for(const r of places()){const o=document.createElement('option');o.value=r.id;o.textContent=r.name_ko;$('studio-room').append(o);}
+    const all=document.createElement('option');all.value=WHOLE;all.textContent=levels()?`${levels().find(l=>l.floorY===planLevel).name} 전체 보기 2D/3D 평면`:'전체 보기 2D/3D 평면';$('studio-room').append(all);
+    for(const r of levelPlaces()){const o=document.createElement('option');o.value=r.id;o.textContent=r.name_ko;$('studio-room').append(o);}
     roomId=rooms().some(r=>r.id===value)?value:(current().definition.info.defaultRoom||rooms()[0].id);
-    if(!places().some(p=>p.id===placeId))placeId=places().find(p=>(p.source_room_id||p.id)===roomId)?.id||places()[0].id;
+    if(!levelPlaces().some(p=>p.id===placeId))placeId=levelPlaces().find(p=>(p.source_room_id||p.id)===roomId)?.id||levelStart().id;
     $('studio-room').value=mode==='overview'&&whole?WHOLE:placeId;
     for(const i of current().staging.items){const k=i.id;if(!assignments.has(k))assignments.set(k,placementRoom(i).id);}
   }
@@ -380,6 +422,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     if(id===WHOLE){serviceSelection.room='';serviceSelection.physicalRoom='';notifySelection();if(mode==='overview'){whole=true;$('studio-room').value=WHOLE;roomActions();renderPlan();frame(unitBounds(),true);status('');}else setMode('overview');return;}
     const place=places().find(p=>p.id===id)||places().find(p=>p.source_room_id===id);
     if(!place)return;
+    if(!onPlanLevel(place)){applyPlanLevel(place.floor_y??0);placeId=place.id;refreshRooms();}
     placeId=place.id;roomId=place.source_room_id||place.id;serviceSelection.room=place.id;serviceSelection.physicalRoom=roomId;notifySelection();whole=false;$('studio-room').value=placeId;roomActions();
     if(mode==='edit')setMode('edit');else{renderPlan();status(`${place.name_ko} 선택됨. 둘러보기 또는 인테리어를 눌러 주세요.`);}
   }
@@ -409,7 +452,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     if(mode==='edit'&&!drag)for(const i of current().staging.items.filter(i=>!i.deleted&&placementRoom(i).id===roomId))for(const [x,z] of corners(i)){b[0]=Math.min(b[0],x);b[1]=Math.min(b[1],z);b[2]=Math.max(b[2],x);b[3]=Math.max(b[3],z);}
     plan.setAttribute('viewBox',drag?.viewBox||`${b[0]-pad} ${b[1]-pad} ${b[2]-b[0]+2*pad} ${b[3]-b[1]+2*pad}`);plan.replaceChildren();
     $('plan-title').textContent=mode==='edit'?`${room().name_ko} 2D 배치도`:'세대 평면';
-    for(const r of mode==='edit'?current().definition.info.rooms:places()){
+    for(const r of mode==='edit'?current().definition.info.rooms:levelPlaces()){
       if(mode==='edit'&&r.id!==roomId)continue;
       const [x,z,x2,z2]=r.bounds_m;const group=svg('g',{'data-room':r.id,class:`plan-room ${r.kind==='balcony'||r.kind==='open_balcony'?'balcony':''} ${r.id===(mode==='edit'?roomId:placeId)&&!(mode==='overview'&&whole)?'active':''}`});
       group.append(r.polygon_m?svg('polygon',{points:r.polygon_m.map(p=>p.join(',')).join(' ')}):svg('rect',{x,y:z,width:x2-x,height:z2-z,rx:.03}),svg('text',{x:(x+x2)/2,y:z+.27,'text-anchor':'middle'},r.id==='entrance'&&current().definition.info.entryReview?'':r.name_ko));
@@ -429,17 +472,18 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
         const walls=svg('g',{class:'plan-walls','fill-rule':'evenodd'});
         current().model.traverse(o=>{
           if(!o.isMesh||current().definition.info.objects[o.userData.object_id]?.category!=='Structure')return;
-          if(!wallPaths.has(o.geometry))wallPaths.set(o.geometry,wallSectionPath(o));
+          if(o.userData.level&&o.userData.level!==(levels()?.find(l=>l.floorY===planLevel)?.level??1))return;
+          if(!wallPaths.has(o.geometry))wallPaths.set(o.geometry,wallSectionPath(o,planLevel+1));
           const d=wallPaths.get(o.geometry);if(d)walls.append(svg('path',{d}));
         });plan.append(walls);
       }
       const hiddenOpenings=interior?.edited?interior.hiddenOpenings():new Set();
       for(const o of current().definition.info.openings ?? []){
-        if(!['window','sliding'].includes(o.kind)||hiddenOpenings.has(o.id))continue;
+        if(!['window','sliding'].includes(o.kind)||hiddenOpenings.has(o.id)||!onPlanLevel(o))continue;
         const [x,z]=o.center_m,dx=o.axis==='x'?o.width_m/2:0,dz=o.axis==='z'?o.width_m/2:0;
         plan.append(svg('line',{x1:x-dx,y1:z-dz,x2:x+dx,y2:z+dz,class:'plan-window'}));
       }
-      for(const door of current().doors.filter(d=>d.definition.type==='hinged'&&!d.disabled)){
+      for(const door of current().doors.filter(d=>d.definition.type==='hinged'&&!d.disabled&&doorOnPlanLevel(d.definition))){
         const [x1,y1,x2,y2]=hingedSegment(door.definition,door.progress);
         plan.append(svg('line',{x1,y1,x2,y2,class:'plan-door-leaf'}));
         if(door.definition.operationBasis==='furnished_reference_plan_image'){
@@ -581,14 +625,16 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   $('nav-plan').onclick=goHome;
   function walk({capture=true,pose,record=true}={}){
     if(record)beginScreen('tour');
-    if(mode==='overview'&&whole)chooseRoom(current().definition.info.defaultRoom);
+    // 복층에서 층 전체를 보던 중이면 그 층의 시작 장소에서 걷는다.
+    if(mode==='overview'&&whole)chooseRoom(levels()?levelStart().id:current().definition.info.defaultRoom);
     setMode('tour');walkStartPlaceId=placeId;
+    if(levels()&&!onPlanLevel(selectedPlace())){applyPlanLevel(selectedPlace().floor_y??0);refreshRooms();}
     const entered=enterRoom(selectedPlace(),{capture,pose});
     if(!entered)status('이 공간에서 안전한 시작 위치를 찾지 못했어요. 다른 장소를 선택해 주세요.');
     if(record)saveScreen();
     return entered;
   }
-  const placeHere=()=>places().find(p=>pointInRoom(p,camera.position.x,camera.position.z))??null;
+  const placeHere=()=>levelPlaces().find(p=>pointInRoom(p,camera.position.x,camera.position.z))??null;
   // 둘러보기에서 편집으로 넘어갈 때 지금 자리와 방향을 기억한다.
   function rememberTour(){
     const here=placeHere();
@@ -597,6 +643,8 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   }
   function enterInterior(tab=interior.tab){
     if(mode==='interior'&&!urlHasOverlay())return;
+    // 복층 인테리어는 아직 없다(12/7). 인테리어 화면의 평면과 구조 편집이 한 층 기준이라 두 층이 겹쳐 보인다.
+    if(levels()){status('복층 인테리어는 준비 중이에요. 평면과 둘러보기로 두 층을 볼 수 있어요.');return;}
     let place=mode==='complex'||mode==='overview'&&whole?null:selectedPlace();
     if(mode==='tour')place=placeHere()??place;
     beginScreen('interior');

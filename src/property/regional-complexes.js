@@ -14,11 +14,12 @@ const ACRO_CATALOG_SLUG = 'seoul-seocho-acro-river-park';
 const previewUrl = (slug, unitId) => new URL(`../../assets/location/regional-complexes/${slug}/previews/${unitId}.webp`, import.meta.url).href;
 const siteContextUrl = (slug) => new URL(`../../assets/location/regional-complexes/${slug}/site-context.json`, import.meta.url).href;
 const surroundingsUrl = (slug) => new URL(`../../assets/location/regional-complexes/${slug}/surroundings-context.json`, import.meta.url).href;
-// 복층(levels가 2개 이상)은 층 전환을 만들 때까지 넣지 않는다(12/7 registry부터 status가 structure로 바뀜).
+// 복층(levels가 2개 이상)은 아크로리버파크만 넣는다(12/7 아래층/위층 전환). 지역 단지에는 아직 복층이 없어 빼 둔다.
 const singleLevel = (unit) => (unit.levels?.length ?? 1) <= 1;
-const usable = (unit) => ['structure', 'finished'].includes(unit.status) && singleLevel(unit);
-// 아크로리버파크 카탈로그 평형 원본 항목. 호수 연결은 unit-catalog.js가 한다.
-export const ACRO_CATALOG_UNITS = Object.freeze((registry.complexes.find((complex) => complex.slug === ACRO_CATALOG_SLUG)?.units ?? []).filter(usable));
+const built = (unit) => ['structure', 'finished'].includes(unit.status);
+const usable = (unit) => built(unit) && singleLevel(unit);
+// 아크로리버파크 카탈로그 평형 원본 항목(복층 포함). 호수 연결은 unit-catalog.js가 한다.
+export const ACRO_CATALOG_UNITS = Object.freeze((registry.complexes.find((complex) => complex.slug === ACRO_CATALOG_SLUG)?.units ?? []).filter(built));
 
 export const REGIONAL_COMPLEXES = Object.freeze(registry.complexes.filter((complex) => complex.slug !== ACRO_CATALOG_SLUG && complex.units.some(usable)).map((complex) => {
   const units = complex.units.filter(usable).map((unit) => ({

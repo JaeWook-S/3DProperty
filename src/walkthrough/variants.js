@@ -35,8 +35,9 @@ const definitions = {
 };
 // 구조 평형(아크로리버파크 호수용 52개, 지역 단지 평형)은 수가 많아서, 모델 정보와 3D 파일 주소를 그 평면을
 // 처음 열 때(load) 불러온다. 첫 화면에서 한꺼번에 받으면 시작이 느려진다.
-const lazyInfo = import.meta.glob(['../../assets/models/*/*/catalog-structure-v1/model-info.json', '../../assets/models/acro-river-park/*/archisketch-structure-v1/*/model-info.json'], { import: 'default' });
-const lazyGlb = import.meta.glob(['../../assets/models/*/*/catalog-structure-v1/*.glb', '../../assets/models/acro-river-park/*/archisketch-structure-v1/*/*.glb'], { query: '?url', import: 'default' });
+// 복층 평형(12/7)은 catalog-duplex-v1에 있고 모델 정보에 층별 방(levels)이 들어 있다.
+const lazyInfo = import.meta.glob(['../../assets/models/*/*/catalog-structure-v1/model-info.json', '../../assets/models/*/*/catalog-duplex-v1/model-info.json', '../../assets/models/acro-river-park/*/archisketch-structure-v1/*/model-info.json'], { import: 'default' });
+const lazyGlb = import.meta.glob(['../../assets/models/*/*/catalog-structure-v1/*.glb', '../../assets/models/*/*/catalog-duplex-v1/*.glb', '../../assets/models/acro-river-park/*/archisketch-structure-v1/*/*.glb'], { query: '?url', import: 'default' });
 function lazyDefinition({ dir, glbName, unitType, ...fields }) {
   const readInfo = lazyInfo[`../../${dir}/model-info.json`], readUrl = lazyGlb[`../../${dir}/${glbName}`];
   if (!readInfo || !readUrl) return null;
@@ -60,7 +61,8 @@ const formLabel = (form) => (form === 'basic' ? '기본형' : '확장형');
 for (const model of ACRO_STRUCTURE_MODELS) {
   const definition = lazyDefinition({ dir: model.modelDir, glbName: model.glbName, unitType: model.label, label: formLabel(model.form),
     unitOnly: true, area: { supplyM2: model.supplyM2, exclusiveM2: model.exclusiveM2 },
-    note: `아크로리버파크 ${model.label} ${formLabel(model.form)}. 아키스케치 도면 좌표로 만든 구조입니다. 천장 ${model.ceilingM}m.` });
+    duplex: model.levels > 1,
+    note: `아크로리버파크 ${model.label} ${formLabel(model.form)}. 아키스케치 도면 좌표로 만든 구조입니다. 천장 ${model.ceilingM}m.${model.levels > 1 ? ' 복층이며 두 층의 외곽을 맞춰 층고 2.9m(가정)로 쌓았고 계단은 단순화했습니다.' : ''}` });
   if (definition) definitions[model.variant] = definition;
 }
 // 지역 등록 단지 평형. regional에 단지 id가 있고, 아크로리버파크 평면 목록에는 넣지 않는다.

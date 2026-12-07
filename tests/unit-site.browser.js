@@ -39,12 +39,11 @@ test('site selection exposes real households, guarded variants and consistent pa
   // The catalog type wins over the sent 168C; its own structure models replace the unrelated 168C variant.
   await expect(frame.locator('#tour-variant')).toBeVisible();await expect(frame.locator('#tour-variant [aria-pressed="true"]')).toHaveAttribute('data-variant','110g-expanded-catalog');
   await expect.poll(async()=>(await state()).selection.unitType).toBe('110.66G');
-  // An unprepared household keeps the same button; pressing it says the plan is being prepared.
+  // 12/7: duplex households have plans now (S9). 106동 803호 (225.87B) shows form tabs and its plan opens without a "준비 중" notice.
   await send({locationId:'acro-river-park',building:'106',floor:8,unit:'803'});
-  await expect(frame.locator('#tour-unit')).toContainText('225.87B');await expect(frame.locator('#tour-variant')).toBeHidden();
-  await expect(frame.locator('#tour-plan')).toBeEnabled();await frame.locator('#tour-plan').click();
-  await expect(frame.locator('#tour-notice')).toHaveText('106동 803호 평면은 준비 중입니다.');
-  expect(await page.evaluate(()=>window.messages.filter(m=>m.type==='cortex:open-plan'&&m.selection.building==='106').length)).toBe(0);
+  await expect(frame.locator('#tour-unit')).toContainText('225.87B');await expect(frame.locator('#tour-variant')).toBeVisible();
+  await expect(frame.locator('#tour-plan')).toBeEnabled();await frame.locator('#tour-plan').click();await expect(frame.locator('#tour-notice')).toBeHidden();
+  await expect.poll(()=>page.evaluate(()=>window.messages.filter(m=>m.type==='cortex:open-plan'&&m.selection.building==='106'&&m.selection.unit==='803').length)).toBe(1);
   await send({locationId:'acro-river-park',building:'100',floor:3,unit:'305',sampleVariant:'112a-basic-archisketch'});
   await expect(frame.locator('#tour-variant [aria-pressed="true"]')).toHaveAttribute('data-variant','168c-basic-archisketch');
   await expect(frame.locator('#tour-plan')).toBeEnabled();

@@ -38,7 +38,7 @@ export const ACRO_STRUCTURE_MODELS = Object.freeze([
     const form = unit.area_type === '기본형' ? 'basic' : 'expanded';
     return structureModel({ variant: `${unit.label.toLowerCase()}-${form}-catalog`, label: unit.label, form,
       ceilingM: unit.ceiling_height_m ?? 2.6, supplyM2: unit.supply_m2, exclusiveM2: unit.exclusive_m2,
-      modelDir: unit.suggested_app_path.replace(/\/$/, ''), glbName: unit.glb.split('/').pop() });
+      modelDir: unit.suggested_app_path.replace(/\/$/, ''), glbName: unit.glb.split('/').pop(), levels: unit.levels?.length ?? 1 });
   }),
 ]);
 function structureVariants(type) {

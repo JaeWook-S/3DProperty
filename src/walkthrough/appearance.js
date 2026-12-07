@@ -80,7 +80,7 @@ export function setupAppearance(renderer, scene, camera) {
     interiorRig.setModel(info);
     const positions=info.lightPositions || defaultLightPositions;activeLightCount=positions.length;
     while(lights.length<positions.length){const light=new THREE.PointLight(0xffe9cc,6,7,2);scene.add(light);lights.push(light);}
-    lights.forEach((light,i)=>{light.visible=i<positions.length;if(light.visible)light.position.set(positions[i][0],(info.ceilingHeight_m??2.6)-.2,positions[i][1]);});
+    lights.forEach((light,i)=>{light.visible=i<positions.length;if(light.visible)light.position.set(positions[i][0],(positions[i][2]??0)+(info.ceilingHeight_m??2.6)-.2,positions[i][1]);});
     const b=info.bounds_m || [0,0,14,9],cx=(b[0]+b[2])/2,cz=(b[1]+b[3])/2;
     modelOffset=[cx-7,cz-4.5];sun.target.position.set(cx,0,cz);
     const half=Math.max(10,(b[2]-b[0])/2+2);Object.assign(sun.shadow.camera,{left:-half,right:half,top:half,bottom:-half,far:50});sun.shadow.camera.updateProjectionMatrix();

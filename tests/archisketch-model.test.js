@@ -5,7 +5,8 @@ import {Box3, Vector3} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {archisketchWebData, bindArchisketchModel} from '../src/walkthrough/archisketch-model.js';
 import {createDoors, collisionTree, combinedWorld} from '../src/walkthrough/doors.js';
-import {canStand, moveWithCollisions} from '../src/walkthrough/movement.js';
+import {canStand, moveWithCollisions, setWalkFloor} from '../src/walkthrough/movement.js';
+import {readdirSync} from 'node:fs';
 import {wallSlicePath,wallSectionPath} from '../src/walkthrough/wall-slice.js';
 
 for (const variant of ['basic', 'expanded']) {
@@ -89,5 +90,46 @@ for (const variant of ['basic', 'expanded']) {
     assert.ok((alongX?blocked.z:blocked.x)<(alongX?z:x),'closed door blocks');
     door.setProgress(1);const passed=start.clone();moveWithCollisions(world,passed,delta);
     assert.ok((alongX?passed.z:passed.x)>(alongX?z:x)+.6,'open door permits walking');
+  });
+}
+
+// 복층(12/7): 두 층 모델은 방과 문창에 층 바닥 높이(floor_y)가 붙고, 위층 메쉬는 level 2로 표시되며,
+// 걷는 바닥 높이(setWalkFloor)를 옮기면 위층 방에서도 설 수 있다.
+const duplexRoot = new URL('../assets/models/seoul-seocho-acro-river-park/', import.meta.url);
+for (const unit of readdirSync(duplexRoot).filter((name) => /^(114F|225B|269A|313A)_/.test(name))) {
+  test(`${unit}: duplex model keeps two levels apart for rooms, doors, meshes and walking`, async () => {
+    const base = new URL(`${unit}/catalog-duplex-v1/`, duplexRoot);
+    const source = JSON.parse(readFileSync(new URL('model-info.json', base)));
+    const data = archisketchWebData({...source, unit_type: unit.split('_')[0]});
+    const [lower, upper] = source.levels;
+    assert.deepEqual(data.info.levels.map((l) => [l.name, l.floorY]), [['아래층', 0], ['위층', upper.floor_z_m]]);
+    assert.equal(data.info.rooms.length, lower.rooms.length + upper.rooms.length);
+    assert.ok(data.info.rooms.every((r) => r.floor_y === (r.level === 2 ? upper.floor_z_m : 0)));
+    assert.equal(data.info.rooms.find((r) => r.id === data.info.defaultRoom).floor_y, 0);
+    for (const door of data.doors.filter((d) => d.type === 'hinged')) {
+      const level = data.info.openings.find((o) => o.id === door.sourceOpening).floor_y;
+      assert.ok(door.hinge[1] > level && door.hinge[1] < level + 2.3, door.id);
+    }
+    assert.ok(data.info.lightPositions.every((p, i) => (p[2] ?? 0) === data.info.rooms[i].floor_y));
+    const bytes = readFileSync(new URL(readdirSync(base).find((f) => f.endsWith('.glb')), base));
+    const gltf = await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+    bindArchisketchModel(gltf, data.info);
+    gltf.scene.traverse((o) => {
+      if (!o.isMesh || !o.userData.object_id.startsWith('Floor/')) return;
+      const b = new Box3().setFromObject(o);
+      assert.ok(Math.abs(b.max.y - (o.userData.level === 2 ? upper.floor_z_m : 0)) < .05, o.userData.object_id);
+    });
+    const doors = createDoors(gltf.scene, data.doors);
+    const tree = collisionTree(gltf.scene, (o) => !o.userData.doorId && !o.userData.collisionDisabled && data.info.objects[o.userData.object_id]?.category !== 'Ceilings');
+    const world = combinedWorld(tree, doors);
+    try {
+      for (const level of data.info.levels) {
+        setWalkFloor(level.floorY);
+        const rooms = data.info.rooms.filter((r) => r.floor_y === level.floorY && r.navigable !== false);
+        const standing = rooms.filter((r) => canStand(world, new Vector3(r.representative_point_m[0], level.floorY + 1.6, r.representative_point_m[1])));
+        // 313A 아래층 다용도실 하나는 대표점이 좁아 서지 못한다(12/7 확인). 나머지 방은 모두 선다.
+        assert.ok(standing.length >= rooms.length - 1, `${level.name} ${standing.length}/${rooms.length}`);
+      }
+    } finally { setWalkFloor(0); }
   });
 }

@@ -120,3 +120,33 @@ test.describe('short touch viewport',()=>{
   await page.screenshot({path:info.outputPath('04-landscape-minimap.png')});
  });
 });
+
+// 복층(12/7): 아래층/위층을 바꾸면 평면, 장소 목록, 미니맵이 그 층만 보이고, 위층 둘러보기는 바닥 높이 2.9m 위에 선다.
+test('duplex units switch levels in the plan, the room list, the minimap and the walking height',async({page})=>{
+ test.setTimeout(240000);
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('/?studio=1&variant=114f-basic-catalog&entry=overview&test=1&quality=light');
+ await expect(page.locator('body')).toHaveAttribute('data-load-state','ready',{timeout:120000});
+ await expect(page.locator('body')).toHaveAttribute('data-studio-mode','overview');
+ const levels=page.locator('#studio-levels button');
+ await expect(levels).toHaveText(['아래층','위층']);
+ await expect(levels.nth(0)).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('#room-edit')).toBeDisabled();
+ expect((await page.locator('#layout-plan .plan-room text').allTextContents()).every(n=>n.startsWith('아래층'))).toBe(true);
+ await levels.nth(1).click();
+ await expect(levels.nth(1)).toHaveAttribute('aria-pressed','true');
+ const planNames=await page.locator('#layout-plan .plan-room text').allTextContents();
+ expect(planNames.length).toBeGreaterThan(3);expect(planNames.every(n=>n.startsWith('위층'))).toBe(true);
+ expect((await page.locator('#studio-room option').allTextContents()).slice(1).every(n=>n.startsWith('위층'))).toBe(true);
+ await page.locator('#room-walk').click();
+ await expect.poll(async()=>(await state(page)).floorY).toBe(2.9);
+ const upper=await state(page);expect(upper.position[1]).toBeCloseTo(2.9+upper.eyeHeight,5);expect(upper.standing).toBe(true);
+ await expect(page.locator('#minimap-room')).toContainText('위층');
+ await expect(page.locator('#common-area-start')).toBeHidden();
+ await expect(page.locator('#level-jump')).toHaveText('아래층으로 이동');
+ await page.evaluate(()=>document.exitPointerLock?.());await expect.poll(async()=>(await state(page)).locked).toBe(false);
+ await page.locator('#level-jump').click();
+ await expect.poll(async()=>(await state(page)).floorY).toBe(0);
+ await expect(page.locator('#minimap-room')).toContainText('아래층');
+ expect(errors).toEqual([]);
+});

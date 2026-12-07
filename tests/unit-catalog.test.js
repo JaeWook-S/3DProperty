@@ -4,7 +4,7 @@ import {existsSync, readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {
   getBuildingUnits, getFloorUnits, lookupUnit, getUnitModelVariants, variantForUnit,
-  UNIT_CATALOG_SOURCE,
+  UNIT_CATALOG_SOURCE, ACRO_STRUCTURE_MODELS,
 } from '../src/property/unit-catalog.js';
 import {ACRO_CATALOG_UNITS, REGIONAL_COMPLEXES, regionalComplex, regionalSite} from '../src/property/regional-complexes.js';
 import {fileURLToPath} from 'node:url';
@@ -96,9 +96,9 @@ test('finished models stay on reviewed exact matches while other types open cata
     }
   }
   assert.deepEqual(counts, {'168C': 19, '112A': 190});
-  // 모델이 없는 17호: 복층 도면(114F, 225B, 269A, 313A). 318.75B-3은 B-2 모델을 임시로 쓴다.
-  assert.equal(structure, 1612 - 209 - 17);
-  assert.equal(none, 17);
+  // 12/7 복층(114F, 225B, 269A, 313A) 17호도 복층 모델을 연결해 모든 호수에 평면이 있다. 318.75B-3은 B-2 모델을 임시로 쓴다.
+  assert.equal(structure, 1612 - 209);
+  assert.equal(none, 0);
 });
 
 test('building 101 retains its 110 actual catalog units and opens their catalog structure models', () => {
@@ -120,11 +120,16 @@ test('building 101 retains its 110 actual catalog units and opens their catalog 
   }
 });
 
-test('types with one catalog layout fall back to it, and split duplex drawings stay unprepared', () => {
+test('types with one catalog layout fall back to it, and duplex types open their two-level models', () => {
   const first = type => allUnits().find(row => row.type === type);
   assert.deepEqual([...getUnitModelVariants(first('80.54B'))], ['80b-basic-catalog']);
   assert.equal(variantForUnit(first('80.54B'), '168c-expanded-archisketch'), '80b-basic-catalog');
-  for (const type of ['114.2F', '225.87B', '269.16A', '313.8A']) assert.deepEqual(getUnitModelVariants(first(type)), [], type);
+  for (const [type, label] of [['114.2F', '114f'], ['225.87B', '225b'], ['269.16A', '269a'], ['313.8A', '313a']]) {
+    assert.deepEqual([...getUnitModelVariants(first(type))], [`${label}-basic-catalog`, `${label}-expanded-catalog`], type);
+  }
+  const duplex = ACRO_STRUCTURE_MODELS.filter((model) => model.levels > 1);
+  assert.equal(duplex.length, 8);
+  assert.ok(duplex.every((model) => model.modelDir.endsWith('/catalog-duplex-v1') && model.glbName.endsWith('-duplex.glb')));
 });
 
 test('floor lookup agrees with every source unit and accepts only exact floor values', () => {
@@ -221,10 +226,11 @@ test('readonly results prevent callers from changing future selections or suppor
 });
 
 // 12/7 registry: 복층 8개가 status structure로 바뀌었지만 층 전환 전까지는 빼고, 지역 단지 6곳은 단지투어 데이터를 가진다.
-test('regional registry keeps duplex types out and exposes site-tour data for the six regional complexes', async () => {
-  assert.equal(ACRO_CATALOG_UNITS.length, 45);
-  assert.ok(ACRO_CATALOG_UNITS.every((unit) => (unit.levels?.length ?? 1) === 1));
-  assert.ok(!ACRO_CATALOG_UNITS.some((unit) => /^(114F|225B|269A|313A)_/.test(unit.unit_id)));
+test('Acro catalog includes the eight duplex units, regional complexes stay single-level, and site-tour data loads', async () => {
+  assert.equal(ACRO_CATALOG_UNITS.length, 53);
+  const duplex = ACRO_CATALOG_UNITS.filter((unit) => (unit.levels?.length ?? 1) > 1).map((unit) => unit.unit_id.split('_').slice(0, 2).join('_')).sort();
+  assert.deepEqual(duplex, ['114F_basic', '114F_expanded', '225B_basic', '225B_expanded', '269A_basic', '269A_expanded', '313A_basic', '313A_expanded']);
+  assert.ok(REGIONAL_COMPLEXES.every((complex) => complex.units.length > 0));
   const ready = REGIONAL_COMPLEXES.filter((complex) => complex.siteReady).map((complex) => complex.id).sort();
   assert.deepEqual(ready, ['busan-haeundae-ipark', 'daegu-beomeo-doosan-weve-zenith', 'daejeon-doryong-smartcity-2',
     'gyeonggi-bundang-parkview', 'incheon-songdo-thesharp-firstworld', 'seoul-mapo-raemian-prugio']);

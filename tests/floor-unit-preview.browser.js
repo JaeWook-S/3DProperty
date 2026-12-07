@@ -18,7 +18,7 @@ for(const width of [1440,390])test(`floor unit previews, state and on-demand nav
  try{
   await page.goto('http://127.0.0.1:5185/?test=1&locationId=acro-river-park&building=105&floor=3&serviceView=site');
   await expect(site.locator('body')).toHaveAttribute('data-load-state','ready',{timeout:90000});
-  for(const [building,floor,total,units] of [['105',3,7,['301','302','303','304']],['112',3,6,['301','302','303','304','305','306']],['104',16,6,['1601','1602','1603','1604','1605','1606']],['106',8,6,['801','802','804','805','806']],['100',3,5,['301','302','303','304','305']]]){
+  for(const [building,floor,total,units] of [['105',3,7,['301','302','303','304','305','306','307']],['112',3,6,['301','302','303','304','305','306']],['104',16,6,['1601','1602','1603','1604','1605','1606']],['106',8,6,['801','802','803','804','805','806']],['100',3,5,['301','302','303','304','305']]]){
    await site.locator('#tour-building').selectOption(building);await site.locator(`#tour-floor-rail [data-floor="${floor}"]`).click();
    await expect(site.locator('#floor-units-count')).toHaveText(`${building}동 ${floor}층 ${total}세대`);
    expect(await site.locator('#tour-unit-list [data-plan-ready="true"]').evaluateAll(nodes=>nodes.map(n=>n.dataset.unit))).toEqual(units);
@@ -50,12 +50,11 @@ for(const width of [1440,390])test(`floor unit previews, state and on-demand nav
   await choose('302','기본형');await site.locator('#tour-plan').click();await expect(page.locator('#plan-name')).toHaveText('112A 기본형 105동 302호');
   await page.locator('[data-service-view="site"]').click();await choose('303');await expect(pressedVariant()).toHaveAttribute('data-variant','112a-basic-archisketch');
   await choose('301');await planImage.scrollIntoViewIfNeeded();await expect(planImage).toHaveAttribute('src',/\/previews\/acro-types\/112B_basic\.webp$/);await expect.poll(()=>planImage.evaluate(i=>i.complete&&i.naturalWidth>0)).toBe(true);
-  // An unprepared household: the neutral plan drawing, no form tabs, and "준비 중" from both actions.
-  await choose('305');await expect(site.locator('#tour-notice')).toHaveText('105동 305호 평면은 준비 중입니다.');await expect(site.locator('#tour-notice')).toBeHidden({timeout:6000});
-  await expect(site.locator('#tour-unit-plan .floor-plan-placeholder')).toBeVisible();await expect(site.locator('#tour-variant')).toBeHidden();
-  await expect(site.locator('#tour-plan')).toBeEnabled();await site.locator('#tour-plan').click();await expect(site.locator('#tour-notice')).toBeVisible();
+  // 12/7: the duplex types (114F, 225B, 269A, 313A) have plans, so every Acro household opens with form tabs and no "준비 중" notice.
+  await choose('305');await expect(site.locator('#tour-variant')).toBeVisible();await expect(site.locator('#tour-notice')).toBeHidden();
+  await expect(planImage).toHaveAttribute('src',/\/previews\/acro-types\/114F_(basic|expanded)\.webp$/);await expect.poll(()=>planImage.evaluate(i=>i.complete&&i.naturalWidth>0)).toBe(true);
   await site.locator('#tour-building').selectOption('109');await site.locator('#tour-floor-rail [data-floor="38"]').click();await expect(option('3801')).toHaveAttribute('data-plan-ready','true');await choose('3801');await expect(planImage).toHaveAttribute('src',/\/previews\/acro-types\/318B-2_(basic|expanded)\.webp$/);
-  await site.locator('#tour-building').selectOption('104');await site.locator('#tour-floor-rail [data-floor="32"]').click();await expect(site.locator('#tour-unit-list [data-plan-ready="true"]')).toHaveCount(0);await expect(site.locator('#tour-unit-list [role=option]')).toHaveCount(1);
+  await site.locator('#tour-building').selectOption('104');await site.locator('#tour-floor-rail [data-floor="32"]').click();await expect(site.locator('#tour-unit-list [data-plan-ready="true"]')).toHaveCount(1);await expect(site.locator('#tour-unit-list [role=option]')).toHaveCount(1);
   await site.locator('#tour-building').selectOption('112');await site.locator('#tour-floor-rail [data-floor="3"]').click();await site.locator('#tour-unit').click();await page.screenshot({path:info.outputPath('112-floor3-all-households.png')});await page.keyboard.press('Escape');await expect(site.locator('#tour-unit-list')).toBeHidden();
   expect(await siteFrame().evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   report.selection=await serviceState();expect(report.selection.renovationState).toBe('unknown');expect(report.errors).toEqual([]);expect(report.api).toEqual([]);report.passed=true;
