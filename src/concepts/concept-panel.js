@@ -3,11 +3,12 @@ import { FURNITURE, piecesOf, expandPlacement } from './furniture-spec.js';
 import { planConcept, summarize, rankConcepts, checkNeeds, pickPalette, CLEARANCE_WARNING } from './planner.js';
 import { buildFurniture, applyPalette, KIT_KINDS, MATERIALS } from './kit.js';
 import { createWalkThemes } from './walk-themes.js';
-import { planDressing, createDressing } from './dressing.js';
+import { styleProps, createDressing } from './dressing.js';
+import { createModelTints } from './model-tints.js';
 import { corners } from '../walkthrough/layout.js';
 import { rememberTheme } from '../walkthrough/my-home.js';
 import { coordinateConceptInput, conceptRoomId } from './coordinate-plan.js';
-import { conceptForTour } from './tour-furniture-spec.js';
+import { tourLook, tourLighting, conceptForTour } from './tour-furniture-spec.js';
 import { installTourTemplates, tourFurnitureLoadError, tourProp, loadTourFurniture, tourFurnitureNames, tourFurnitureLoaded } from './tour-furniture.js';
 import { themeFinishes168c } from '../interior/theme-finishes.js';
 import { TOURS } from '../house-tours/tours.js';
@@ -22,9 +23,6 @@ const $ = (id) => document.getElementById(id);
 const UNIT_BOUNDS = [-0.2, -0.2, 13.8, 10.3];
 const STORAGE_KEY = (variant) => `cortex-concept-v1:${variant}`;
 const LIGHTING_LABELS = { day: '낮', sunset: '해질녘', night: '밤' };
-// Model materials repainted with the palette (names from the GLB): kept furniture fabrics
-// and the plaster walls.
-const MODEL_TINTS = [[/Oatmeal textile/, 'fabric2'], [/Warm greige panels/, 'fabric'], [/Warm ivory plaster/, 'wall']];
 const params = new URLSearchParams(location.search);
 
 const templates = new Map();
@@ -90,7 +88,9 @@ export function createConceptStudio(hooks) {
     ? hooks.current().definition.info.variant : is168c() ? '168c-expanded' : variant();
   // 168C 확장형 (우리 집) takes themes too; its 기본형 does not.
   const is168c = () => hooks.current().definition.unitType === '168C' && hooks.current().definition.info.variant === 'expanded';
-  const supported=()=>!hooks.current().definition.structureOnly&&(hooks.current().definition.unitType!=='168C'||is168c());
+  // Finished plans take themes (168C only as 확장형), and so do the regional units with zones
+  // of their own (src/concepts/unit-zones.js), which are structure models.
+  const supported=()=>hooks.current().definition.themeable===true||(!hooks.current().definition.structureOnly&&(hooks.current().definition.unitType!=='168C'||is168c()));
   const modelRoomId=id=>conceptRoomId(id,hooks.current().definition.info);
   const scope = () => hooks.layoutScope || variant();
   const storedScope=()=>scope().startsWith('unit:')?scope():variant();
@@ -124,6 +124,23 @@ export function createConceptStudio(hooks) {
     return new Map(CONCEPTS.map((concept) => [concept.id, summarize(plan(concept).placements, concept.keep)]));
   }
   const ranked = () => rankConcepts({ household: state.household, mood: state.mood }, summaries());
+  // 컨셉 보기 lists the 집들이 themes (2026-12-07): a card applies that 집들이's own furniture,
+  // layout, colours and lighting, the same theme its 집들이 page applies. The household and
+  // mood filters rank the concept each 집들이 is built on; a 집들이 in the chosen mood comes
+  // first among equals, and the list keeps the 집들이 order (featured first) otherwise.
+  const tourName = (tour) => tour.title.split(',')[0].trim();
+  const tourLine = (tour) => tour.title.split(',').slice(1).join(',').trim();
+  function rankedTours() {
+    const byConcept = new Map(ranked().map((rank) => [rank.concept.id, rank]));
+    return TOURS.map((tour, index) => ({ tour, index, rank: byConcept.get(tour.concept) })).filter((entry) => entry.rank)
+      .map((entry) => ({ ...entry, score: entry.rank.score + (state.mood && PALETTES[entry.tour.palette].mood === state.mood ? 0.5 : 0) }))
+      .sort((a, b) => b.score - a.score || a.index - b.index);
+  }
+  function applyTour(tour) {
+    const done = apply(tour.concept, tour.palette, { tour: tour.id });
+    setLighting(tourLighting(tour, is168c()));
+    return done;
+  }
 
   // --- 168C room finishes (src/interior/theme-finishes.js) --------------------------------
   // On 168C a theme brings real finish products per room instead of the whole-home wall tint and
@@ -146,20 +163,9 @@ export function createConceptStudio(hooks) {
     state.themeRecord.delete(scope());
   }
 
-  // --- material tints for model furniture a concept keeps --------------------------------
-  const originalTints = new Map();
-  function tintModel(colors) {
-    hooks.current().model.traverse((object) => {
-      if (!object.isMesh || object.userData.surfaceOverride || object.userData.renderBatch) return;
-      for (const material of [].concat(object.material)) {
-        const match = MODEL_TINTS.find(([pattern]) => pattern.test(material.name));
-        if (!match) continue;
-        if (!originalTints.has(material)) originalTints.set(material, material.color.clone());
-        const color = colors?.[match[1]];
-        if (color) material.color.set(color); else material.color.copy(originalTints.get(material));
-      }
-    });
-  }
+  // --- material tints: kept furniture, plaster walls, and a 집들이's doors, frames and kitchen ---
+  const modelTints = createModelTints();
+  const tintModel = (colors, look = null) => modelTints.paint(hooks.current().model, colors, look);
   // Styling props (art, curtains, lamps) follow the applied concept and its palette.
   const dressing = createDressing();
   const seedOf = (id) => [...id].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) % 997, 7);
@@ -168,22 +174,25 @@ export function createConceptStudio(hooks) {
     if (!applied) { dressing.clear(active.model); return; }
     const concept = conceptForTour(CONCEPTS.find((c) => c.id === applied.concept), applied.tour);
     const kept = active.staging.items.filter((i) => !i.id.startsWith('added-') && concept.keep.includes(i.kind)).map((i) => ({ ...i, ...i.initial }));
-    const placements = plan(concept).placements.map((item) => ({ ...item, room: modelRoomId(item.room) }));
-    const props = planDressing(placements.map(p => ({ ...p, kind: FURNITURE[p.kind]?.baseKind ?? p.kind })), hooks.rooms(), { kept, doors: active.definition.doors, seed: seedOf(concept.id) });
+    // Frames keep off the plan's windows and doors (definition.info.openings).
+    const props = styleProps(plan(concept).placements, active.definition, { kept, seed: seedOf(concept.id), rooms: hooks.rooms() });
     dressing.build(active.model, props, PALETTES[applied.palette].colors, (prop) => tourProp(applied.tour, prop.kind, prop));
   }
   function paint() {
     const applied = appliedHere();
     if (applied) applyPalette(PALETTES[applied.palette].colors);
     dress(applied);
-    tintModel(applied ? { ...PALETTES[applied.palette].colors, wall: is168c() ? undefined : PALETTES[applied.palette].wall } : null);
+    tintModel(applied ? { ...PALETTES[applied.palette].colors, wall: is168c() ? undefined : PALETTES[applied.palette].wall } : null, applied?.tour ? tourLook(applied.tour) : null);
     hooks.invalidate();
   }
   // The viewer's finish presets reset material colors; repaint once a finish settles.
   new MutationObserver(() => {
+    if (!['ready', 'error'].includes(document.body.dataset.finishState)) return;
+    // The preset has just put its own colours and textures back on the doors, frames and counters.
+    modelTints.forgetLook();
     // A finish change without an active concept must keep its own authored color.
     // Otherwise the first oak tint is captured as the model's original wall.
-    if (supported() && appliedHere() && ['ready', 'error'].includes(document.body.dataset.finishState)) paint();
+    if (supported() && appliedHere()) paint();
   }).observe(document.body, { attributes: true, attributeFilter: ['data-finish-state'] });
 
   function setFinish(finish) {
@@ -205,9 +214,12 @@ export function createConceptStudio(hooks) {
   // concept and then place the walker themselves); staged previews stay out of the theme
   // history. `tour` is the 집들이 the theme was taken from.
   // 집들이 가구는 처음부터 받지 않는다(12/6). 그 집들이에 쓰이는 가구와 소품 파일만 적용 직전에 받는다.
+  // What the theme places on THIS plan: a plan may lay rooms out itself (우리 집) or fall back to
+  // another piece, so the names come from the planned result, not from the concept's first choices.
+  const placedKinds = (concept) => plan(concept).placements.flatMap((p) => piecesOf(p.kind).map(([kind]) => kind));
   function tourNamesOf(conceptId, tour) {
     const concept = conceptForTour(CONCEPTS.find((c) => c.id === conceptId), tour);
-    return concept?.furnitureSet ? tourFurnitureNames(concept.items.flatMap((p) => piecesOf(p.kind).map(([kind]) => kind)), tour) : [];
+    return concept?.furnitureSet ? tourFurnitureNames(placedKinds(concept), tour) : [];
   }
   /** Loads what a 집들이 needs before apply(); resolves false (with a status) when a file fails. */
   async function prepare(conceptId, tour = null) {
@@ -231,7 +243,7 @@ export function createConceptStudio(hooks) {
     }
     const staging = hooks.current().staging;
     ensureTemplates();
-    if (concept.furnitureSet && concept.items.some(p => piecesOf(p.kind).some(([kind]) => !staging.templates.has(kind)))) {
+    if (concept.furnitureSet && placedKinds(concept).some((kind) => !staging.templates.has(kind))) {
       const error = tourFurnitureLoadError();
       hooks.status(error ? `집들이 가구 로딩 실패 — ${error.message}` : '집들이 가구를 준비하는 중이에요. 잠시 후 다시 시도해 주세요.');
       return false;
@@ -259,7 +271,7 @@ export function createConceptStudio(hooks) {
     if (url) writeURL();
     if (state.open && compact.matches) setSheet('peek');
     render();
-    revealCard(concept.id);
+    revealCard(concept.id, tour);
     return true;
   }
 
@@ -274,7 +286,7 @@ export function createConceptStudio(hooks) {
     writeURL();
     hooks.status(`색감을 '${PALETTES[paletteId].name}'(으)로 바꿨어요.`);
     render();
-    revealCard(applied.concept);
+    revealCard(applied.concept, applied.tour ?? null);
   }
 
   function clear({ resetLayout = true } = {}) {
@@ -344,18 +356,19 @@ export function createConceptStudio(hooks) {
       chips(HOUSEHOLDS, state.household, (id) => { state.household = id; render(); }, { allowNone: true, icon: peopleIcon }));
     const mood = element('fieldset', { class: 'concept-field' }, element('legend', { text: '분위기' }),
       chips(MOODS, state.mood, (id) => { state.mood = id; render(); }, { allowNone: true }));
-    const results = element('ol', { class: 'concept-results', 'aria-label': '인테리어 테마' }, ranked().map((rank) => card(rank)));
+    const results = element('ol', { class: 'concept-results', 'aria-label': '집들이 테마' }, rankedTours().map(({ tour, rank }) => card({ ...rank, tour, palette: tour.palette })));
     const count = element('p', { class: 'concept-count' },
-      element('strong', { text: state.household ? `${HOUSEHOLDS.find((h) => h.id === state.household).label} 배치` : '전체 컨셉' }));
+      element('strong', { text: state.household ? `${HOUSEHOLDS.find((h) => h.id === state.household).label} 배치` : `집들이 테마 ${TOURS.length}개` }));
     const footer = appliedHere()
       ? element('button', { type: 'button', class: 'concept-reset', onclick: () => { clear(); hooks.status('기본 배치로 되돌렸어요.'); }, text: '기본 배치로 되돌리기' })
       : null;
     listView.replaceChildren(header, household, mood, count, results, footer);
   }
 
-  function card({ concept, needs, palette }) {
-    const applied = appliedHere()?.concept === concept.id ? appliedHere() : null;
-    concept = conceptForTour(concept, applied?.tour);
+  // `tour`: the 집들이 this card stands for (the list); without one, the plain concept.
+  function card({ concept, needs, palette, tour = null }) {
+    const applied = (tour ? appliedHere()?.tour === tour.id : appliedHere()?.concept === concept.id) ? appliedHere() : null;
+    concept = conceptForTour(concept, tour?.id ?? applied?.tour);
     const shown = applied?.palette ?? palette;
     const met = needs.filter((n) => n.ok).length;
     const counts = summarize(plan(concept).placements, concept.keep);
@@ -372,12 +385,13 @@ export function createConceptStudio(hooks) {
       ? element('div', { class: 'concept-card-actions' },
         element('button', { type: 'button', class: 'concept-walk studio-primary', onclick: () => hooks.navigatePanel(walk), text: '이 집에서 걸어보기' }),
         element('button', { type: 'button', class: 'concept-more', onclick: () => hooks.navigatePanel(() => { state.view = 'detail'; render(); }), text: '자세히' }))
-      : element('button', { type: 'button', class: 'concept-apply', 'aria-label': `${concept.title} 적용`, onclick: () => apply(concept.id, palette), text: '이 컨셉 적용' });
-    return element('li', {}, element('article', { class: `concept-card${applied ? ' is-applied' : ''}`, 'data-concept': concept.id },
+      : element('button', { type: 'button', class: 'concept-apply', 'aria-label': `${tour ? tourName(tour) : concept.title} 적용`,
+        onclick: () => (tour ? applyTour(tour) : apply(concept.id, palette)), text: tour ? '이 테마 적용' : '이 컨셉 적용' });
+    return element('li', {}, element('article', { class: `concept-card${applied ? ' is-applied' : ''}`, 'data-concept': concept.id, 'data-tour': tour?.id },
       element('div', { class: 'concept-thumb-wrap' }, thumbnail(concept, shown), applied ? element('span', { class: 'concept-applied-tag', text: '적용됨' }) : null),
       element('div', { class: 'concept-card-body' },
-        element('h3', { text: concept.title }),
-        element('p', { class: 'concept-tagline', text: concept.tagline }),
+        element('h3', { text: tour ? tourName(tour) : concept.title }),
+        element('p', { class: 'concept-tagline', text: tour ? `${tourLine(tour)} · ${concept.title}` : concept.tagline }),
         plan(concept).skipped.length?element('p',{class:'concept-hint',text:'이 평면에서 '+plan(concept).skipped.length+'개 가구는 공간 부족으로 제외했어요.'}):null,
         colors,
         element('ul', { class: 'concept-facts' }, facts.map((fact) => element('li', { text: fact }))),
@@ -389,11 +403,11 @@ export function createConceptStudio(hooks) {
   // dollhouse view after that so the furniture reads in 3D.
   function frameUnit() { requestAnimationFrame(() => requestAnimationFrame(() => hooks.frame(hooks.current().definition.info.bounds_m || UNIT_BOUNDS, compact.matches))); }
 
-  function revealCard(conceptId) {
+  function revealCard(conceptId, tour = null) {
     if (!state.open || state.view !== 'list') return;
     // On a phone the folded sheet shows the card's colors and actions rather than its thumbnail.
     requestAnimationFrame(() => {
-      const card = listView.querySelector(`[data-concept="${conceptId}"]`);
+      const card = listView.querySelector(tour ? `[data-tour="${tour}"]` : `[data-concept="${conceptId}"]`);
       (compact.matches ? card?.querySelector('.concept-card-palettes') : card)?.scrollIntoView({ block: compact.matches ? 'center' : 'nearest', inline: 'nearest' });
     });
   }
@@ -401,6 +415,7 @@ export function createConceptStudio(hooks) {
   function renderDetail() {
     const applied = appliedHere();
     const concept = conceptForTour(CONCEPTS.find((c) => c.id === applied.concept), applied.tour);
+    const appliedTour = TOURS.find((t) => t.id === applied.tour) ?? null;
     const result = plan(concept);
     const household = state.household ?? concept.households[0];
     const needs = checkNeeds(summarize(result.placements, concept.keep), household);
@@ -424,9 +439,9 @@ export function createConceptStudio(hooks) {
         element('span', { class: 'concept-room-items', text: names.join(', ') || '소품' })));
     }));
     detailView.replaceChildren(
-      element('button', { type: 'button', class: 'concept-back', onclick: back, text: '← 컨셉 목록' }),
-      element('h2', { id: 'concept-heading', tabindex: '-1', text: concept.title }),
-      element('p', { class: 'concept-story', text: concept.story }),
+      element('button', { type: 'button', class: 'concept-back', onclick: back, text: '← 테마 목록' }),
+      element('h2', { id: 'concept-heading', tabindex: '-1', text: appliedTour ? tourName(appliedTour) : concept.title }),
+      element('p', { class: 'concept-story', text: appliedTour ? appliedTour.summary : concept.story }),
       element('section', { class: 'concept-section' }, element('h3', { text: '색감' }),
         element('div', { class: 'concept-palettes', role: 'radiogroup', 'aria-label': '색감' }, concept.palettes.map(id => element('button', {
           type: 'button', role: 'radio', class: 'concept-palette', 'aria-checked': String(id === applied.palette), onclick: () => setPalette(id) },
@@ -524,9 +539,13 @@ export function createConceptStudio(hooks) {
   }
   panel.addEventListener('keydown', (event) => { if (event.key === 'Escape') back(); });
 
+  // The switcher shown while walking offers the same 집들이 themes; a plain concept applied from
+  // an older saved theme still shows by its name.
+  const walkThemes = TOURS.map((tour) => ({ id: tour.id, short: tourName(tour), palettes: CONCEPTS.find((c) => c.id === tour.concept).palettes }));
   const themes = createWalkThemes({
-    hooks, concepts: CONCEPTS, palettes: PALETTES, applied: appliedHere,
-    choose: (id) => (id ? apply(id) : clear()),
+    hooks, concepts: walkThemes, known: CONCEPTS, palettes: PALETTES,
+    applied: () => { const now = appliedHere(); return now ? { ...now, concept: now.tour ?? now.concept } : null; },
+    choose: (id) => (id ? applyTour(TOURS.find((tour) => tour.id === id)) : clear()),
     choosePalette: setPalette,
   });
 

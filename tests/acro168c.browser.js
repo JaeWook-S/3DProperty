@@ -23,8 +23,10 @@ test('168C finishes, room navigation and return to both 112A models',async({page
   await page.evaluate(()=>document.exitPointerLock());
  }
  await page.locator('#studio-room').selectOption('living');await page.locator('#room-edit').click();
- await page.locator('#add-kind').selectOption('armchair');await page.locator('#add-item').click();
- const placed=await page.evaluate(()=>window.__studio.inspect());expect(placed.items.some(i=>i.kind==='armchair')).toBe(true);
+ // 2026-12-07: the dropdown offers GLB furniture only (no code-built armchair): add another of the model's coffee tables.
+ const tables=async()=>(await page.evaluate(()=>window.__studio.inspect())).items.filter(i=>!i.deleted&&i.kind==='coffee-table').length,before=await tables();
+ await page.locator('#add-kind').selectOption('coffee-table');await page.locator('#add-item').click();
+ await expect.poll(tables).toBe(before+1);
  await page.locator('#save-layout').click();
  await page.locator('#studio-model').selectOption('basic');
  await expect.poll(async()=>(await state(page)).variant,{timeout:90000}).toBe('basic');

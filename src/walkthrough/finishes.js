@@ -92,7 +92,8 @@ export class FinishLibrary {
         if (assets) {
           const name = material.name;
           let texture;
-          const floor = /limestone floor|VR polished stone floor|Bedroom light oak/.test(name);
+          // Regional structure models: the living room and bedroom floors (src/walkthrough/theme-surfaces.js).
+          const floor = /limestone floor|VR polished stone floor|Bedroom light oak|^Review \/ (living|bedroom) floor$/.test(name);
           if (floor) texture = preset === 'stone' ? 'limestone' : 'oak';
           if (/Smoked oak cabinet/.test(name)) texture = 'oak';
           if (/Calacatta bronze stone|Travertine bathroom/.test(name)) texture = 'limestone';

@@ -5,7 +5,7 @@ import { Box3, BoxGeometry, Group, Mesh, MeshStandardMaterial, Texture, Vector3 
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CONCEPTS, PALETTES } from '../src/concepts/catalog.js';
 import { TOUR_FURNITURE_SPECS, TOUR_FURNITURE_SETS, TOUR_PIECES, conceptForTour } from '../src/concepts/tour-furniture-spec.js';
-import { expandPlacement } from '../src/concepts/furniture-spec.js';
+import { FURNITURE, expandPlacement } from '../src/concepts/furniture-spec.js';
 import { TOUR_MODELS, TOUR_PARTS, loadTourFurniture, prepareTourModel, installTourTemplates, tourFurnitureLoadError, tourProp, tourCatalogKind } from '../src/concepts/tour-furniture.js';
 import { createDressing } from '../src/concepts/dressing.js';
 import { TOURS } from '../src/house-tours/tours.js';
@@ -26,8 +26,20 @@ const conceptOf = (id) => CONCEPTS.find(c => c.id === tourOf(id).concept);
 // (The loft bed is both: a plan kind and its own piece, with a chair added under it.)
 const planOnly = (kind) => Boolean(TOUR_PIECES[kind]) && TOUR_PIECES[kind][0][0] !== kind;
 const pieceKinds = new Set(Object.entries(TOUR_PIECES).flatMap(([set, pieces]) => pieces.map(([kind]) => kind).filter(kind => kind !== set)));
-const kindsOf = (set) => Object.keys(TOUR_FURNITURE_SPECS).filter(kind => TOUR_FURNITURE_SPECS[kind].set === set && !TOUR_FURNITURE_SPECS[kind].only168c && !pieceKinds.has(kind)).sort();
-const stagedKindsOf = (set) => Object.keys(TOUR_FURNITURE_SPECS).filter(kind => TOUR_FURNITURE_SPECS[kind].set === set && !TOUR_FURNITURE_SPECS[kind].only168c && !planOnly(kind)).sort();
+// `legacy` copies only restore older saved layouts; no layout places them now.
+const kindsOf = (set) => Object.keys(TOUR_FURNITURE_SPECS).filter(kind => TOUR_FURNITURE_SPECS[kind].set === set && !TOUR_FURNITURE_SPECS[kind].only168c && !TOUR_FURNITURE_SPECS[kind].legacy && !pieceKinds.has(kind)).sort();
+const stagedKindsOf = (set) => Object.keys(TOUR_FURNITURE_SPECS).filter(kind => TOUR_FURNITURE_SPECS[kind].set === set && !TOUR_FURNITURE_SPECS[kind].only168c && !TOUR_FURNITURE_SPECS[kind].legacy && !planOnly(kind)).sort();
+// Set pieces a featured 집들이's own layout does not place on 112A (2026-12-07: layouts follow the
+// photos): mountain-white has no TV and a round table for four (mwRoundDiningSet), stone-walnut keeps the living room to sofa, rug, table and cabinet. The GLBs stay in
+// the furniture catalog; stone-walnut's side table is still its lamp prop and its floor lamp
+// stands in 168C's 침실 3.
+// 2026-12-07 (2): a 집들이 no longer keeps the catalog's corner plants, so stone-walnut's plant
+// stands only in 우리 집 (168C), where its living room is laid out by hand.
+const NOT_PLACED = { 'mountain-white': ['mwDiningSet', 'mwDiningTable', 'mwTvConsole'], 'stone-walnut': ['swFloorLamp', 'swPlant', 'swSideTable'] };
+const placed = (tour, kinds) => kinds.filter(kind => !NOT_PLACED[tour]?.includes(kind));
+// 공용 GLB (set 'common', 2026-12-07) stand in every 집들이 for kit pieces; the set checks below
+// look at a 집들이's own kinds.
+const ownKind = (kind) => TOUR_FURNITURE_SPECS[kind] && TOUR_FURNITURE_SPECS[kind].set !== 'common';
 const gltf = new GLTFLoader();
 // Node checks the actual embedded geometry; the browser test decodes the images.
 gltf.register(() => ({ name: 'test-image-placeholder', loadTexture: async () => new Texture() }));
@@ -48,8 +60,10 @@ test('each furniture set stays inside its own 집들이; the shared concepts and
     const custom = conceptForTour(shared, tour);
     assert.notEqual(custom, shared);
     assert.equal(custom.furnitureSet, tour);
-    assert.deepEqual([...new Set(custom.items.filter(p => TOUR_FURNITURE_SPECS[p.kind]).map(p => p.kind))].sort(), kindsOf(tour));
-    assert.deepEqual([...new Set(custom.items.filter(p => TOUR_FURNITURE_SPECS[p.kind]).flatMap(p => expandPlacement({ ...p, x: 0, z: 0 }, 'a').map(q => q.kind)))].sort(), stagedKindsOf(tour));
+    assert.deepEqual([...new Set(custom.items.filter(p => ownKind(p.kind)).map(p => p.kind))].sort(), placed(tour, kindsOf(tour)));
+    assert.deepEqual([...new Set(custom.items.filter(p => ownKind(p.kind)).flatMap(p => expandPlacement({ ...p, x: 0, z: 0 }, 'a').map(q => q.kind)))].sort(), placed(tour, stagedKindsOf(tour)));
+    // Whatever else it places is a shared GLB or a kit piece without one, never another 집들이's kind.
+    for (const p of custom.items) assert.ok(!TOUR_FURNITURE_SPECS[p.kind] || [tour, 'common'].includes(TOUR_FURNITURE_SPECS[p.kind].set), `${tour}: ${p.kind}`);
     assert.ok(!custom.keep.includes('king'), `${tour}: its own bed replaces the model king bed`);
     assert.equal(JSON.stringify(shared), before);
     // Another 집들이 (or none) gets the shared concept back.
@@ -116,7 +130,8 @@ test('every supplied GLB keeps its native scale and authored materials; the TV f
     // Everything that came from a supplied GLB keeps its textures and colors under any palette.
     const authored = [];
     group.traverse(o => { if (o.isMesh && !o.material.name?.startsWith('Kit ')) for (const m of [].concat(o.material)) authored.push([m, m.color.getHex(), m.roughness, m.metalness, m.map]); });
-    assert.ok(authored.some(([, , , , map]) => map), `${kind}: embedded color texture`);
+    // A colour texture, or plain colours with normal and roughness maps (mirror, plastic chairs, play mat).
+    assert.ok(authored.some(([m, , , , map]) => map || m.normalMap || m.roughnessMap), `${kind}: embedded texture`);
     applyPalette({ wood: '#112233', fabric: '#445566', rug: '#778899' });
     for (const [m, color, roughness, metallic, map] of authored) {
       assert.deepEqual([m.color.getHex(), m.roughness, m.metalness], [color, roughness, metallic]);
@@ -130,20 +145,29 @@ test('every supplied GLB keeps its native scale and authored materials; the TV f
 });
 
 test('a table, desk or piano set lands as its table and chairs, each inside the set footprint and facing the table', () => {
-  assert.deepEqual(Object.keys(TOUR_PIECES).sort(), ['goDeskSet', 'mwDiningSet', 'mwLoftBed', 'opDiningSet', 'opPianoSet', 'swDeskSet', 'swDiningSet', 'trDiningSet']);
+  // Six sets of the three featured 집들이 and seven shared ones; a restored 집들이 has its own copy of the featured ones it reuses.
+  const own = Object.keys(TOUR_PIECES).filter(set => !TOUR_FURNITURE_SPECS[set].reuses).sort();
+  assert.deepEqual(own, ['cmDeskPro', 'cmDeskSet', 'cmDeskWide', 'cmDining2', 'cmDining4', 'cmDresser', 'cmKidsTable', 'mwDiningSet', 'mwLoftBed', 'mwRoundDiningSet', 'opDiningSet', 'opPianoSet', 'swDeskSet', 'swDiningSet']);
+  for (const set of Object.keys(TOUR_PIECES).filter(set => TOUR_FURNITURE_SPECS[set].reuses)) assert.ok(own.includes(TOUR_FURNITURE_SPECS[set].reuses), set);
+  for (const set of ['goDeskSet', 'trDiningSet', 'rvDiningSet', 'cgDiningSet']) assert.ok(TOUR_PIECES[set], set);
   for (const [set, pieces] of Object.entries(TOUR_PIECES)) {
     const spec = TOUR_FURNITURE_SPECS[set], [[table], ...chairs] = pieces;
     assert.ok(TOUR_FURNITURE_SPECS[table].table, `${set}: ${table} lets chairs pull up`);
-    assert.equal(chairs.length, { mwDiningSet: 6, swDiningSet: 4, swDeskSet: 1, mwLoftBed: 1, opDiningSet: 4, opPianoSet: 1, goDeskSet: 1, trDiningSet: 4 }[set]);
-    for (const [kind, x, z] of pieces) {
+    // A restored 집들이's copy of a set (rvDiningSet, cgDiningSet, ...) has the chairs of the set it reuses.
+    assert.equal(chairs.length, { mwDiningSet: 6, mwRoundDiningSet: 4, swDiningSet: 4, swDeskSet: 1, mwLoftBed: 1, opDiningSet: 4, opPianoSet: 1,
+      cmDining4: 4, cmDining2: 2, cmDeskSet: 1, cmDeskWide: 2, cmDeskPro: 1, cmKidsTable: 2, cmDresser: 1 }[spec.reuses ?? set], set);
+    for (const [kind, x, z, facing] of pieces) {
       const piece = TOUR_FURNITURE_SPECS[kind];
       assert.equal(piece.set, spec.set);
-      assert.ok(Math.abs(x) + piece.w / 2 <= spec.w / 2 + 1e-3 && Math.abs(z) + piece.d / 2 <= spec.d / 2 + 1e-3, `${set}: ${kind} at ${x}, ${z}`);
+      // A piece turned a quarter (the side chairs of the round table for two) takes its depth along x.
+      const side = Math.abs(Math.abs(facing) - Math.PI / 2) < 1e-9, [along, across] = side ? [piece.d, piece.w] : [piece.w, piece.d];
+      assert.ok(Math.abs(x) + along / 2 <= spec.w / 2 + 1e-3 && Math.abs(z) + across / 2 <= spec.d / 2 + 1e-3, `${set}: ${kind} at ${x}, ${z}`);
     }
-    for (const [kind, , z, facing] of chairs) {
+    for (const [kind, x, z, facing] of chairs) {
       assert.ok(TOUR_FURNITURE_SPECS[kind].chair, kind);
-      // Front is +Z at facing 0: a chair on the -Z side looks at +Z, one on the +Z side turns around.
-      assert.equal(facing, z < 0 ? 0 : Math.PI, `${set}: ${kind} at z ${z}`);
+      // Front is +Z at facing 0: a chair on the -Z side looks at +Z, one on the +Z side turns around;
+      // a chair at the table's side (z = 0) looks across it, +X from the -X side.
+      assert.equal(facing, z < 0 ? 0 : z > 0 ? Math.PI : x < 0 ? Math.PI / 2 : -Math.PI / 2, `${set}: ${kind} at ${x}, ${z}`);
     }
     // Turned with the set: the east-facing set keeps every chair at its table.
     const placed = expandPlacement({ kind: set, x: 4, z: 6, angle: Math.PI / 2 }, 'added-test-0');
@@ -234,12 +258,12 @@ test('a 집들이 swaps styling props for its own models and never disposes thei
 test('the expanded plan uses every piece of each set; the basic plan never swaps in a kit dining set', () => {
   for (const tour of TOUR_FURNITURE_SETS) {
     const expanded = planFor(tour, 'expanded');
-    assert.deepEqual([...new Set(expanded.placements.filter(p => TOUR_FURNITURE_SPECS[p.kind]).map(p => p.kind))].sort(), kindsOf(tour), tour);
+    assert.deepEqual([...new Set(expanded.placements.filter(p => ownKind(p.kind)).map(p => p.kind))].sort(), placed(tour, kindsOf(tour)), tour);
     if (!FEATURED.includes(tour)) continue;
     const basic = planFor(tour, 'basic');
-    const dining = { 'mountain-white': 'mwDiningSet', 'stone-walnut': 'swDiningSet', 'olive-piano': 'opDiningSet' }[tour];
+    const dining = { 'mountain-white': 'mwRoundDiningSet', 'stone-walnut': 'swDiningSet', 'olive-piano': 'opDiningSet' }[tour];
     assert.ok(basic.skipped.some(p => p.kind === dining), `${tour}: the basic kitchen is too small for the set's table`);
-    assert.ok(!basic.placements.some(p => /^dining[246]$/.test(p.kind)), tour);
+    assert.ok(!basic.placements.some(p => /^(cmD|d)ining[246]$/.test(p.kind)), tour);
   }
 });
 
@@ -256,12 +280,18 @@ test('set kinds survive placement snapshots and restore with their GLB geometry'
   const staging = stagingAssets(new Group(), { objects: {} });
   installTourTemplates(staging);
   const kinds = Object.keys(TOUR_MODELS).sort();
-  kinds.forEach((kind, i) => staging.place(kind, { id: `added-test-${i}`, x: i * 3, z: 0 }));
-  const saved = staging.snapshot();
-  staging.reset();
-  staging.restore(saved, []);
-  assert.deepEqual(staging.snapshot(), saved);
-  assert.deepEqual(staging.items.map(p => p.group.userData.furnitureSet), kinds.map(kind => TOUR_FURNITURE_SPECS[kind].set));
+  // Twenty at a time: every placed piece holds its own copy of the model, and all 150 kinds at
+  // once run a test process out of memory.
+  for (let start = 0; start < kinds.length; start += 20) {
+    const batch = kinds.slice(start, start + 20);
+    batch.forEach((kind, i) => staging.place(kind, { id: `added-test-${start + i}`, x: i * 3, z: 0 }));
+    const saved = staging.snapshot();
+    staging.reset();
+    staging.restore(saved, []);
+    assert.deepEqual(staging.snapshot(), saved);
+    assert.deepEqual(staging.items.map(p => p.group.userData.furnitureSet), batch.map(kind => TOUR_FURNITURE_SPECS[kind].set));
+    staging.reset();
+  }
 });
 
 test('the mountain-white loft bed stands with its back on the west wall in the corner, a chair at its desk', () => {
@@ -281,24 +311,28 @@ test('the mountain-white loft bed stands with its back on the west wall in the c
   }
 });
 
-test('olive-piano: three bookcases fill the shelving wall, the lounge chair faces the sofa across the table, the stool sits at the piano', () => {
+test('olive-piano: the piano and its stool stand in the living room by the window, the lounge chair across; two bookcases furnish 침실 2', () => {
   for (const variant of ['expanded', 'basic']) {
     const { placements } = planFor('olive-piano', variant);
     const living = placements.filter(p => p.room === 'Living front');
-    assert.equal(living.filter(p => p.kind === 'opBookcase').length, 3, variant);
-    const [sofa, table, chair] = ['opSofa', 'opCoffeeTable', 'opLoungeChair'].map(kind => living.find(p => p.kind === kind));
-    // The sofa faces west, the chair east, the table between them.
+    assert.equal(living.filter(p => p.kind === 'opBookcase').length, 0, variant);
+    const [sofa, table, chair, piano] = ['opSofa', 'opCoffeeTable', 'opLoungeChair', 'opPianoSet'].map(kind => living.find(p => p.kind === kind));
+    // The sofa faces west with the table close in front of it; the chair by the window faces east.
     assert.ok(Math.abs(sofa.angle - 3 * Math.PI / 2) < 1e-9 && Math.abs(chair.angle - Math.PI / 2) < 1e-9, variant);
-    const gap = (table.x - table.depth / 2) - (chair.x + chair.depth / 2);
-    assert.ok(gap > 0.25 && gap < 0.45, `${variant}: ${gap} m between the chair and the table`);
     assert.ok(sofa.x - sofa.depth / 2 - (table.x + table.depth / 2) < 0.4, `${variant}: the table sits close to the sofa`);
-    // Only the living room's chair moves; the piano room keeps its chair against the west wall.
-    const corner = placements.find(p => p.kind === 'opLoungeChair' && p.room === 'Bedroom center');
-    const piano = placements.find(p => p.kind === 'opPianoSet');
-    assert.ok(corner && Math.abs(corner.x - piano.x) < 0.35, variant);
+    // (기본형: the piano takes the chair's window corner, so the chair moves to the other end.)
+    if (variant === 'expanded') assert.ok(chair.z > sofa.z, `${variant}: the lounge chair is at the window end`);
+    // The piano is at the window end too: on the sofa's wall where it fits (확장형), else across (기본형).
+    assert.ok(piano && piano.z > sofa.z, `${variant}: the piano is nearer the window than the sofa`);
+    assert.equal(Math.abs(piano.angle - sofa.angle) < 1e-9, variant === 'expanded', `${variant}: piano wall`);
     const [keys, stool] = expandPlacement(piano, 'added-test');
     assert.deepEqual([keys.kind, stool.kind], ['opPiano', 'opStool']);
-    assert.ok(stool.x > keys.x, `${variant}: the stool stands in front of the keyboard`);
+    assert.ok(variant === 'expanded' ? stool.x < keys.x : stool.x > keys.x, `${variant}: the stool stands in front of the keyboard`);
+    // 침실 2 is the reading room now: bookcases on one wall, a lounge chair.
+    const reading = placements.filter(p => p.room === 'Bedroom center');
+    assert.equal(reading.filter(p => p.kind === 'opBookcase').length, 2, variant);
+    assert.ok(reading.some(p => p.kind === 'opLoungeChair'), variant);
+    assert.ok(!reading.some(p => p.kind === 'opPianoSet'), variant);
   }
 });
 
@@ -319,19 +353,28 @@ test('restored 집들이 reuse GLBs where their photos match, keep the rest of t
       assert.equal(spec.title.split(' - ')[1], source.title.split(' - ').pop());
       assert.notEqual(spec.title.split(' - ')[0], source.title.split(' - ')[0], kind);
     }
-    // A GLB that does not fit falls back to the kit piece, so a plan never holds fewer pieces.
+    // The living room is the 집들이's own layout (2026-12-07). In the other rooms a GLB that does
+    // not fit falls back to the kit piece, so they never hold fewer pieces than the shared concept.
     for (const variant of ['expanded', 'basic']) {
       const raw = JSON.parse(readFileSync(new URL(`../assets/models/acro-river-park/112a/archisketch-metric-v1/${variant}/model-info.json`, import.meta.url)));
       const definition = { ...archisketchWebData(raw), coordinateBased: true };
       const kit = tourPlanInput(shared, definition), set = tourPlanInput(custom, definition);
       const before = planConcept(kit.concept, kit), after = planConcept(set.concept, set);
-      assert.ok(after.placements.length >= before.placements.length, `${tour} ${variant}: ${after.placements.length} < ${before.placements.length}`);
-      assert.deepEqual(after.skipped.filter(p => !p.optional).map(p => p.kind), before.skipped.filter(p => !p.optional).map(p => p.kind), `${tour} ${variant}`);
+      // Corner plants aside: a 집들이 leaves the catalog's out (it places plants in its own layouts).
+      const elsewhere = (list) => list.filter(p => p.room !== 'Living front' && p.room !== 'Kitchen' && (FURNITURE[p.kind]?.baseKind ?? p.kind) !== 'plant');
+      assert.ok(elsewhere(after.placements).length >= elsewhere(before.placements).length, `${tour} ${variant}: ${elsewhere(after.placements).length} < ${elsewhere(before.placements).length}`);
+      // The same pieces are left out as in the shared concept (a shared GLB counts as the kit piece it replaces).
+      const kitKind = (p) => (TOUR_FURNITURE_SPECS[p.kind]?.set === 'common' ? TOUR_FURNITURE_SPECS[p.kind].baseKind : p.kind);
+      assert.deepEqual(elsewhere(after.skipped).filter(p => !p.optional).map(kitKind), elsewhere(before.skipped).filter(p => !p.optional).map(kitKind), `${tour} ${variant}`);
+      const living = after.placements.filter(p => p.room === 'Living front');
+      assert.ok(living.length >= 4 && living.some(p => FURNITURE[p.kind].seats >= 2), `${tour} ${variant}: a furnished living room`);
+      assert.deepEqual(after.skipped.filter(p => p.room === 'Living front' && !p.optional), [], `${tour} ${variant}: no living room piece is lost`);
+      assert.ok(after.placements.some(p => p.room === 'Kitchen' && FURNITURE[p.kind].dining), `${tour} ${variant}: a dining table`);
     }
   }
-  // terrazzo-red's black round table fits the expanded kitchen; the basic one falls back to the kit table.
+  // terrazzo-red's black round table fits the expanded kitchen; the basic one falls back to a shared table (the kit table's GLB).
   assert.ok(planFor('terrazzo-red', 'expanded').placements.some(p => p.kind === 'trDiningSet'));
-  assert.ok(planFor('terrazzo-red', 'basic').placements.some(p => /^dining[24]$/.test(p.kind)));
+  assert.ok(planFor('terrazzo-red', 'basic').placements.some(p => /^cmDining[24]$/.test(p.kind)));
 });
 
 test('restored 집들이 style with the GLB props they reuse, titled for their own palette', async () => {
@@ -399,5 +442,18 @@ test('every 집들이 sets its dining table in the middle of the 168C dining spa
     const [x1, z1, x2, z2] = input.rooms.find((r) => r.id === 'Kitchen').bounds_m;
     assert.ok(Math.hypot(dining.x - (x1 + x2) / 2, dining.z - (z1 + z2) / 2) < 0.3, `${tour.id}: centred, got ${dining.x.toFixed(2)},${dining.z.toFixed(2)}`);
     if (TOUR_FURNITURE_SPECS[spec.kind]) assert.equal(dining.kind, spec.kind, `${tour.id}: keeps its set table`);
+  }
+});
+
+// Layouts saved before 2026-12-07 name the 집들이 kinds of e501334 (localStorage). Each must still
+// exist as the same piece: the same GLB it reuses, the same size. A missing kind is skipped on
+// restore (staging-assets.js) and the piece silently disappears.
+test('every 집들이 kind of a layout saved before the layout rework still restores as the same piece', () => {
+  const before = JSON.parse(readFileSync(new URL('./fixtures/tour-kinds-e501334.json', import.meta.url)));
+  for (const [kind, was] of Object.entries(before)) {
+    const spec = TOUR_FURNITURE_SPECS[kind];
+    assert.ok(spec, `${kind} still exists`);
+    assert.deepEqual([spec.reuses ?? null, spec.w, spec.d, spec.h], [was.reuses, was.w, was.d, was.h], kind);
+    if (was.file) assert.ok(TOUR_MODELS[kind]?.url.endsWith(`/assets/${was.file}`), `${kind} loads ${was.file}`);
   }
 });

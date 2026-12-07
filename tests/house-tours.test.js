@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { TOURS, TAG_GROUPS, MY_HOME, PLANS as TOUR_PLANS, matchTours, similarity, isSimilar, sizeBand, homeLine } from '../src/house-tours/tours.js';
+import { TOURS, TAG_GROUPS, MY_HOME, PLANS as TOUR_PLANS, matchTours, similarity, isSimilar, sizeBand, homeLine, OTHER_UNITS } from '../src/house-tours/tours.js';
+import { REGIONAL_PLANS } from '../src/concepts/unit-zones.js';
 import { compareFit, verdictText, josa, roomChange, fitsAsIs } from '../src/house-tours/fit.js';
 import { CONCEPTS, PALETTES } from '../src/concepts/catalog.js';
 import { navigationRooms } from '../src/walkthrough/minimap-geometry.js';
@@ -79,6 +80,14 @@ test('the three 집들이 rebuilt with GLB furniture are featured and listed fir
 test('집들이 plans: 168C (우리 집) first, then the two 112A plans', () => {
   assert.deepEqual(Object.keys(TOUR_PLANS), ['168c-expanded', 'basic', 'expanded']);
   assert.deepEqual(Object.values(TOUR_PLANS), ['168C 확장형', '112A 기본형', '112A 확장형']);
+});
+
+test('다른 세대에 적용하기 offers the two 112A plans, then the eight regional units', () => {
+  assert.deepEqual(OTHER_UNITS, ['basic', 'expanded', ...REGIONAL_PLANS]);
+  assert.equal(OTHER_UNITS.length, 10);
+  assert.ok(!OTHER_UNITS.includes('168c-expanded'), '우리 집 is not another unit');
+  // The plan buttons on the 집들이 pages stay the three plans.
+  assert.deepEqual(Object.keys(TOUR_PLANS), ['168c-expanded', 'basic', 'expanded']);
 });
 
 test('homes like 우리 집 are found by 주거형태, 평수 and rooms', () => {

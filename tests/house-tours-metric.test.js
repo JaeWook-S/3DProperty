@@ -65,11 +65,19 @@ test('the 168C sheet speaks in rooms, not metres, and explains each added piece'
     const source=tourPlanInput(concept,definitions.expanded),target=tourPlanInput(concept,definition168c);
     const fit=compareFit(concept,source,target);
     for(const i of fit.items)assert.ok(!/\d\.\d\dm 옮겨요|자리만 \d/.test(`${i.reason} ${i.short}`),`${id} ${i.title}: ${i.reason}`);
-    const base=source.concept.items.length;
-    for(const i of fit.items.filter(i=>i.status==='added')){
-      if(i.index>=base)assert.match(i.reason,/침대가 없어|우리 집에만 있는/,`${id} ${i.title}`);
-      else assert.equal(i.reason,'테마 기본 배치에는 자리가 없었지만 우리 집에는 놓을 수 있어요.',`${id} ${i.title}`);
+    // 2026-12-07: 우리 집's living room, dining space, 안방 and 침실 1 are laid out by hand (target.ownZones).
+    // A piece both plans have is re-placed there, one only 우리 집 has is added with the reason,
+    // and one the hand layout leaves out is not a piece that failed to fit.
+    assert.deepEqual([...target.ownZones].sort(),['Bedroom west','Kitchen','Living front','Master bedroom']);
+    for(const i of fit.items.filter(i=>i.status==='added'))assert.match(i.reason,/침대가 없어|우리 집에만 있는|크기에 맞춰 더한 가구예요|테마 기본 배치에는 자리가 없었지만/,`${id} ${i.title}`);
+    for(const i of fit.items.filter(i=>target.ownZones.includes(i.room))){
+      // The same kind of piece in another model (a table for four instead of the round one) is a swap.
+      if(i.status==='replaced')assert.notEqual(i.to.kind,i.from.kind,`${id} ${i.title}`);
+      if(i.status==='moved')assert.match(i.reason,/크기에 맞춰 자리를 다시 잡았어요/,`${id} ${i.title}`);
+      if(i.status==='excluded')assert.ok(i.byDesign&&/새로 구성해서/.test(i.reason),`${id} ${i.title}: ${i.reason}`);
     }
+    assert.equal(fit.blocking,0,`${id}: nothing fails to fit in 우리 집`);
+    assert.notEqual(fit.verdict,'partial',id);
     const living=fit.rooms.find(r=>r.id==='Living front');
     const [a,b]=[source.rooms.find(r=>r.id==='Living front').bounds_m,target.rooms.find(r=>r.id==='Living front').bounds_m];
     const swapped={bounds_m:[b[1],b[0],b[3],b[2]]};

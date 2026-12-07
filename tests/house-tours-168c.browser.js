@@ -131,7 +131,7 @@ test('우리 집에 적용하기 goes to 168C even when 112A is selected; 다른
   await expect(page.locator('#tour-toast')).not.toContainText('그대로예요');
   await page.evaluate(() => window.__tours.show('detail', 'olive-piano'));
   await page.locator('#tour-apply-other').click();
-  await expect(page.locator('#tour-apply [data-home]')).toHaveCount(2); // only the 112A plans
+  await expect(page.locator('#tour-apply [data-home]')).toHaveCount(10); // the two 112A plans and the eight regional units
   await expect(page.locator('#tour-apply [data-home=basic]')).toHaveAttribute('aria-checked', 'true'); // follows the 112A pick
   await expect(page.locator('#tour-apply-confirm')).toHaveText('112A 기본형에 적용하기');
   await page.locator('#tour-apply-confirm').click();
@@ -205,4 +205,26 @@ test('the 168C detail page names 침실 3 the theme\'s way', async ({ page }) =>
   await page.evaluate(() => window.__tours.show('detail', 'pink-small'));
   await expect(page.locator('#tours-page')).toContainText('게스트룸');
   await expect(page.locator('#tours-page')).not.toContainText('Bedroom 3');
+});
+
+// 2026-12-07: 우리 집's living room, dining space, 안방 and 침실 1 are laid out by hand. Pieces of
+// the theme's base layout left out of those rooms on purpose are drawn and listed as part of the
+// new arrangement, not as furniture that cannot come along.
+test('the 우리 집 sheet shows pieces left out of a hand-laid room as the new arrangement, not as excluded', async ({ page }) => {
+  test.setTimeout(240000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await open168c(page);
+  await page.evaluate(() => window.__tours.show('detail', 'mountain-white'));
+  await page.locator('#tour-apply-open').click();
+  const sheet = page.locator('#tour-apply');
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator('.pl-redesign').first()).toBeVisible({ timeout: 60000 });
+  await expect(sheet.locator('.tp-legend .l-redesign')).toHaveText('우리 집 구성에서 뺌');
+  // Nothing is left out because it does not fit, so no warning marks at all.
+  await expect(sheet.locator('.pl-excluded')).toHaveCount(0);
+  await expect(sheet.locator('li.s-excluded')).toHaveCount(0);
+  await expect(sheet.locator('li.s-redesign em').first()).toHaveText('새 구성');
+  expect(await sheet.locator('.pl-redesign').count()).toBe(await sheet.locator('li.s-redesign').count());
+  expect(errors).toEqual([]);
 });

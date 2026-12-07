@@ -163,3 +163,47 @@ test("a customer's own (generated) piece reads as 고객 소유: no price, no sh
   assert.notEqual(sofa.owned, true);
   assert.equal(typeof sofa.price, 'number');
 });
+
+// 2026-12-07: 인테리어 → 가구 offers GLB furniture only. The code-built kit pieces (KIT_KINDS) have
+// no product any more: a layout or theme that still places one shows it as an example piece with
+// no price, no shop and no seller, and the estimate leaves it out (it counts priced pieces only).
+import { KIT_KINDS } from '../src/concepts/kit.js';
+
+test('code-built furniture has no product: no price, no shop, marked as an example piece', () => {
+  const config = parseFurnitureProducts(readFileSync(new URL('../public/furniture-products.yaml', import.meta.url), 'utf8'));
+  assert.deepEqual(KIT_KINDS.filter((kind) => Object.hasOwn(config.products, kind)), [], 'no entry for a code-built piece in furniture-products.yaml');
+  for (const kind of ['sofa4', 'bookshelfWide', 'piano', 'plant', 'sideChair']) {
+    const product = resolveFurnitureProduct(config, { id: `added-${kind}`, kind, title: '4인 소파' });
+    assert.equal(product.example, true, kind);
+    assert.equal(product.price, null, kind);
+    assert.equal(product.url, null, kind);
+    assert.equal(product.priceLabel, '판매 상품 없음', kind);
+    assert.equal(product.seller, '-', kind);
+    assert.equal(product.name, '4인 소파', kind);
+  }
+  // GLB furniture keeps its product: model furniture, CC0 models, 집들이 and shared GLBs.
+  for (const kind of ['sofa', 'mwSofa', 'cmLoveseat', 'mwConsole']) {
+    const product = resolveFurnitureProduct(config, { id: `added-${kind}`, kind, title: kind });
+    assert.notEqual(product.example, true, kind);
+    assert.equal(typeof product.price, 'number', kind);
+  }
+  assert.equal(resolveFurnitureProduct(config, { id: 'x', kind: 'catalog:sofa-02', title: '소파', group: { userData: { catalog_id: 'cc0-sofa-02' } } }).example, undefined);
+});
+
+// The interior panel prints and sums every price as won (interior-studio.js won(), the estimate).
+// A product priced in another currency would show "80원": such a product has no price here; its
+// name says where it is sold and for how much.
+test('every priced product is priced in won', () => {
+  const config = parseFurnitureProducts(readFileSync(new URL('../public/furniture-products.yaml', import.meta.url), 'utf8'));
+  for (const [key, entry] of Object.entries(config.products)) {
+    const product = { ...config.defaults, ...entry };
+    if (product.price != null) assert.equal(product.currency, 'KRW', key);
+  }
+  for (const kind of ['cmCatTower', 'cmPetBed']) {
+    const product = resolveFurnitureProduct(config, { id: kind, kind, title: kind });
+    assert.equal(product.price, null, kind);
+    assert.equal(product.priceLabel, '판매처에서 가격 확인', kind);
+    assert.match(product.url, /^https:\/\/www\.ikea\.com\/us\/en\/p\//, kind);
+    assert.match(product.name, /한국 미판매/, kind);
+  }
+});

@@ -1,5 +1,6 @@
 import { displayText } from '../display-text.js';
 import { parse } from 'yaml';
+import { KIT_KINDS } from '../concepts/kit.js';
 
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 export const EXAMPLE_PRODUCTS = Object.freeze({
@@ -44,6 +45,13 @@ export function resolveFurnitureProduct(config, item) {
   if (String(item.kind ?? '').startsWith('generated:')) {
     return { key: item.kind, name: displayText(item.title || '내 가구'), seller: '고객 소유', url: null, price: null,
       currency: 'KRW', placeholder: false, owned: true, priceLabel: '' };
+  }
+  // Code-built kit furniture is no product (2026-12-07): 인테리어 → 가구 offers GLB furniture only, and
+  // a layout or theme that still places a kit piece shows it as an example with no price or shop
+  // (the estimate counts priced pieces only). An entry written for that one placement still wins.
+  if (KIT_KINDS.includes(item.kind) && !(item.id && Object.hasOwn(config.products, item.id))) {
+    return { key: item.kind, name: displayText(item.title || '예시 가구'), seller: '-', url: null, price: null,
+      currency: 'KRW', placeholder: true, example: true, priceLabel: '판매 상품 없음' };
   }
   // A 집들이 piece that reuses another set's GLB falls back to that piece's product.
   const candidates = [item.id, item.group?.userData.catalog_id, item.kind, item.group?.userData.productKind];

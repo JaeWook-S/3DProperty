@@ -117,6 +117,7 @@ test('rugs and mats lie under furniture, and walls separate rooms for the 60 cm 
 });
 
 test('tables and desks land apart from their chairs, inside the planned set footprint', () => {
+  // 집들이 sets (GLB pieces) are checked in tests/tour-furniture.test.js.
   const kitSets = Object.keys(PIECES).filter(kind => !FURNITURE[kind].set);
   assert.deepEqual(kitSets.sort(), ['deskPro', 'deskSet', 'deskWide', 'dining2', 'dining4', 'dining6', 'dresser', 'kidsTable', 'loftBed']);
   for (const set of kitSets) {

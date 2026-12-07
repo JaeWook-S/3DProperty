@@ -436,7 +436,8 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     $('item-x').value=selected?selected.x.toFixed(2):'';$('item-z').value=selected?selected.z.toFixed(2):'';
     for(const id of ['apply-position','rotate-item','remove-item','item-x','item-z'])$(id).disabled=!selected;
     const old=$('add-kind').value;$('add-kind').replaceChildren();
-    for(const [kind,source] of current().staging.templates){if(catalogByKind.has(kind))continue;const o=document.createElement('option');o.value=kind;o.textContent=source.title.replace('안방 ','').replace('서쪽 ','');$('add-kind').append(o);}
+    // GLB furniture only, as in 인테리어 → 가구: the code-built kit pieces (KIT_KINDS) are not offered (2026-12-07).
+    for(const [kind,source] of current().staging.templates){if(catalogByKind.has(kind)||KIT_KINDS.includes(kind))continue;const o=document.createElement('option');o.value=kind;o.textContent=source.title.replace('안방 ','').replace('서쪽 ','');$('add-kind').append(o);}
     const catalogOptions=document.createElement('optgroup');catalogOptions.label='CC0 모델 가구';
     for(const asset of CATALOG_FURNITURE){const o=document.createElement('option');o.value=asset.kind;o.textContent=asset.title;catalogOptions.append(o);}$('add-kind').append(catalogOptions);
     if([...$('add-kind').options].some(o=>o.value===old))$('add-kind').value=old;
@@ -887,7 +888,9 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     furniture:{
       items:()=>current().staging.items.filter(i=>!i.deleted),
       // One card per 집들이 GLB: kinds of other 집들이 that load the same model stay out of the catalog.
-      kinds(){ensureKitTemplates(current().staging);return [...[...current().staging.templates].filter(([kind])=>!catalogByKind.has(kind)&&tourCatalogKind(kind)===kind).map(([kind,source])=>({kind,title:source.title.replace(/^(안방|서쪽|가운데|동쪽|작은 방 \d) /,''),group:source.group,width:source.width,depth:source.depth,kit:KIT_KINDS.includes(kind),catalog:false})),
+      // GLB furniture only (2026-12-07): the code-built kit pieces (KIT_KINDS) are not offered here. They
+      // stay templates, so layouts and themes saved with them still restore and can be moved.
+      kinds(){ensureKitTemplates(current().staging);return [...[...current().staging.templates].filter(([kind])=>!catalogByKind.has(kind)&&!KIT_KINDS.includes(kind)&&tourCatalogKind(kind)===kind).map(([kind,source])=>({kind,title:source.title.replace(/^(안방|서쪽|가운데|동쪽|작은 방 \d) /,''),group:source.group,width:source.width,depth:source.depth,catalog:false})),
         ...CATALOG_FURNITURE.map(asset=>({kind:asset.kind,catalogId:asset.id,title:asset.title,preview:asset.previewUrl,width:asset.dimensions_m.width,depth:asset.dimensions_m.depth,catalog:true}))];},
       roomOf:i=>placementRoom(i).id,
       warnings:id=>{const i=current().staging.items.find(x=>x.id===id);return i?warnings(i):[];},

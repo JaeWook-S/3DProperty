@@ -9,10 +9,11 @@ const footprint = (fixture, bounds = fixture.bounds_m) => {
 };
 
 // Match the live studio's coordinate adapter and fixed-fixture bounds; never scale furniture.
-export function tourPlanInput(concept, definition) {
+// `planKey` names the plan's zones (src/concepts/unit-zones.js); by default the model info says.
+export function tourPlanInput(concept, definition, planKey) {
   const {info, doors} = definition;
   if(!definition.coordinateBased)return {variant:info.variant,unitType:info.unitType,rooms:navigationRooms(info),doors,existing:keptFor(concept)};
-  const adapted = coordinateConceptInput(concept,info);
+  const adapted = coordinateConceptInput(concept,info,planKey);
   const fixtures = info.fixtures || [];
   const king = fixtures.find(f=>f.id==='primary-king');
   const existing = concept.keep.includes('king') && king ? [footprint(king)] : [];

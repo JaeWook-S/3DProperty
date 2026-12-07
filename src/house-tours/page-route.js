@@ -18,6 +18,9 @@ export function openStudioPage({ tour = null, preview = null, furniture = false 
   window.dispatchEvent(new Event('cortex:studio-page'));
 }
 
+/** True while the gallery, a 집들이 or 가구 처리 covers the studio (the studio keeps its mode underneath). */
+export const studioPageOpen = () => Boolean(document.body.dataset.tours || document.body.dataset.furnitureProcessing);
+
 export function backFromStudioPage(fallback) {
   if (!history.state?.overlayBack) {
     fallback();

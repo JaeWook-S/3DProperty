@@ -19,7 +19,9 @@ function element(tag, attrs = {}, ...children) {
 const dots = (colors) => element('span', { class: 'wt-dots', 'aria-hidden': 'true' },
   ['fabric', 'wood', 'accent'].map((slot) => element('i', { style: `background:${colors[slot]}` })));
 
-export function createWalkThemes({ hooks, concepts, palettes, applied, choose, choosePalette }) {
+// `concepts`: the themes offered ({ id, short, palettes }); `known`: others that may be applied
+// already (shown by name, not offered).
+export function createWalkThemes({ hooks, concepts, known = [], palettes, applied, choose, choosePalette }) {
   let open = false, flashTimer;
   const root = element('section', { id: 'walk-themes', 'aria-label': '테마', hidden: true });
   const toggle = element('button', { type: 'button', class: 'wt-toggle', 'aria-keyshortcuts': 'T', 'aria-expanded': 'false', 'aria-controls': 'wt-body', onclick: () => setOpen(!open) });
@@ -31,7 +33,8 @@ export function createWalkThemes({ hooks, concepts, palettes, applied, choose, c
   // Above the touch-walking layer (z-index 30) and the minimap so taps reach the buttons.
   document.body.append(root);
 
-  const name = (id) => (id ? concepts.find((c) => c.id === id).short : '기본 배치');
+  const find = (id) => concepts.find((c) => c.id === id) ?? known.find((c) => c.id === id) ?? null;
+  const name = (id) => (id ? find(id)?.short ?? '테마' : '기본 배치');
 
   function setOpen(next) {
     open = next;
@@ -47,7 +50,8 @@ export function createWalkThemes({ hooks, concepts, palettes, applied, choose, c
   function cyclePalette() {
     const now = applied();
     if (!now) return;
-    const list = concepts.find((c) => c.id === now.concept).palettes;
+    const list = find(now.concept)?.palettes ?? [];
+    if (!list.length) return;
     choosePalette(list[(list.indexOf(now.palette) + 1) % list.length]);
     say();
   }
@@ -69,8 +73,8 @@ export function createWalkThemes({ hooks, concepts, palettes, applied, choose, c
     const options = [null, ...concepts.map((c) => c.id)].map((id, index) => element('button', {
       type: 'button', role: 'radio', class: 'wt-theme', 'data-theme': id ?? 'base', 'aria-checked': String(id === current),
       onclick: () => select(id) },
-    element('kbd', { text: String(index + 1) }), element('span', { text: name(id) })));
-    const list = now ? concepts.find((c) => c.id === now.concept).palettes : [];
+    index < 9 ? element('kbd', { text: String(index + 1) }) : null, element('span', { text: name(id) })));
+    const list = now ? find(now.concept)?.palettes ?? [] : [];
     body.replaceChildren(
       element('div', { class: 'wt-head' },
         element('strong', { text: '테마' }),
@@ -89,7 +93,7 @@ export function createWalkThemes({ hooks, concepts, palettes, applied, choose, c
     if (root.hidden || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.target.closest?.('input, select, textarea')) return;
     const digit = /^Digit(\d)$/.exec(event.code)?.[1];
-    if (digit && Number(digit) >= 1 && Number(digit) <= concepts.length + 1) {
+    if (digit && Number(digit) >= 1 && Number(digit) <= Math.min(9, concepts.length + 1)) {
       event.preventDefault();
       select(digit === '1' ? null : concepts[Number(digit) - 2].id);
     } else if (event.code === 'KeyC') {

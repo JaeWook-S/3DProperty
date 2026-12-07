@@ -52,6 +52,9 @@ export function createFurnitureInfo({ viewport, camera, getActive, eligible, wal
     el('price').textContent = product.priceLabel;
     el('price').hidden = Boolean(product.owned);
     el('seller').textContent = product.seller;
+    // A code-built example piece (no product): no seller line, and it says why there is no shop.
+    el('seller').closest('p').hidden = Boolean(product.example);
+    el('owned').textContent = product.example ? '코드로 만든 예시 가구라 판매하지 않습니다' : '고객 소유 가구이므로 판매하지 않습니다';
     el('example').hidden = !product.placeholder;
     if (product.url) link.href = product.url; else link.removeAttribute('href');
     link.hidden = pending || !product.url;

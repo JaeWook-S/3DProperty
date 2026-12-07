@@ -38,33 +38,38 @@ export const TOUR_FINISHES_168C = {
   'mountain-white': { [L]: { wall: 'pa-white', floor: 'fl-oak-natural' } },
   // Cool gray walls (the photo's), light oak; the bedroom matches.
   'olive-piano': { [L]: { wall: 'wp-silk-cool-gray', floor: 'fl-oak-natural' }, primary: { wall: 'wp-silk-cool-gray', floor: 'fl-oak-natural' } },
-  // Dark stone around the TV, warm walnut floors; a white bedroom.
-  'stone-walnut': { [L]: { wall: 'pa-greige', floor: 'fl-walnut', accent: 'tl-dark-stone' }, primary: { wall: 'wp-silk-white', floor: 'fl-walnut' } },
-  // Blush kids' rooms, white walls and pale oak elsewhere.
-  'pink-nursery': { [L]: { wall: 'wp-silk-white', floor: 'fl-oak-white' }, 'bedroom-1': { wall: 'wp-silk-blush' }, 'bedroom-2': { wall: 'wp-silk-blush' },
+  // Dark stone tile on every living room and kitchen wall (TV wall, behind the sofa, kitchen), as
+  // the photos and the 112A wall colour show; dark walnut floors throughout (the plain walnut
+  // reads orange beside them); light gray wallpaper in the bedrooms.
+  'stone-walnut': { [L]: { wall: 'tl-black-stone', floor: 'fl-walnut-dark', accent: 'tl-black-stone' },
+    ...Object.fromEntries(['primary', 'dressing', 'bedroom-1', 'bedroom-2', 'bedroom-3'].map((room) => [room, { wall: 'wp-silk-cool-gray', floor: 'fl-walnut-dark' }])) },
+  // A rose baby room and a blue-grey room for the older child, white walls and pale oak elsewhere.
+  'pink-nursery': { [L]: { wall: 'wp-silk-white', floor: 'fl-oak-white' }, 'bedroom-1': { wall: 'pa-rose' }, 'bedroom-2': { wall: 'pa-blue-gray' },
     primary: { wall: 'wp-silk-white', floor: 'fl-oak-white' } },
-  // Marble behind the kitchen and TV, walnut floors.
-  'river-view': { [L]: { wall: 'wp-silk-greige', floor: 'fl-walnut', accent: 'tl-calacatta' }, primary: { wall: 'wp-silk-greige', floor: 'fl-walnut' } },
-  // All white with pale oak.
-  'golden-dog': { [L]: { wall: 'pa-white', floor: 'fl-oak-white' } },
-  // Greige living room, a taupe bedroom on smoky boards, a terracotta study.
-  'hotel-condo': { [L]: { wall: 'wp-silk-greige', floor: 'fl-oak-natural' }, primary: { wall: 'pa-greige', floor: 'fl-oak-gray' }, 'bedroom-3': { wall: 'pa-terracotta', floor: 'fl-oak-natural' } },
+  // Marble behind the dining table, greige walls on walnut floors.
+  'river-view': { [L]: { wall: 'pa-greige', floor: 'fl-walnut', accent: 'tl-calacatta' }, primary: { wall: 'pa-greige', floor: 'fl-walnut' } },
+  // Warm cream walls with a sage wall, natural oak.
+  'golden-dog': { [L]: { wall: 'pa-warm', floor: 'fl-oak-natural', accent: 'wp-silk-sage' }, primary: { wall: 'pa-warm', floor: 'fl-oak-natural' } },
+  // A hotel lounge: greige walls over a travertine floor with a terracotta wall, a taupe bedroom on smoky boards, a terracotta study.
+  'hotel-condo': { [L]: { wall: 'wp-silk-greige', floor: 'tl-travertine', accent: 'pa-terracotta' }, primary: { wall: 'pa-greige', floor: 'fl-oak-gray' }, 'bedroom-3': { wall: 'pa-terracotta', floor: 'fl-oak-natural' } },
   // Mauve taupe walls on herringbone.
-  'mauve-gallery': { [L]: { wall: 'pa-mauve', floor: 'fl-herringbone-oak' }, primary: { wall: 'pa-mauve', floor: 'fl-herringbone-oak' } },
-  // White with a mocha wall behind the sofa, natural oak.
-  'pink-small': { [L]: { wall: 'wp-silk-white', floor: 'fl-oak-natural', accent: 'pa-mauve' }, primary: { wall: 'wp-silk-white', floor: 'fl-oak-natural' } },
-  // White walls over smoky gray boards.
-  'cat-gray': { [L]: { wall: 'wp-silk-white', floor: 'fl-oak-gray' }, primary: { wall: 'wp-silk-white', floor: 'fl-oak-gray' } },
-  // White walls, pale oak throughout.
-  'oak-officetel': { [L]: { wall: 'wp-silk-white', floor: 'fl-oak-white' }, primary: { wall: 'wp-silk-white', floor: 'fl-oak-white' } },
-  // Warm white walls, oak boards under the plants.
-  'plant-jungle': { [L]: { wall: 'wp-silk-ivory', floor: 'fl-oak-natural' }, primary: { wall: 'wp-silk-ivory', floor: 'fl-oak-natural' } },
+  'mauve-gallery': { [L]: { wall: 'pa-mauve-deep', floor: 'fl-herringbone-oak' }, primary: { wall: 'pa-mauve-deep', floor: 'fl-herringbone-oak' } },
+  // Blush walls with a mocha wall (the photos' pink accents on white), natural oak. 168C's sofa wall
+  // is one face with the corridor, so the pink goes on the whole room and the mocha on the feature wall.
+  'pink-small': { [L]: { wall: 'wp-silk-blush', floor: 'fl-oak-natural', accent: 'pa-mocha' }, primary: { wall: 'wp-silk-white', floor: 'fl-oak-natural' }, 'bedroom-1': { wall: 'pa-rose' } },
+  // Pale cool grey walls over smoky grey boards.
+  'cat-gray': { [L]: { wall: 'wp-silk-cool-gray', floor: 'fl-oak-gray' }, primary: { wall: 'wp-silk-cool-gray', floor: 'fl-oak-gray' } },
+  // White walls and pale oak, the green tile of the photos' kitchen on the wall by the table.
+  'oak-officetel': { [L]: { wall: 'wp-silk-white', floor: 'fl-oak-white', accent: 'tl-zellige-green' }, primary: { wall: 'wp-silk-white', floor: 'fl-oak-white' } },
+  // Warm white walls with a sage wall, oak boards under the plants.
+  'plant-jungle': { [L]: { wall: 'wp-silk-ivory', floor: 'fl-oak-natural', accent: 'wp-silk-sage' }, primary: { wall: 'wp-silk-ivory', floor: 'fl-oak-natural' } },
   // White walls with concrete-gray columns, pale porcelain floors.
   'gray-orange': { [L]: { wall: 'pa-white', floor: 'tl-porcelain-warm', accent: 'tl-concrete' }, primary: { wall: 'pa-white', floor: 'fl-oak-gray' } },
-  // Microcement and concrete, a deep green wall.
-  'green-marble': { [L]: { wall: 'pa-micro', floor: 'tl-concrete', accent: 'pa-green' }, primary: { wall: 'pa-micro', floor: 'fl-oak-gray' } },
+  // Dark plaster and concrete, a green marble wall.
+  'green-marble': { [L]: { wall: 'pa-micro-dark', floor: 'tl-concrete', accent: 'tl-marble-green' }, primary: { wall: 'pa-micro-dark', floor: 'fl-oak-gray' },
+    ...Object.fromEntries(['bedroom-1', 'bedroom-2', 'bedroom-3', 'dressing'].map((room) => [room, { wall: 'pa-micro', floor: 'fl-oak-gray' }])) },
   // White walls on patterned terrazzo, a terracotta wall.
-  'terrazzo-red': { [L]: { wall: 'pa-white', floor: 'tl-terrazzo', accent: 'pa-terracotta' } },
+  'terrazzo-red': { [L]: { wall: 'pa-white', floor: 'tl-terrazzo', accent: 'pa-terracotta' }, primary: { wall: 'pa-white', floor: 'fl-oak-natural' } },
 };
 
 /**

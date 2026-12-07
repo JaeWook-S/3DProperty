@@ -5,6 +5,7 @@ import archisketch112Expanded from '../../assets/models/acro-river-park/112a/arc
 import { archisketchWebData, bindArchisketchModel } from './archisketch-model.js';
 import { REGIONAL_COMPLEXES } from '../property/regional-complexes.js';
 import { ACRO_STRUCTURE_MODELS } from '../property/unit-catalog.js';
+import { takesThemes } from '../concepts/unit-zones.js';
 const archisketchNote = '아키스케치 좌표 기반 구조입니다. 천장 2.50m 일반 문짝 0.80×2.40m. 벽 두께, 일부 창호, 문 개폐 방향은 가정이며 확장형 VR을 참고해 주방, 욕실, 마감을 재현했으며 집기 치수는 배치 가정값입니다. 기본형은 같은 마감을 구조에 맞게 적용했습니다. 가구 치수와 문 하드웨어, 개폐 방식은 설계 가정/제안이며 실제 시공 상태는 확인되지 않았습니다.';
 
 const definitions = {
@@ -45,7 +46,12 @@ function lazyDefinition({ dir, glbName, unitType, ...fields }) {
   const definition = {
     unitType, prepareModel: bindArchisketchModel, structureOnly: true, coordinateBased: true, info: null, url: null, ...fields,
     load: () => loading ??= Promise.all([readInfo(), readUrl()])
-      .then(([info, url]) => Object.assign(definition, archisketchWebData({ ...info, unit_type: unitType }), { url }))
+      .then(([info, url]) => {
+        Object.assign(definition, archisketchWebData({ ...info, unit_type: unitType }), { url });
+        // The plan's row in src/concepts/unit-zones.js, for the concept planner.
+        if (definition.planKey) definition.info.planKey = definition.planKey;
+        return definition;
+      })
       .catch((error) => { loading = null; throw error; }),
     // 호수를 고른 순간 3D 파일을 받아 두면 실내 3D를 열 때 기다리지 않는다. 받아 둔 것은 한 번 쓰면 비운다.
     prefetch: () => buffer ??= definition.load().then((d) => fetch(d.url)).then((response) => {
@@ -69,6 +75,8 @@ for (const model of ACRO_STRUCTURE_MODELS) {
 for (const complex of REGIONAL_COMPLEXES) for (const unit of complex.units) {
   const definition = lazyDefinition({ dir: unit.modelDir, glbName: unit.glbName, unitType: unit.label,
     label: unit.title.slice(unit.label.length + 1), structureOnly: !unit.finished, regional: complex.id, complexName: complex.name,
+    // 집들이 themes apply to these structure models: furniture, wall colour and floor finish.
+    planKey: unit.variant, themeable: takesThemes(unit.variant),
     area: unit.supply_m2 && unit.exclusive_m2 ? { supplyM2: unit.supply_m2, exclusiveM2: unit.exclusive_m2 } : null,
     note: `${complex.name} ${unit.title}. 카탈로그 도면 좌표로 만든 구조입니다. 천장 ${unit.ceilingM}m.` });
   if (definition) definitions[unit.variant] = definition;

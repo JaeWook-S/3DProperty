@@ -147,7 +147,6 @@ export function createInteriorStudio(hooks) {
   viewbar.innerHTML = `<div class="ix-segmented ix-segmented-dark" role="radiogroup" aria-label="시점">
       <button type="button" role="radio" data-view="dollhouse" aria-checked="true">돌하우스</button><button type="button" role="radio" data-view="top" aria-checked="false">평면</button><button type="button" role="radio" data-view="inside" aria-checked="false">실내 시점</button></div>
     <button type="button" id="ix-low" aria-pressed="false">벽 낮게</button>
-    <button type="button" id="ix-render" aria-pressed="false" title="경로 추적 렌더링">사실적 렌더</button>
     <button type="button" id="ix-walk">걸어보기</button>`;
   hooks.ui.append(viewbar);
   const paintChip = el('div', { id: 'ix-paint-chip', hidden: true, role: 'status' });
@@ -1187,19 +1186,12 @@ export function createInteriorStudio(hooks) {
     orbit.target.copy(position.clone().addScaledVector(dir, 0.6)); camera.position.copy(position); camera.lookAt(target); orbit.update();
   }
   const realistic = () => hooks.realistic?.inspect().enabled ?? false;
+  // The view bar has no 사실적 렌더 button (removed 2026-12-07); the flag stays for the styles that read it.
   function syncRealistic() {
-    const on = realistic(), button = viewbar.querySelector('#ix-render');
-    button.setAttribute('aria-pressed', String(on)); button.disabled = !hooks.realistic;
-    document.body.dataset.interiorRealistic = String(on);
+    document.body.dataset.interiorRealistic = String(realistic());
   }
   viewbar.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
   viewbar.querySelector('#ix-low').addEventListener('click', () => { lowWalls = !lowWalls; viewbar.querySelector('#ix-low').setAttribute('aria-pressed', String(lowWalls)); setClip(); syncGhosts(); hooks.invalidate(true); });
-  viewbar.querySelector('#ix-render').addEventListener('click', () => {
-    if (!hooks.realistic) return;
-    if (realistic()) { hooks.realistic.disable(); status('실시간 화면으로 돌아왔어요.'); }
-    else { if (view !== 'inside') setView('inside', { focusKey: selectedFace }); hooks.realistic.enable(); status('화면을 멈추면 빛과 반사가 점점 선명해져요. 움직이면 실시간 화면으로 바뀌어요.'); }
-    setTimeout(syncRealistic, 50);
-  });
 
   // ---------------------------------------------------------------- wiring
   panel.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {

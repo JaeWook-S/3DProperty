@@ -58,140 +58,8 @@ products:
   dining-table:
     name: "임시 상품 · 식탁"
     price: 590000
-  # 인테리어 > 가구 탭의 기본 가구(코드로 만든 가구 키트)입니다.
-  sofa4:
-    name: "임시 상품 · 4인 소파"
-    price: 1490000
-  sofa3:
-    name: "임시 상품 · 3인 소파"
-    price: 1190000
-  loveseat:
-    name: "임시 상품 · 2인 소파"
-    price: 790000
-  sofaLow:
-    name: "임시 상품 · 모듈 로우 소파"
-    price: 1290000
-  armchair:
-    name: "임시 상품 · 라운지 체어"
-    price: 290000
-  coffeeRound:
-    name: "임시 상품 · 원형 테이블"
-    price: 189000
-  coffeeRect:
-    name: "임시 상품 · 커피 테이블"
-    price: 159000
-  rugRound:
-    name: "임시 상품 · 원형 러그"
-    price: 129000
-  rugRect:
-    name: "임시 상품 · 러그"
-    price: 149000
-  rugSmall:
-    name: "임시 상품 · 작은 러그"
-    price: 59000
-  playMat:
-    name: "임시 상품 · 놀이 매트"
-    price: 119000
-  tvConsole:
-    name: "임시 상품 · TV장 + 65형 TV"
-    price: 1690000
-  bookshelf:
-    name: "임시 상품 · 책장"
-    price: 129000
-  bookshelfWide:
-    name: "임시 상품 · 서가 벽면장"
-    price: 590000
-  wardrobe2:
-    name: "임시 상품 · 2400 옷장"
-    price: 990000
-  sideboard:
-    name: "임시 상품 · 낮은 수납장"
-    price: 390000
-  vanityDresser:
-    name: "임시 상품 · 화장대"
-    price: 239000
-  vanityStool:
-    name: "임시 상품 · 화장대 스툴"
-    price: 49000
-  toyShelf:
-    name: "임시 상품 · 교구장"
-    price: 149000
-  teepee:
-    name: "임시 상품 · 놀이 텐트"
-    price: 89000
-  playTable:
-    name: "임시 상품 · 유아 테이블"
-    price: 79000
-  kidsChairBlue:
-    name: "임시 상품 · 유아 의자 블루"
-    price: 25000
-  kidsChairPink:
-    name: "임시 상품 · 유아 의자 핑크"
-    price: 25000
-  singleBed:
-    name: "임시 상품 · 싱글 침대"
-    price: 499000
-  queenBed:
-    name: "임시 상품 · 퀸 침대"
-    price: 890000
-  loftBed:
-    name: "임시 상품 · 벙커 침대"
-    price: 690000
-  crib:
-    name: "임시 상품 · 아기 침대"
-    price: 290000
-  # 책상·식탁과 의자는 따로 놓이는 가구라 상품도 따로 적습니다.
-  studyDesk:
-    name: "임시 상품 · 책상"
-    price: 159000
-  deskDouble:
-    name: "임시 상품 · 2인 책상"
-    price: 290000
-  deskDual:
-    name: "임시 상품 · 재택 데스크 + 듀얼 모니터"
-    price: 890000
-  officeChair:
-    name: "임시 상품 · 사무용 의자"
-    price: 99000
-  diningTable6:
-    name: "임시 상품 · 6인 식탁"
-    price: 690000
-  diningTable4:
-    name: "임시 상품 · 4인 식탁"
-    price: 390000
-  roundTable2:
-    name: "임시 상품 · 2인 원형 식탁"
-    price: 190000
-  sideChair:
-    name: "임시 상품 · 다이닝 의자"
-    price: 59000
-  piano:
-    name: "임시 상품 · 업라이트 피아노"
-    price: 3900000
-  catTower:
-    name: "임시 상품 · 캣타워"
-    price: 129000
-  petBed:
-    name: "임시 상품 · 반려동물 쿠션"
-    price: 59000
-  yogaMat:
-    name: "임시 상품 · 요가 매트"
-    price: 39000
-  exerciseBike:
-    name: "임시 상품 · 실내 자전거"
-    price: 390000
-  dumbbellRack:
-    name: "임시 상품 · 덤벨 랙"
-    price: 190000
-  floorMirror:
-    name: "임시 상품 · 전신 거울"
-    price: 99000
-  plant:
-    name: "임시 상품 · 대형 화분"
-    price: 89000
-  floorLamp:
-    name: "임시 상품 · 플로어 조명"
-    price: 129000
+  # 코드로 만든 기본 가구(KIT_KINDS)는 2026-12-07부터 판매 상품이 없습니다. 인테리어 > 가구 목록에도 없고,
+  # 예전 배치에 남아 있으면 "판매 상품 없음"으로 보입니다(src/walkthrough/furniture-products.js).
 
   # 집들이 전용 가구(GLB) 중 IKEA 제품을 보고 만든 것. 가격은 2026-11-27 IKEA 코리아 기준입니다.
   # 식탁·책상과 의자는 따로 놓이는 가구라 상품도 하나씩 적습니다(의자 가격은 1개 기준).
@@ -279,6 +147,158 @@ products:
     price: 299000
     seller: "IKEA"
     url: "https://www.ikea.com/kr/ko/p/lillesaeter-swivel-easy-chair-axvall-off-white-80618687/"
+    placeholder: false
+  # 집들이 공용 GLB (assets/house-tours/common): 이케아 제품을 보고 만든 가구. docs/house-tours/glb-needed.md
+  cmLoveseat:
+    name: "SALTMYRAN 살트뮈란 2인용소파 · 외레뤼드 그레이베이지"
+    price: 249000
+    seller: "IKEA"
+    url: "https://www.ikea.com/kr/ko/p/saltmyran-2-seat-sofa-oereryd-grey-beige-40618528/"
+    placeholder: false
+  cmSofaLow:
+    name: "SÖDERHAMN 쇠데르함 3인용소파 · 비아르프 베이지/브라운"
+    price: 799000
+    seller: "IKEA"
+    url: "https://www.ikea.com/kr/ko/p/soederhamn-3-seat-sofa-viarp-beige-brown-s29305699/"
+    placeholder: false
+  cmPlayMat:
+    name: "PLUFSIG 플루프시그 접이식놀이매트 · 블루/그린 78x185cm"
+    price: 29900
+    seller: "IKEA"
+    url: "https://www.ikea.com/kr/ko/p/plufsig-folding-gym-mat-blue-green-50620880/"
+    placeholder: false
+  cmToyShelf:
+    name: "TROFAST 트로파스트 수납콤비네이션+수납함 · 화이트 99x44x56cm"
+    price: 104000
+    seller: "IKEA"
+    url: "https://www.ikea.com/kr/ko/p/trofast-storage-combination-with-boxes-white-white-s59584528/"
+    placeholder: false
+  cmTeepee:
+    name: "HÖVLIG 회블리그 놀이텐트 · 레드브라운"
+    price: 34900
+    seller: "IKEA"
+    url: "https://www.ikea.com/kr/ko/p/hoevlig-childrens-tent-red-brown-30641708/"
+    placeholder: false
+  cmCrib:
+    name: "GULLIVER 굴리베르 유아용침대 · 화이트 60x120cm"
+    price: 199000
+    seller: "IKEA"
+    url: "https://www.ikea.com/kr/ko/p/gulliver-cot-white-30371952/"
+    placeholder: false
+  # 이케아 한국 미판매: 미국 이케아 가격(달러)은 이름에만 적고 가격은 비워 둡니다(인테리어 견적은 원화만 더합니다).
+  cmCatTower:
+    name: "UTSÅDD cat house on legs · rattan (한국 미판매, 이케아 미국 $79.99)"
+    price: null
+    seller: "IKEA"
+    url: "https://www.ikea.com/us/en/p/utsadd-cat-house-on-legs-rattan-90570883/"
+    placeholder: false
+  cmPetBed:
+    name: "UTSÅDD pet bed · light gray M (한국 미판매, 이케아 미국 $34.99)"
+    price: null
+    seller: "IKEA"
+    url: "https://www.ikea.com/us/en/p/utsadd-pet-bed-light-gray-50570583/"
+    placeholder: false
+  cmFloorMirror:
+    name: "KNAPPER 크나페르 전신거울 · 화이트 48x160cm"
+    price: 69900
+    seller: "IKEA"
+    url: "https://www.ikea.com/kr/ko/p/knapper-standing-mirror-white-80396243/"
+    placeholder: false
+  cmRugSmall:
+    name: "LOHALS 로할스 평직러그 · 내추럴 80x150cm"
+    price: 39900
+    seller: "IKEA"
+    url: "https://www.ikea.com/kr/ko/p/lohals-rug-flatwoven-natural-00307482/"
+    placeholder: false
+  cmDiningTable4:
+    name: "LISABO 리사보 테이블 · 물푸레무늬목 140x78cm"
+    price: 249000
+    seller: "IKEA"
+    url: "https://www.ikea.com/kr/ko/p/lisabo-table-ash-veneer-80365717/"
+    placeholder: false
+  cmRoundTable2:
+    name: "GRÖTÅN 그뢰톤 테이블 · 소나무/브라운스테인 80cm"
+    price: 149000
+    seller: "IKEA"
+    url: "https://www.ikea.com/kr/ko/p/groetan-table-pine-brown-stained-30617567/"
+    placeholder: false
+  cmSideChair:
+    name: "LISABO 리사보 의자 · 물푸레나무"
+    price: 79900
+    seller: "IKEA"
+    url: "https://www.ikea.com/kr/ko/p/lisabo-chair-ash-80457236/"
+    placeholder: false
+  cmStudyDesk:
+    name: "MICKE 미케 책상 · 화이트 105x50cm"
+    price: 119000
+    seller: "IKEA"
+    url: "https://www.ikea.com/kr/ko/p/micke-desk-white-80354276/"
+    placeholder: false
+  cmDeskDouble:
+    name: "LAGKAPTEN 락캅텐 / ALEX 알렉스 책상 · 화이트 200x60cm"
+    price: 273800
+    seller: "IKEA"
+    url: "https://www.ikea.com/kr/ko/p/lagkapten-alex-desk-white-s69521696/"
+    placeholder: false
+  cmDeskDual:
+    name: "TROTTEN 트로텐 책상 · 화이트 160x80cm"
+    price: 199000
+    seller: "IKEA"
+    url: "https://www.ikea.com/kr/ko/p/trotten-desk-white-s59621922/"
+    placeholder: false
+  cmOfficeChair:
+    name: "LOBERGET 로베리에트 / MALSKÄR 말셰르 회전의자 · 화이트"
+    price: 49900
+    seller: "IKEA"
+    url: "https://www.ikea.com/kr/ko/p/loberget-malskaer-swivel-chair-white-s59445467/"
+    placeholder: false
+  cmPlayTable:
+    name: "MAMMUT 맘무트 어린이테이블 · 화이트 77x55cm"
+    price: 34900
+    seller: "IKEA"
+    url: "https://www.ikea.com/kr/ko/p/mammut-childrens-table-in-outdoor-white-70365176/"
+    placeholder: false
+  cmKidsChairBlue:
+    name: "MAMMUT 맘무트 어린이의자 · 라이트블루"
+    price: 19900
+    seller: "IKEA"
+    url: "https://www.ikea.com/kr/ko/p/mammut-childrens-chair-in-outdoor-light-blue-60581982/"
+    placeholder: false
+  cmKidsChairPink:
+    name: "MAMMUT 맘무트 어린이의자 · 핑크 (이케아 한국은 화이트·라이트블루만 판매)"
+    price: 19900
+    seller: "IKEA"
+    url: "https://www.ikea.com/kr/ko/p/mammut-childrens-chair-in-outdoor-white-90365364/"
+    placeholder: false
+  cmVanityDresser:
+    name: "HEMNES 헴네스 거울화장대 · 화이트 100x50cm"
+    price: 329000
+    seller: "IKEA"
+    url: "https://www.ikea.com/kr/ko/p/hemnes-dressing-table-white-10355670/"
+    placeholder: false
+  cmVanityStool:
+    name: "KYRRE 쉬레 스툴 · 자작나무"
+    price: 29900
+    seller: "IKEA"
+    url: "https://www.ikea.com/kr/ko/p/kyrre-stool-birch-80420040/"
+    placeholder: false
+  mwRoundTable:
+    name: "LISABO 리사보 테이블 · 물푸레무늬목 105cm"
+    price: 249000
+    seller: "IKEA"
+    url: "https://www.ikea.com/kr/ko/p/lisabo-table-ash-veneer-60416497/"
+    placeholder: false
+  mwConsole:
+    name: "VITTSJÖ 빗셰 선반유닛 · 블랙브라운/유리 100x93cm"
+    price: 79900
+    seller: "IKEA"
+    url: "https://www.ikea.com/kr/ko/p/vittsjoe-shelving-unit-black-brown-glass-20305806/"
+    placeholder: false
+  mwWindowChair:
+    name: "HERRÅKRA 헤로크라 암체어 · 디세뢰드 다크옐로"
+    price: 129000
+    seller: "IKEA"
+    url: "https://www.ikea.com/kr/ko/p/herrakra-armchair-diseroed-dark-yellow-10535544/"
     placeholder: false
   mwPlant:
     name: "FEJKA 페이카 인조식물 · 몬스테라 19cm"

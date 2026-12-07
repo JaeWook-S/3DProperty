@@ -15,6 +15,8 @@
 // `featured` tours (the three whose photographed furniture was rebuilt as GLBs) lead every
 // gallery order, ahead of the rest.
 
+import { REGIONAL_PLANS } from '../concepts/unit-zones.js';
+
 export const TAG_GROUPS = [
   { id: 'type', label: '주거형태', tags: [
     { id: 'apartment', label: '아파트' }, { id: 'villa', label: '빌라' }, { id: 'officetel', label: '오피스텔' },
@@ -46,6 +48,9 @@ export const TAG_GROUPS = [
 export const LIGHTING = { day: '낮', sunset: '해질녘', night: '밤' };
 // Plans a theme can be applied to: 우리 집 (168C 확장형) first, then the 112A plans (다른 세대).
 export const PLANS = { '168c-expanded': '168C 확장형', basic: '112A 기본형', expanded: '112A 확장형' };
+// 다른 세대에 적용하기 offers the two 112A plans and the regional units with zones of their own
+// (src/concepts/unit-zones.js), by their plan keys. The plan buttons above stay the three PLANS.
+export const OTHER_UNITS = ['basic', 'expanded', ...REGIONAL_PLANS];
 export const HOME_TYPES = { apartment: '아파트', villa: '빌라', officetel: '오피스텔' };
 export const sizeBand = (pyeong) => (pyeong >= 40 ? '40s' : pyeong >= 30 ? '30s' : pyeong >= 20 ? '20s' : '10s');
 

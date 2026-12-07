@@ -9,8 +9,8 @@ import { createInteriorMirrors } from './interior-mirrors.js';
 import { batchStaticMeshes } from './static-batches.js';
 import { createBakedLighting, lightingModelId } from './baked-lighting.js';
 import { setupAppearance, refineMaterials, LIGHTING } from './appearance.js';
-import { createRenderPreview } from './render-preview.js';
 import { FinishLibrary, FINISHES } from './finishes.js';
+import { prepareThemeSurfaces } from './theme-surfaces.js';
 import { createSurfaceMaterials } from './surface-materials.js';
 import { SurfaceMaterialLibrary } from './surface-material-library.js';
 import { createQualityReview } from './quality-review.js';
@@ -26,6 +26,7 @@ import './style.css';
 import { stagingAssets } from './staging-assets.js';
 import { createStudio } from './studio.js';
 import { createMinimap } from './minimap.js';
+import { studioPageOpen } from '../house-tours/page-route.js';
 import { createFurnitureInfo } from './furniture-info.js';
 import { createFurnitureHover } from './furniture-hover.js';
 import {pointInRoom,roomAt,navigationPlaces} from './minimap-geometry.js';
@@ -82,9 +83,12 @@ function updateURL() {
   for (const [key, value] of Object.entries(selected)) url.searchParams.set(key, value);
   history.replaceState(history.state, '', url);
 }
+// Structure models have no finishes to switch, except the regional units a 집들이 theme can
+// colour (walls and living room and bedroom floors, src/walkthrough/theme-surfaces.js).
+const fixedFinish = (definition) => definition?.structureOnly === true && !definition.themeable;
 function setEnabled() {
   for (const id of ['start', 'eye', 'fov', 'body-width', 'reset', 'grid', 'quality', 'lighting', 'finish']) $(id).disabled = !ready || busy;
-  $('finish').disabled ||= active?.definition.structureOnly === true;
+  $('finish').disabled ||= fixedFinish(active?.definition);
   if($('projection-mode').value==='screen')$('fov').disabled=true;
   $('variant').disabled = busy;
   $('living-view').disabled = !ready || busy || active?.key !== 'expanded';
@@ -111,7 +115,7 @@ async function boot() {
   // iPhone Safari has no Pointer Lock API. unlock() runs before every load and on blur,
   // so make it a no-op there instead of throwing; walking then uses the touch controls.
   if (!document.exitPointerLock) controls.unlock = () => {};
-  let needsRender = true, studio = null, commonArea = null, commonWorld = null, renderPreview=null, furnitureInfo=null, furnitureHover=null, qualityReview=null;
+  let needsRender = true, studio = null, commonArea = null, commonWorld = null, furnitureInfo=null, furnitureHover=null, qualityReview=null;
   // The original world is returned unchanged until the explicit outside tour.
   const walkingWorld = () => commonWorld ?? active?.world;
   const walkingDoors = () => [...(active?.doors ?? []), ...(commonArea?.doors ?? [])];
@@ -185,7 +189,7 @@ async function boot() {
   for (const source of [controls, touch]) { source.addEventListener('lock', onLock); source.addEventListener('unlock', onUnlock); }
   furnitureInfo = createFurnitureInfo({
     viewport: $('viewport'), camera, getActive: () => active,
-    eligible: () => ready && !busy && !surfaceEditor.editing && !renderPreview?.inspect().open && (!studio || studio.mode === 'tour'),
+    eligible: () => ready && !busy && !surfaceEditor.editing && (!studio || studio.mode === 'tour'),
     walking, occluders: () => commonArea ? [commonArea.group] : [],
     pause: () => { keys.clear(); controls.enabled = false; release(); needsRender = true; },
     resume: () => { controls.enabled = true; onUnlock(); startWalking(); },
@@ -193,7 +197,7 @@ async function boot() {
   });
   furnitureHover = createFurnitureHover({
     viewport: $('viewport'), renderer, camera, getActive: () => active,
-    eligible: () => ready && !busy && !surfaceEditor.editing && !renderPreview?.inspect().open && !furnitureInfo.isOpen && ['overview', 'edit'].includes(studio?.mode),
+    eligible: () => ready && !busy && !surfaceEditor.editing && !furnitureInfo.isOpen && ['overview', 'edit'].includes(studio?.mode),
   });
   // Embedded browsers may refuse Pointer Lock: walk with drag-to-look and the on-screen stick instead.
   document.addEventListener('pointerlockerror', () => {
@@ -293,6 +297,8 @@ async function boot() {
     const loader = new GLTFLoader(), prefetched = await definition.takeBuffer?.()?.catch(() => null);
     const gltf = prefetched ? await loader.parseAsync(prefetched, THREE.LoaderUtils.extractUrlBase(definition.url)) : await loader.loadAsync(definition.url);
     definition.prepareModel?.(gltf, definition.info);
+    // Regional units a theme can be applied to: walls and floors a theme can colour.
+    if (definition.themeable) prepareThemeSurfaces(gltf.scene);
     loadingStage = `prepare:${key}`;
     const model = gltf.scene;
     model.userData.variant = key;
@@ -413,7 +419,7 @@ async function boot() {
       const next = await cache.get(key);
       if (sequence !== loadSequence) return;
       loadingStage = `finish:${key}`;
-      await applyFinish(next.model, next.definition.structureOnly ? 'original' : selected.finish);
+      await applyFinish(next.model, fixedFinish(next.definition) ? 'original' : selected.finish);
       loadingStage = `activate:${key}`;
       if (sequence !== loadSequence) return;
       for (const door of next.doors) { door.setProgress(0); door.target = 0; }
@@ -423,7 +429,7 @@ async function boot() {
       clearCommonArea();
       if (active) { active.bakedLighting.setEnabled(false); scene.remove(active.model); }
       active = next; selected.variant = key;
-      if (next.definition.structureOnly) selected.finish = 'original';
+      if (fixedFinish(next.definition)) selected.finish = 'original';
       $('finish').value = selected.finish;
       scene.add(active.model); scene.userData.interiorMirrors=active.mirrors; appearance.setModel(active.definition.info); appearance.invalidateShadows();
       position.copy(spawn); camera.position.copy(position); camera.rotation.set(0, Math.PI, 0);
@@ -596,14 +602,14 @@ async function boot() {
       if (result.blocked) toast('문이 몸에 닿아 멈췄어요. 조금 물러나 다시 여닫아 주세요.');
     }
     minimap.update({active,position,level:floorY,yaw:camera.rotation.y,horizontalFov:horizontalFromVertical(camera.fov,camera.aspect),
-      visible:ready&&!busy&&!commonArea?.contains(position.x,position.z)&&(studio?studio.mode==='tour':walking())});
+      // 둘러보기 only: a page opened from the menu (집들이, 가구 처리) covers the studio without leaving tour mode.
+      visible:ready&&!busy&&!studioPageOpen()&&!commonArea?.contains(position.x,position.z)&&(studio?studio.mode==='tour':walking())});
     if (now-lastHUD >= 100) { if (walking()) { updateRoom(); updateInteraction(); } furnitureInfo.update(); lastHUD=now; }
     if (furnitureInfo.isOpen) furnitureInfo.update();
     furnitureHover.update();
     if(active){
       const currentMode=studio?.mode??'tour';appearance.setMode(studio?.appearanceMode??currentMode);
       if(needsRender)appearance.updateFocus(camera.position);
-      renderPreview?.sync({activeMode:commonArea?'common':currentMode,busy,editing:surfaceEditor.editing});
       // The path tracer runs only for the interior inside view; it falls back to raster on any change.
       const traced=qualityReview?.renderFrame({dirty:needsRender,activeMode:studio?.qualityMode??'off',busy,editing:surfaceEditor.editing,dt})??false;
       if(needsRender&&!traced){active.bakedLighting.sync();appearance.render(dt);}needsRender=false;
@@ -619,7 +625,7 @@ async function boot() {
         standing: active ? canStand(walkingWorld(), position, eyeHeight, bodyRadius) : false,
         bakedLighting:active?.bakedLighting.inspect(), mirrors:active?.mirrors.inspect(), loadingStage, variant: active?.key, finish: active?.model.userData.finish, lighting: appearance.lighting,
         quality: appearance.quality, resolution: appearance.resolution,
-        renderStats: appearance.stats, interiorLighting:appearance.interiorLighting, renderPreview:renderPreview?.inspect(), batching: active && {sourceMeshes:active.batching.sourceMeshes,drawMeshes:active.batching.drawMeshes,savedDraws:active.batching.savedDraws},
+        renderStats: appearance.stats, interiorLighting:appearance.interiorLighting, batching: active && {sourceMeshes:active.batching.sourceMeshes,drawMeshes:active.batching.drawMeshes,savedDraws:active.batching.savedDraws},
         doors: walkingDoors().map((d) => d.getState()), commonArea:commonArea?.inspect()??null, triangles: renderer.info.render.triangles,
         visibleVariants: scene.children.filter((o) => o.userData.variant).length }),
       inspectInterior: () => {
@@ -633,6 +639,17 @@ async function boot() {
         });
         return {finishRevision:active.definition.info.finishRevision,fixtures:active.definition.info.fixtures.length,
           materials:[...materials],textures:textures.size,handles};
+      },
+      // Colour and texture of the model's own surfaces by structural part (wall, ceiling, floor, ...):
+      // what a theme's wall tint and floor finish changed. Batched render copies share these materials.
+      inspectSurfaces: () => {
+        const parts = {};
+        active.model.traverse((o) => {
+          if (!o.isMesh || o.userData.renderBatch || !o.userData.component || Array.isArray(o.material)) return;
+          const key = o.userData.component === 'floor' ? `floor:${o.userData.room_id ?? o.userData.object_id}` : o.userData.component;
+          parts[key] ??= { material: o.material.name, color: `#${o.material.color.getHexString()}`, textured: Boolean(o.material.map) };
+        });
+        return parts;
       },
       inspectFurniture: () => {
         const items = [];
@@ -714,8 +731,6 @@ async function boot() {
     // former image-based dock depended on texture files that are not shipped.
     if(import.meta.env.DEV&&params.has('test'))window.__surfaceMaterials={editor:surfaceEditor,camera,renderer,getActive:()=>active};
     if(import.meta.env.DEV&&params.has('test')){window.__studio=studio;window.__interior=studio.interior;window.__qualityReview=qualityReview;}
-    renderPreview=createRenderPreview({renderer,getActive:()=>active,onOpen:()=>{furnitureInfo.close();furnitureHover.clear();keys.clear();release();},onClose:()=>{needsRender=true;}});
-    if(import.meta.env.DEV&&params.has('test'))window.__renderPreview=renderPreview;
   }
 }
 boot().then(() => {

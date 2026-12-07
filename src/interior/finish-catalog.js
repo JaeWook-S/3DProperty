@@ -35,8 +35,17 @@ export const FINISHES = Object.freeze([
   pa('green', '페인트 딥 포레스트', '#3f5446'),
   pa('navy', '페인트 미드나잇 네이비', '#2f3a4b'),
   pa('mauve', '페인트 모브 토프', '#8f7b75'), // the walls of the mauve-gallery 집들이
+  // 집들이 signature walls (2026-12-07): the mocha wall behind pink-small's sofa, the two kids'
+  // rooms of pink-nursery. (green-marble's dark plaster follows the light microcement below.)
+  pa('mocha', '페인트 모카 브라운', '#6f5647'),
+  pa('mauve-deep', '페인트 딥 모브', '#75605b'), // mauve-gallery on 우리 집: the plain mauve reads pale in its daylight
+  pa('rose', '페인트 로즈 핑크', '#dfbcb2'),
+  pa('blue-gray', '페인트 블루 그레이', '#a3b3bf'),
   { id: 'pa-micro', name: '마이크로시멘트 라이트 그레이', category: 'paint', surfaces: ['wall', 'floor'], priceCode: 'PA-MICRO', detail: '미장 질감 매트 코팅', tags: ['미장'],
     recipe: { kind: 'tile', tile: [1.2, 1.2], cols: 1, rows: 1, grout: 0, groutDepth: 0, bevel: 0, color: '#bdb8b0', alt: '#a9a49c', body: 'concrete', finish: 'honed', variation: 0 }, physical: {} },
+  // After the light one: a request for 마이크로시멘트 alone still means the light grey.
+  { id: 'pa-micro-dark', name: '마이크로시멘트 차콜', category: 'paint', surfaces: ['wall', 'floor'], priceCode: 'PA-MICRO', detail: '미장 질감 매트 코팅', tags: ['미장'],
+    recipe: { kind: 'tile', tile: [1.2, 1.2], cols: 1, rows: 1, grout: 0, groutDepth: 0, bevel: 0, color: '#4b4d4f', alt: '#414345', body: 'concrete', finish: 'honed', variation: 0 }, physical: {} },
 
   { id: 'tl-porcelain-warm', name: '포세린 600각 웜 그레이', category: 'tile', surfaces: ['wall', 'floor'], priceCode: { wall: 'TL-WALL-600', floor: 'TL-FLOOR-600' }, detail: '600×600 무광 줄눈 3mm', tags: ['포세린'],
     recipe: { kind: 'tile', tile: [0.6, 0.6], color: '#b8b1a6', alt: '#a9a297', body: 'concrete', finish: 'matte', grout: 0.003, groutColor: '#c9c3b9' }, physical: {} },
@@ -45,10 +54,17 @@ export const FINISHES = Object.freeze([
   // The stone walls of the stone-walnut 집들이.
   { id: 'tl-dark-stone', name: '포세린 대형 다크 스톤', category: 'tile', surfaces: ['wall', 'floor'], priceCode: { wall: 'TL-WALL-SLAB', floor: 'TL-FLOOR-SLAB' }, detail: '600×1200 혼드 줄눈 1.5mm', tags: ['포세린', '대형'],
     recipe: { kind: 'tile', tile: [0.6, 1.2], cols: 2, rows: 1, color: '#4a4a4c', alt: '#404042', body: 'concrete', finish: 'honed', grout: 0.0015, groutColor: '#3b3b3d' }, physical: {} },
+  // stone-walnut on 우리 집 (168C): its bigger, brighter living room washes the dark stone out to
+  // mid grey, so the walls take this near-black slab to read like the photos and the 112A walls.
+  { id: 'tl-black-stone', name: '포세린 대형 블랙 스톤', category: 'tile', surfaces: ['wall', 'floor'], priceCode: { wall: 'TL-WALL-SLAB', floor: 'TL-FLOOR-SLAB' }, detail: '600×1200 혼드 줄눈 1.5mm', tags: ['포세린', '대형'],
+    recipe: { kind: 'tile', tile: [0.6, 1.2], cols: 2, rows: 1, color: '#313133', alt: '#29292b', body: 'concrete', finish: 'honed', grout: 0.0015, groutColor: '#232325' }, physical: {} },
   { id: 'tl-marble-bianco', name: '대리석 패턴 비앙코', category: 'tile', surfaces: ['wall', 'floor'], priceCode: { wall: 'TL-WALL-SLAB', floor: 'TL-FLOOR-SLAB' }, detail: '600×1200 폴리싱 줄눈 1.5mm', tags: ['대리석', '대형'],
     recipe: { kind: 'tile', tile: [0.6, 1.2], cols: 2, rows: 1, color: '#f2efea', alt: '#e4e0d8', vein: '#8a857d', body: 'marble', finish: 'polished', grout: 0.0015, groutColor: '#e9e5de', veins: 2 }, physical: { clearcoat: 0.6 } },
   { id: 'tl-calacatta', name: '대리석 패턴 칼라카타', category: 'tile', surfaces: ['wall', 'floor'], priceCode: { wall: 'TL-WALL-SLAB', floor: 'TL-FLOOR-SLAB' }, detail: '800×800 폴리싱 골드 베인', tags: ['대리석'],
     recipe: { kind: 'tile', tile: [0.8, 0.8], color: '#f4f1eb', alt: '#ebe5da', vein: '#a88d63', body: 'marble', finish: 'polished', grout: 0.0015, groutColor: '#ece6dc', veins: 1.5, veinStrength: 0.95 }, physical: { clearcoat: 0.7 } },
+  // The green marble of the green-marble 집들이's kitchen island, as a feature wall.
+  { id: 'tl-marble-green', name: '대리석 패턴 베르데 그린', category: 'tile', surfaces: ['wall', 'floor'], priceCode: { wall: 'TL-WALL-SLAB', floor: 'TL-FLOOR-SLAB' }, detail: '600×1200 폴리싱 화이트 베인', tags: ['대리석', '대형'],
+    recipe: { kind: 'tile', tile: [0.6, 1.2], cols: 2, rows: 1, color: '#2f5a47', alt: '#264a3a', vein: '#cfdccf', body: 'marble', finish: 'polished', grout: 0.0015, groutColor: '#2a4f3f', veins: 2 }, physical: { clearcoat: 0.6 } },
   { id: 'tl-travertine', name: '트래버틴 패턴 베이지', category: 'tile', surfaces: ['wall', 'floor'], priceCode: { wall: 'TL-WALL-SLAB', floor: 'TL-FLOOR-SLAB' }, detail: '600×1200 혼드 기공 질감', tags: ['석재', '대형'],
     recipe: { kind: 'tile', tile: [0.6, 1.2], cols: 2, rows: 1, color: '#dccab0', alt: '#c7b293', body: 'travertine', finish: 'honed', grout: 0.002, groutColor: '#d2c2a8' }, physical: {} },
   { id: 'tl-subway-white', name: '서브웨이 글로시 화이트', category: 'tile', surfaces: ['wall'], priceCode: 'TL-WALL-SUBWAY', detail: '75×150 유광 엇갈림', tags: ['서브웨이'],
@@ -72,6 +88,9 @@ export const FINISHES = Object.freeze([
     recipe: { kind: 'wood', color: '#a9a197', dark: '#6f685f', width: 0.165, length: 1.2, rows: 6, contrast: 0.45 }, physical: {} },
   { id: 'fl-walnut', name: '원목마루 월넛', category: 'floor', surfaces: ['floor'], priceCode: 'FL-ENGINEERED', detail: '190×1200 오일 마감', tags: ['원목'],
     recipe: { kind: 'wood', color: '#7d5839', dark: '#3f2a1b', width: 0.19, length: 1.2, rows: 6, contrast: 0.6, roughness: 0.5 }, physical: {} },
+  // The darker walnut boards of the stone-walnut 집들이 (as its photos and the 112A walnut preset read).
+  { id: 'fl-walnut-dark', name: '원목마루 다크 월넛', category: 'floor', surfaces: ['floor'], priceCode: 'FL-ENGINEERED', detail: '190×1200 오일 마감', tags: ['원목'],
+    recipe: { kind: 'wood', color: '#5e4330', dark: '#2e1f15', width: 0.19, length: 1.2, rows: 6, contrast: 0.55, roughness: 0.5 }, physical: {} },
   { id: 'fl-herringbone-oak', name: '헤링본 마루 라이트 오크', category: 'floor', surfaces: ['floor'], priceCode: 'FL-HERRINGBONE', detail: '90×540 헤링본', tags: ['헤링본'],
     recipe: { kind: 'wood', color: '#d1b088', dark: '#96714b', width: 0.09, length: 0.54, pattern: 'herringbone' }, physical: {} },
   { id: 'fl-vinyl-oak', name: '장판 오크 패턴', category: 'floor', surfaces: ['floor'], priceCode: 'FL-VINYL', detail: '2.2T 엠보 우드', tags: ['장판'],
