@@ -8,6 +8,7 @@ import {appendPlanRoomLabel} from './plan-room-labels.js';
 import {ACRO,INHA,PREPARED_PLACES,createPlaceSearch} from './place-search.js';
 import {VARIANTS,DEFAULT_VARIANT,buildViewerUrl} from './viewer-url.js';
 import {lookupUnit,getUnitModelVariants} from '../../../src/property/unit-catalog.js';
+import {regionalComplex,regionalUnitOf} from '../../../src/property/regional-complexes.js';
 import {normalizeSelection,readSelection,writeSelection} from '../../../src/property/service-selection.js';
 
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -27,8 +28,11 @@ export function createMapService({host,viewerBase}){
  let searchFinished = Boolean(initialRoute?.searchFinished);
  let depth = initialRoute?.depth ?? 0;
  let indoorCanGoBack = false;
- let selection=readSelection(location.href),places=initialRoute?.places ?? [],selected=null,map=null,markers=new Map(),search,searchSequence=0,planSequence=0,frameKey='',planData=null,siteFrameLoaded=false,siteSelectionRevision=0;
+ let openComplexNext=false,selection=readSelection(location.href),places=initialRoute?.places ?? [],selected=null,map=null,markers=new Map(),search,searchSequence=0,planSequence=0,frameKey='',planData=null,siteFrameLoaded=false,siteSelectionRevision=0;
  if(selection.locationId!==INHA.id&&!Object.hasOwn(VARIANTS,selection.sampleVariant))selection.sampleVariant=DEFAULT_VARIANT;
+ // 지역 단지 평형(마포 84A 등)은 그 단지에서만 쓴다. 다른 단지로 옮기면 아크로 기본 평면으로 돌린다(12/7: 아크로 단지 화면에 마포 평형이 뜨던 문제).
+ const foreignRegional=(variant,locationId)=>{const owner=regionalUnitOf(variant)?.complex.id;return Boolean(owner)&&owner!==locationId;};
+ if(foreignRegional(selection.sampleVariant,selection.locationId))selection.sampleVariant=DEFAULT_VARIANT;
  function restorePlace() {
   selected = PREPARED_PLACES.find(p => p.id === selection.locationId) ?? places.find(p => p.id === selection.locationId) ?? null;
   if (selected) selection = normalizeSelection({...selection, locationName:selected.name, address:selected.address, lat:selected.lat, lon:selected.lon});
@@ -56,6 +60,8 @@ export function createMapService({host,viewerBase}){
  const isResidential=()=>selected?.id===ACRO.id&&selected.ready===true;
  // 지역 등록 단지: 실내 3D만 열 수 있고 단지투어와 평면은 '준비 중'으로 안내한다.
  const isRegional=()=>selected?.kind==='regional';
+ // 단지 모델이 있는 지역 단지(12/7 6곳)는 단지투어를 연다. 평면 화면은 아직 아크로만 있다.
+ const regionalTour=()=>isRegional()&&Boolean(regionalComplex(selected.id)?.siteReady);
  function save(push = false) {
   selection = normalizeSelection(selection);
   const next = writeSelection(location.href, selection);
@@ -155,10 +161,11 @@ export function createMapService({host,viewerBase}){
   if (changed) {
    Object.assign(selection, {building:'', floor:null, unit:'', unitType:'unknown', room:'', physicalRoom:''});
    if (p.kind === 'regional') Object.assign(selection, {sampleVariant:p.sampleVariant, previewMode:'sample'});
+   else if (foreignRegional(selection.sampleVariant, p.id)) selection.sampleVariant = DEFAULT_VARIANT;
    resetLocation();
   }
   renderSelection();
-  setView(p.ready ? (p.kind === 'regional' ? '3d' : 'site') : 'map', {newSelection:changed});
+  setView(p.ready ? (p.kind === 'regional' && !regionalComplex(p.id)?.siteReady ? '3d' : 'site') : 'map', {newSelection:changed});
   if (pan && map) map.setView([p.lat,p.lon],Math.max(map.getZoom(),15),{animate:false});
  }
  let viewerTimer,siteTimer;
@@ -248,6 +255,8 @@ export function createMapService({host,viewerBase}){
   if(mode==='site')url.searchParams.set('serviceTour','1');
   if(import.meta.env.DEV&&new URL(location.href).searchParams.has('test'))url.searchParams.set('test','1');url.hash='';return url.href;
  }
+ // 스튜디오의 단지 화면(동, 층 선택과 잘라 보기)을 고른 동과 층으로 연다(entry=complex, 12/7).
+ function complexViewerUrl(){const url=new URL(viewerUrl('3d'));url.searchParams.set('entry','complex');return url.href;}
  function setFrameLoading(iframe, busy, message = '') {
   const stage = iframe.parentElement;
   const status = stage.querySelector('.frame-status');
@@ -261,10 +270,12 @@ export function createMapService({host,viewerBase}){
   status.textContent = message;
  }
  function setView(view, {record=true, newSelection=false}={}){
-  if(isRegional()&&['site','plan'].includes(view)){feedback(view==='site'?'이 단지의 단지투어는 준비 중이에요. 실내 3D로 둘러볼 수 있어요.':'이 단지의 평면 화면은 준비 중이에요. 실내 3D로 둘러볼 수 있어요.');return;}
+  if(isRegional()&&(view==='plan'||view==='site'&&!regionalTour())){feedback(view==='site'?'이 단지의 단지투어는 준비 중이에요. 실내 3D로 둘러볼 수 있어요.':'이 단지의 평면 화면은 준비 중이에요. 실내 3D로 둘러볼 수 있어요.');return;}
   if(view!=='map'&&!selected?.ready){feedback('이 위치에는 등록된 도면과 3D 모델이 없습니다.');return;}
-  if(['plan','3d'].includes(view)&&!modelReady()&&chosenUnit()){feedback(`${selection.building}동 ${selection.unit}호 ${view==='plan'?'평면은':'실내 3D는'} 준비 중입니다.`);return;}
-  if(['plan','3d'].includes(view)&&!modelReady()){feedback(isCampus()?'인하대학교 실내 공간은 준비 중입니다. 캠퍼스 외관을 둘러보세요.':'단지투어에서 평면이 등록된 세대를 선택하세요.');view='site';}else $('map-feedback').hidden=true;
+  // 단지 화면(넓은 화면으로 보기)은 세대 모델 없이 열린다.
+  const complexView=view==='3d'&&openComplexNext;openComplexNext=false;
+  if(!complexView&&['plan','3d'].includes(view)&&!modelReady()&&chosenUnit()){feedback(`${selection.building}동 ${selection.unit}호 ${view==='plan'?'평면은':'실내 3D는'} 준비 중입니다.`);return;}
+  if(!complexView&&['plan','3d'].includes(view)&&!modelReady()){feedback(isCampus()?'인하대학교 실내 공간은 준비 중입니다. 캠퍼스 외관을 둘러보세요.':'단지투어에서 평면이 등록된 세대를 선택하세요.');view='site';}else $('map-feedback').hidden=true;
   const push = record && (view !== selection.serviceView || newSelection);
   selection.serviceView = view;
   sidebar.hidden = view !== 'map';
@@ -292,7 +303,7 @@ export function createMapService({host,viewerBase}){
   }
   if (view === '3d') {
    try {
-    const url = viewerUrl(view), key = JSON.stringify([selection.locationId, '3d']);
+    const url = complexView ? complexViewerUrl() : viewerUrl(view), key = JSON.stringify([selection.locationId, '3d', complexView ? 'complex' : 'unit']);
     $('standalone-viewer').href = url;
     if (key !== frameKey) {
      frameKey = key;
@@ -352,6 +363,28 @@ export function createMapService({host,viewerBase}){
   if (selection.serviceView !== (fromSite ? 'site' : '3d')) return;
   if (m?.type === 'cortex:back') { goBack(); return; }
   if (m?.type === 'cortex:show-map') { setView('map'); return; }
+  // 단지투어의 '넓은 화면으로 보기'(12/7, S11 버튼): 고른 동과 층으로 스튜디오의 단지 화면을 연다.
+  if (fromSite && m?.type === 'cortex:open-complex' && isResidential()) {
+   const building = typeof m.building === 'string' && m.building ? m.building : selection.building;
+   const floor = Number.isSafeInteger(m.floor) && m.floor > 0 ? m.floor : null;
+   if (building !== selection.building || floor !== selection.floor) selection = {...selection, building, floor: floor ?? selection.floor, unit: ''};
+   renderSelection();
+   openComplexNext = true;
+   setView('3d');
+   return;
+  }
+  // 지역 단지 단지투어: 동, 층과 예시 평형만 받는다. 평면과 넓은 화면은 아크로만 있어 무시한다(단지투어가 '준비 중' 안내).
+  if (fromSite && regionalTour() && ['cortex:selection', 'cortex:open-interior'].includes(m?.type)) {
+   const next = normalizeSelection(m.selection);
+   if (next.locationId !== selection.locationId) return;
+   const ownVariant = regionalUnitOf(next.sampleVariant)?.complex.id === selection.locationId;
+   selection = {...selection, building:next.building, floor:next.floor, unit:'', unitType:'unknown', room:'', physicalRoom:'',
+    previewMode:'sample', sampleVariant: ownVariant ? next.sampleVariant : selection.sampleVariant};
+   renderSelection();
+   save();
+   if (m.type === 'cortex:open-interior' && ownVariant) setView('3d');
+   return;
+  }
   const chooseUnit = m?.type === 'cortex:selection' || m?.type === 'cortex:open-plan' || (fromSite && m?.type === 'cortex:open-interior');
   if (!chooseUnit || !isResidential()) return;
   const next = normalizeSelection(m.selection);

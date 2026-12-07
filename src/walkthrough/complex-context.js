@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {createFloorCutaway, floorCutawayState} from './floor-cutaway.js';
 import { createFacade, createStoneMap, createGlazingMaps } from './site-facade.js';
 import { installSiteAppearance } from './site-appearance.js';
-import site from '../../assets/location/acro-river-park/site-context.json';
+import acroSite from '../../assets/location/acro-river-park/site-context.json';
 import {createSiteSurroundings} from './site-surroundings.js';
 
 const FLOOR_MARKER_COLOR = 0xf3be4d;
@@ -88,7 +88,9 @@ function roadMesh(record, material) {
 
 // OSM supplies the footprint, part levels and overall height. The separate
 // labelled site plan is used only to cross-check the 100–114 building labels.
-export function createComplexContext(scene, invalidate) {
+// Acro is the default site. A regional complex passes its own site and preloaded surroundings (12/6); only its
+// selectable buildings (apartments, not shops or community halls) get labels and accept clicks.
+export function createComplexContext(scene, invalidate, { site = acroSite, surroundings: preloadedSurroundings = null } = {}) {
   const group = new THREE.Group(); group.name = 'ACRO site context OSM derived'; scene.add(group);
   const stoneMap = createStoneMap();
   const ground = new THREE.MeshStandardMaterial({ color: 0xa3aca1, roughness: .95 });
@@ -115,10 +117,15 @@ export function createComplexContext(scene, invalidate) {
   const parcel = new THREE.Mesh(horizontalShape(allBoundary), siteGround); parcel.position.y = -.08; parcel.receiveShadow = true; group.add(parcel);
 
   // The mapped, cached neighbourhood replaces the former rectangular water plane.
-  const surroundings=createSiteSurroundings(group,site,()=>{invalidate();});
+  const surroundings=createSiteSurroundings(group,site,()=>{invalidate();},preloadedSurroundings);
+  // Whole-site framing and the shadow box grow with larger or taller sites; Acro (389 m, 132 m) keeps its values.
+  const siteSpan = Math.max(siteBounds.maxX - siteBounds.minX, siteBounds.maxZ - siteBounds.minZ);
+  const reach = Math.max(1, siteSpan / 390, Math.max(...site.buildings.map((record) => record.height_m)) / 132);
+  const shadowReach = Math.max(280, siteSpan * .7);
 
   const buildings = [], pickMeshes = [];
   for (const record of site.buildings) {
+    const selectable = record.selectable !== false;
     const building = new THREE.Group(); building.name = `${record.title} OSM massing`; group.add(building);
     const material = new THREE.MeshStandardMaterial({ color: shellColor, map: stoneMap, roughness: .78, metalness: 0, emissive: 0x000000,
       polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
@@ -133,7 +140,7 @@ export function createComplexContext(scene, invalidate) {
       const mesh = new THREE.Mesh(geometry, material);
       mesh.userData.buildingId = record.id; mesh.userData.partLevels = part.levels;
       mesh.castShadow = mesh.receiveShadow = true;
-      building.add(mesh); pickMeshes.push(mesh); shells.push(mesh);
+      building.add(mesh); if (selectable) pickMeshes.push(mesh); shells.push(mesh);
       building.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 24), edgeMaterial));
       building.add(floorDivisions(part.footprint_m, part.height_m, record.height_m / record.levels, floorLineMaterial));
       // A full storey wraps the facade; a horizontal slice is hidden inside the shell.
@@ -147,7 +154,7 @@ export function createComplexContext(scene, invalidate) {
     }
     const facade = createFacade(record, { glass:glass.clone(), frame:frame.clone(), slab:slab.clone() }); building.add(facade);
     const label = labelSprite(record.id); label.position.set(center[0], record.height_m + 8, center[1]);
-    label.userData.buildingId = record.id; label.material.depthWrite = false; building.add(label);
+    label.userData.buildingId = record.id; label.material.depthWrite = false; label.visible = selectable; building.add(label);
     buildings.push({
       ...record, floors: record.levels, x: center[0], z: center[1], center,
       bounds, tower: building, material, edgeMaterial, floorLineMaterial, label, markerParts, facade, shells,
@@ -160,7 +167,7 @@ export function createComplexContext(scene, invalidate) {
   sun.position.set(siteCenter[0] - 180, 330, siteCenter[1] + 160);
   sun.target.position.set(siteCenter[0], 0, siteCenter[1]);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -280, right: 280, top: 280, bottom: -280, near: 10, far: 800 });
+  Object.assign(sun.shadow.camera, { left: -shadowReach, right: shadowReach, top: shadowReach, bottom: -shadowReach, near: 10, far: 800 });
   sun.shadow.normalBias = .18; sun.shadow.bias = -.0002;
   group.add(sun, sun.target);
   const appearance = installSiteAppearance(scene, group, invalidate);
@@ -168,7 +175,8 @@ export function createComplexContext(scene, invalidate) {
   const cutaway=createFloorCutaway(buildings);
   let cutawayEnabled=true, interiorSection=false;
   const floorLabel = labelSprite('1F', true); floorLabel.scale.set(16, 7, 1); group.add(floorLabel);
-  let selected = buildings.find((building) => building.id === '109') || buildings[0], floor = 1, view = 'focus', selectionVisible = true;
+  const pickable = buildings.filter((building) => building.selectable !== false);
+  let selected = pickable.find((building) => building.id === '109') || pickable[0] || buildings[0], floor = 1, view = 'focus', selectionVisible = true;
   function floorHeight(building, number) { return Math.min(building.height_m, number * building.height_m / building.floors); }
   function updateSelection() {
     const supported=floorCutawayState(selected,floor,{selected:selectionVisible}).supported;
@@ -204,7 +212,7 @@ export function createComplexContext(scene, invalidate) {
   function selectBuilding(id) { selected = buildings.find((building) => building.id === String(id)) || buildings[0]; updateSelection(); return selected; }
   function setView(next) { view = next; updateSelection(); }
   function hitTest(raycaster) {
-    const labelHit = raycaster.intersectObjects(buildings.map((building) => building.label), false)[0];
+    const labelHit = raycaster.intersectObjects(pickable.map((building) => building.label), false)[0];
     if (labelHit) {
       const building = buildings.find((candidate) => candidate.id === labelHit.object.userData.buildingId);
       return { id: building.id, floor: Math.min(floor, building.floors) };
@@ -219,7 +227,7 @@ export function createComplexContext(scene, invalidate) {
   }
   function viewpoint(view) {
     const y = floorHeight(selected, floor);
-    if (view === 'site') return { target: [siteCenter[0], 38, siteCenter[1]], position: [siteCenter[0] + 295, 265, siteCenter[1] + 300] };
+    if (view === 'site') return { target: [siteCenter[0], 38 * reach, siteCenter[1]], position: [siteCenter[0] + 295 * reach, 265 * reach, siteCenter[1] + 300 * reach] };
     if (view === 'river') return { target: [siteCenter[0], 42, siteCenter[1] - 25], position: [siteCenter[0] + 25, 145, siteBounds.minZ - 310] };
     if (view === 'street') return { target: [siteCenter[0], 36, siteCenter[1]], position: [siteCenter[0] - 235, 105, siteBounds.maxZ + 245] };
     return { target: [selected.x, y, selected.z], position: [selected.x + 105, y + 48, selected.z + 135] };
@@ -231,5 +239,5 @@ export function createComplexContext(scene, invalidate) {
     get cutawayEnabled(){return cutawayEnabled;},get cutawayState(){return cutaway.state;},
     inspectCutaway:()=>({...cutaway.inspect(),floorMarkerVisible:floorLabel.visible}),
     inspectRay(raycaster){group.updateMatrixWorld(true);return {raw:raycaster.intersectObjects(pickMeshes,false).map(h=>({id:h.object.userData.buildingId,y:h.point.y,accepted:cutaway.acceptsHit(h)})),hit:hitTest(raycaster)};},
-    setSelectionVisible(value){selectionVisible=Boolean(value);updateSelection();}, setFloor, selectBuilding, setView, hitTest, viewpoint, floorHeight, site, appearance, get selected() { return selected; } };
+    floorLabel, setSelectionVisible(value){selectionVisible=Boolean(value);updateSelection();}, setFloor, selectBuilding, setView, hitTest, viewpoint, floorHeight, site, appearance, get selected() { return selected; } };
 }

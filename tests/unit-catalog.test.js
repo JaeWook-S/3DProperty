@@ -6,6 +6,8 @@ import {
   getBuildingUnits, getFloorUnits, lookupUnit, getUnitModelVariants, variantForUnit,
   UNIT_CATALOG_SOURCE,
 } from '../src/property/unit-catalog.js';
+import {ACRO_CATALOG_UNITS, REGIONAL_COMPLEXES, regionalComplex, regionalSite} from '../src/property/regional-complexes.js';
+import {fileURLToPath} from 'node:url';
 
 // Compare the public lookup with the retained user CSV, not the generator's
 // intermediate JSON. This reviewed snapshot has no quoted CSV fields.
@@ -216,4 +218,29 @@ test('readonly results prevent callers from changing future selections or suppor
   assert.equal(JSON.stringify(getBuildingUnits('100')), before);
   assert.strictEqual(lookupUnit('100', 3, '305'), record);
   assert.equal(variantForUnit(record, variants['168C'][0]), variants['168C'][0]);
+});
+
+// 12/7 registry: 복층 8개가 status structure로 바뀌었지만 층 전환 전까지는 빼고, 지역 단지 6곳은 단지투어 데이터를 가진다.
+test('regional registry keeps duplex types out and exposes site-tour data for the six regional complexes', async () => {
+  assert.equal(ACRO_CATALOG_UNITS.length, 45);
+  assert.ok(ACRO_CATALOG_UNITS.every((unit) => (unit.levels?.length ?? 1) === 1));
+  assert.ok(!ACRO_CATALOG_UNITS.some((unit) => /^(114F|225B|269A|313A)_/.test(unit.unit_id)));
+  const ready = REGIONAL_COMPLEXES.filter((complex) => complex.siteReady).map((complex) => complex.id).sort();
+  assert.deepEqual(ready, ['busan-haeundae-ipark', 'daegu-beomeo-doosan-weve-zenith', 'daejeon-doryong-smartcity-2',
+    'gyeonggi-bundang-parkview', 'incheon-songdo-thesharp-firstworld', 'seoul-mapo-raemian-prugio']);
+  for (const complex of REGIONAL_COMPLEXES.filter((c) => c.siteReady)) for (const unit of complex.units) {
+    assert.ok(unit.preview && existsSync(fileURLToPath(unit.preview)), `${unit.variant} preview`);
+    for (const key of ['variant', 'title', 'label', 'area_type', 'exclusive_m2', 'supply_m2', 'rooms']) assert.ok(unit[key] != null, `${unit.variant} ${key}`);
+  }
+  const songdo = regionalComplex('incheon-songdo-thesharp-firstworld').units.map((unit) => unit.preview);
+  assert.equal(new Set(songdo).size, 2);
+  const load = (url) => JSON.parse(readFileSync(new URL(url), 'utf8'));
+  const mapo = await regionalSite('seoul-mapo-raemian-prugio', {load});
+  assert.equal(mapo.complex.id, 'seoul-mapo-raemian-prugio');
+  assert.equal(mapo.site.schema, 'cortex.site-context.v1');
+  assert.equal(mapo.surroundings.schema, 'cortex.surroundings.v1');
+  assert.ok(mapo.site.buildings.filter((building) => building.selectable).length >= 50);
+  assert.equal(await regionalSite('seoul-mapo-raemian-prugio', {load: () => { throw new Error('cached'); }}), mapo);
+  assert.equal(await regionalSite('acro-river-park'), null);
+  assert.equal(await regionalSite('no-such-complex'), null);
 });

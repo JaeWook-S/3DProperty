@@ -1,11 +1,13 @@
 {
  "schema": "cortex.regional-registry.v1",
- "generated_at_kst": "2026-12-06 21:34",
+ "generated_at_kst": "2026-12-07 03:19",
  "generator": "regional-complexes/tools/build_registry.py",
  "paths_relative_to": "/home/nas5/kinamkim/Repos/geonwoo/11_projects/cortex/AisideProject/datasets/regional-complexes",
  "notes": [
   "평형 모델은 아키스케치 공개 도면 기반 구조 모델(바닥, 벽, 문창, 천장). 실측 아님.",
-  "카탈로그 좌표는 절반 축척이라 길이 2배로 변환함. 천장 2.6m는 카탈로그 값.",
+  "카탈로그 좌표는 절반 축척이라 길이 2배로 변환함. 천장 높이는 도면별 카탈로그 벽 높이에서 가장 흔한 값 (아크로 2.3m, 지역 단지 2.6m).",
+  "복층 평형(levels 있음)은 두 층 외곽을 맞추고 층고 2.9m(가정)로 쌓은 모델. 계단은 단순화. 확인할 점은 duplex_review.",
+  "site_model은 OSM 동 외곽과 층수로 세운 단지 매스. 아크로는 앱의 기존 3D 단지투어(assets/location/acro-river-park)를 씀.",
   "지역별 단지는 네이버 VR 확인 뒤 바뀔 수 있음. 바뀌면 이 파일을 다시 만든다."
  ],
  "complexes": [
@@ -40,6 +42,9 @@
       "bathrooms": 2
      },
      "model_floor_m2": 115.07,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -48,7 +53,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/110E_basic_01e9cf/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/110E_basic_01e9cf/catalog-structure-v1/",
      "map_floorplan_id": "63847ab24110e7141501e9cf",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/110E_basic.png"
     },
     {
      "unit_id": "110E_expanded_7911ce",
@@ -61,6 +67,9 @@
       "bathrooms": 2
      },
      "model_floor_m2": 109.96,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -69,7 +78,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/110E_expanded_7911ce/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/110E_expanded_7911ce/catalog-structure-v1/",
      "map_floorplan_id": "63847ab478f59409227911ce",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/110E_expanded.png"
     },
     {
      "unit_id": "110G_basic_01ec44",
@@ -82,6 +92,9 @@
       "bathrooms": 2
      },
      "model_floor_m2": 105.94,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -90,7 +103,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/110G_basic_01ec44/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/110G_basic_01ec44/catalog-structure-v1/",
      "map_floorplan_id": "63847ab54110e7141501ec44",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/110G_basic.png"
     },
     {
      "unit_id": "110G_expanded_72598a",
@@ -103,6 +117,9 @@
       "bathrooms": 2
      },
      "model_floor_m2": 104.34,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -111,7 +128,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/110G_expanded_72598a/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/110G_expanded_72598a/catalog-structure-v1/",
      "map_floorplan_id": "63847ab7e7d4b5370972598a",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/110G_expanded.png"
     },
     {
      "unit_id": "112B_basic_01f480",
@@ -124,6 +142,9 @@
       "bathrooms": 2
      },
      "model_floor_m2": 98.43,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -132,7 +153,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/112B_basic_01f480/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/112B_basic_01f480/catalog-structure-v1/",
      "map_floorplan_id": "63847abd4110e7141501f480",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/112B_basic.png"
     },
     {
      "unit_id": "112B_expanded_791b88",
@@ -145,6 +167,9 @@
       "bathrooms": 2
      },
      "model_floor_m2": 101.06,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -153,7 +178,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/112B_expanded_791b88/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/112B_expanded_791b88/catalog-structure-v1/",
      "map_floorplan_id": "63847ac078f5940922791b88",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/112B_expanded.png"
     },
     {
      "unit_id": "113D_basic_72657a",
@@ -166,6 +192,9 @@
       "bathrooms": 2
      },
      "model_floor_m2": 80.01,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -174,7 +203,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/113D_basic_72657a/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/113D_basic_72657a/catalog-structure-v1/",
      "map_floorplan_id": "63847ac2e7d4b5370972657a",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/113D_basic.png"
     },
     {
      "unit_id": "113D_expanded_0ffa8d",
@@ -187,6 +217,9 @@
       "bathrooms": 2
      },
      "model_floor_m2": 102.11,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -195,7 +228,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/113D_expanded_0ffa8d/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/113D_expanded_0ffa8d/catalog-structure-v1/",
      "map_floorplan_id": "63847ac4230ed268d50ffa8d",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/113D_expanded.png"
     },
     {
      "unit_id": "114C_basic_01fc63",
@@ -208,6 +242,9 @@
       "bathrooms": 2
      },
      "model_floor_m2": 89.54,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -216,7 +253,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/114C_basic_01fc63/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/114C_basic_01fc63/catalog-structure-v1/",
      "map_floorplan_id": "63847ac64110e7141501fc63",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/114C_basic.png"
     },
     {
      "unit_id": "114C_expanded_792243",
@@ -229,6 +267,9 @@
       "bathrooms": 2
      },
      "model_floor_m2": 91.05,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -237,7 +278,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/114C_expanded_792243/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/114C_expanded_792243/catalog-structure-v1/",
      "map_floorplan_id": "63847ac878f5940922792243",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/114C_expanded.png"
     },
     {
      "unit_id": "114F_basic_792644",
@@ -250,15 +292,33 @@
       "bathrooms": 2
      },
      "model_floor_m2": 102.52,
+     "levels": [
+      {
+       "level": 1,
+       "floor_z_m": 0.0,
+       "floor_m2": 50.78
+      },
+      {
+       "level": 2,
+       "floor_z_m": 2.9,
+       "floor_m2": 51.74
+      }
+     ],
+     "floor_to_floor_m": 2.9,
+     "duplex_review": [
+      "카탈로그 계단 물체가 아래층에만 있음; 그 자리에 직선 계단을 만듦",
+      "계단 구멍이 위층 위층 침실 2(침실) 안에 있음 (구멍의 100%). 카탈로그 방 이름이나 층 맞춤 확인 필요"
+     ],
      "ceiling_height_m": 2.3,
-     "status": "needs_review",
-     "review_reason": "floor splits into 2 separate parts [62.6, 57.0] m2: likely duplex drawn side by side; stacking not modeled",
+     "status": "structure",
+     "review_reason": null,
      "model_dir": "complexes/seoul-seocho-acro-river-park/model/114F_basic_792644",
-     "glb": "complexes/seoul-seocho-acro-river-park/model/114F_basic_792644/seoul-seocho-acro-river-park-114F_basic_792644.glb",
-     "model_info": "complexes/seoul-seocho-acro-river-park/model/114F_basic_792644/model-info.json",
-     "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/114F_basic_792644/catalog-structure-v1/",
+     "glb": "complexes/seoul-seocho-acro-river-park/model/114F_basic_792644/duplex-v1/seoul-seocho-acro-river-park-114F_basic_792644-duplex.glb",
+     "model_info": "complexes/seoul-seocho-acro-river-park/model/114F_basic_792644/duplex-v1/model-info.json",
+     "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/114F_basic_792644/catalog-duplex-v1/",
      "map_floorplan_id": "63847aca78f5940922792644",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/114F_basic.png"
     },
     {
      "unit_id": "114F_expanded_726cdc",
@@ -271,15 +331,33 @@
       "bathrooms": 2
      },
      "model_floor_m2": 136.19,
+     "levels": [
+      {
+       "level": 1,
+       "floor_z_m": 0.0,
+       "floor_m2": 65.75
+      },
+      {
+       "level": 2,
+       "floor_z_m": 2.9,
+       "floor_m2": 70.43
+      }
+     ],
+     "floor_to_floor_m": 2.9,
+     "duplex_review": [
+      "카탈로그 계단 물체가 아래층에만 있음; 그 자리에 직선 계단을 만듦",
+      "계단 구멍이 위층 위층 침실 1(침실) 안에 있음 (구멍의 100%). 카탈로그 방 이름이나 층 맞춤 확인 필요"
+     ],
      "ceiling_height_m": 2.3,
-     "status": "needs_review",
-     "review_reason": "floor splits into 2 separate parts [78.4, 71.8] m2: likely duplex drawn side by side; stacking not modeled",
+     "status": "structure",
+     "review_reason": null,
      "model_dir": "complexes/seoul-seocho-acro-river-park/model/114F_expanded_726cdc",
-     "glb": "complexes/seoul-seocho-acro-river-park/model/114F_expanded_726cdc/seoul-seocho-acro-river-park-114F_expanded_726cdc.glb",
-     "model_info": "complexes/seoul-seocho-acro-river-park/model/114F_expanded_726cdc/model-info.json",
-     "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/114F_expanded_726cdc/catalog-structure-v1/",
+     "glb": "complexes/seoul-seocho-acro-river-park/model/114F_expanded_726cdc/duplex-v1/seoul-seocho-acro-river-park-114F_expanded_726cdc-duplex.glb",
+     "model_info": "complexes/seoul-seocho-acro-river-park/model/114F_expanded_726cdc/duplex-v1/model-info.json",
+     "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/114F_expanded_726cdc/catalog-duplex-v1/",
      "map_floorplan_id": "63847acce7d4b53709726cdc",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/114F_expanded.png"
     },
     {
      "unit_id": "148A_basic_02088d",
@@ -292,6 +370,9 @@
       "bathrooms": 0
      },
      "model_floor_m2": 148.86,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -300,7 +381,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/148A_basic_02088d/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/148A_basic_02088d/catalog-structure-v1/",
      "map_floorplan_id": "63847ad34110e7141502088d",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": null
     },
     {
      "unit_id": "148A_expanded_7273a3",
@@ -313,6 +395,9 @@
       "bathrooms": 0
      },
      "model_floor_m2": 155.37,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -321,7 +406,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/148A_expanded_7273a3/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/148A_expanded_7273a3/catalog-structure-v1/",
      "map_floorplan_id": "63847ad5e7d4b537097273a3",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/148A_expanded.png"
     },
     {
      "unit_id": "149C_basic_793c49",
@@ -334,6 +420,9 @@
       "bathrooms": 2
      },
      "model_floor_m2": 129.75,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -342,7 +431,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/149C_basic_793c49/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/149C_basic_793c49/catalog-structure-v1/",
      "map_floorplan_id": "63847ad778f5940922793c49",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/149C_basic.png"
     },
     {
      "unit_id": "149C_expanded_100eef",
@@ -355,6 +445,9 @@
       "bathrooms": 0
      },
      "model_floor_m2": 124.84,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -363,7 +456,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/149C_expanded_100eef/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/149C_expanded_100eef/catalog-structure-v1/",
      "map_floorplan_id": "63847ad9230ed268d5100eef",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/149C_expanded.png"
     },
     {
      "unit_id": "150D_basic_7945a3",
@@ -376,6 +470,9 @@
       "bathrooms": 0
      },
      "model_floor_m2": 167.19,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -384,7 +481,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/150D_basic_7945a3/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/150D_basic_7945a3/catalog-structure-v1/",
      "map_floorplan_id": "63847adb78f59409227945a3",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/150D_basic.png"
     },
     {
      "unit_id": "150D_expanded_727b7e",
@@ -397,6 +495,9 @@
       "bathrooms": 0
      },
      "model_floor_m2": 171.32,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -405,7 +506,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/150D_expanded_727b7e/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/150D_expanded_727b7e/catalog-structure-v1/",
      "map_floorplan_id": "63847adde7d4b53709727b7e",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/150D_expanded.png"
     },
     {
      "unit_id": "150E_basic_727f17",
@@ -418,6 +520,9 @@
       "bathrooms": 0
      },
      "model_floor_m2": 137.17,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -426,7 +531,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/150E_basic_727f17/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/150E_basic_727f17/catalog-structure-v1/",
      "map_floorplan_id": "63847adfe7d4b53709727f17",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/150E_basic.png"
     },
     {
      "unit_id": "150E_expanded_0212e3",
@@ -439,6 +545,9 @@
       "bathrooms": 0
      },
      "model_floor_m2": 142.03,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -447,7 +556,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/150E_expanded_0212e3/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/150E_expanded_0212e3/catalog-structure-v1/",
      "map_floorplan_id": "63847ae14110e714150212e3",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/150E_expanded.png"
     },
     {
      "unit_id": "152B_basic_0215a9",
@@ -460,6 +570,9 @@
       "bathrooms": 0
      },
      "model_floor_m2": 181.26,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -468,7 +581,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/152B_basic_0215a9/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/152B_basic_0215a9/catalog-structure-v1/",
      "map_floorplan_id": "63847ae24110e714150215a9",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/152B_basic.png"
     },
     {
      "unit_id": "152B_expanded_0217f3",
@@ -481,6 +595,9 @@
       "bathrooms": 0
      },
      "model_floor_m2": 189.83,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -489,7 +606,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/152B_expanded_0217f3/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/152B_expanded_0217f3/catalog-structure-v1/",
      "map_floorplan_id": "63847ae44110e714150217f3",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/152B_expanded.png"
     },
     {
      "unit_id": "172A_basic_102a5c",
@@ -502,6 +620,9 @@
       "bathrooms": 1
      },
      "model_floor_m2": 147.78,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -510,7 +631,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/172A_basic_102a5c/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/172A_basic_102a5c/catalog-structure-v1/",
      "map_floorplan_id": "63847aef230ed268d5102a5c",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/172A_basic.png"
     },
     {
      "unit_id": "172A_expanded_0229af",
@@ -523,6 +645,9 @@
       "bathrooms": 1
      },
      "model_floor_m2": 147.89,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -531,7 +656,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/172A_expanded_0229af/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/172A_expanded_0229af/catalog-structure-v1/",
      "map_floorplan_id": "63847af14110e714150229af",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/172A_expanded.png"
     },
     {
      "unit_id": "172B_basic_022a1a",
@@ -544,6 +670,9 @@
       "bathrooms": 1
      },
      "model_floor_m2": 145.25,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -552,7 +681,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/172B_basic_022a1a/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/172B_basic_022a1a/catalog-structure-v1/",
      "map_floorplan_id": "63847af34110e71415022a1a",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/172B_basic.png"
     },
     {
      "unit_id": "172B_expanded_796700",
@@ -565,6 +695,9 @@
       "bathrooms": 1
      },
      "model_floor_m2": 149.62,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -573,7 +706,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/172B_expanded_796700/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/172B_expanded_796700/catalog-structure-v1/",
      "map_floorplan_id": "63847af578f5940922796700",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/172B_expanded.png"
     },
     {
      "unit_id": "205A_basic_1030d5",
@@ -586,6 +720,9 @@
       "bathrooms": 3
      },
      "model_floor_m2": 171.19,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -594,7 +731,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/205A_basic_1030d5/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/205A_basic_1030d5/catalog-structure-v1/",
      "map_floorplan_id": "63847af6230ed268d51030d5",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/205A_basic.png"
     },
     {
      "unit_id": "205A_expanded_796a31",
@@ -607,6 +745,9 @@
       "bathrooms": 3
      },
      "model_floor_m2": 173.26,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -615,7 +756,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/205A_expanded_796a31/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/205A_expanded_796a31/catalog-structure-v1/",
      "map_floorplan_id": "63847af978f5940922796a31",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/205A_expanded.png"
     },
     {
      "unit_id": "223A_basic_72a812",
@@ -628,6 +770,9 @@
       "bathrooms": 3
      },
      "model_floor_m2": 221.99,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -636,7 +781,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/223A_basic_72a812/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/223A_basic_72a812/catalog-structure-v1/",
      "map_floorplan_id": "63847affe7d4b5370972a812",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/223A_basic.png"
     },
     {
      "unit_id": "223A_expanded_103a10",
@@ -649,6 +795,9 @@
       "bathrooms": 2
      },
      "model_floor_m2": 222.66,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -657,7 +806,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/223A_expanded_103a10/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/223A_expanded_103a10/catalog-structure-v1/",
      "map_floorplan_id": "63847b02230ed268d5103a10",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/223A_expanded.png"
     },
     {
      "unit_id": "225B_basic_023973",
@@ -670,15 +820,32 @@
       "bathrooms": 3
      },
      "model_floor_m2": 232.42,
+     "levels": [
+      {
+       "level": 1,
+       "floor_z_m": 0.0,
+       "floor_m2": 114.31
+      },
+      {
+       "level": 2,
+       "floor_z_m": 2.9,
+       "floor_m2": 118.11
+      }
+     ],
+     "floor_to_floor_m": 2.9,
+     "duplex_review": [
+      "계단 오르는 방향을 도면에서 정할 수 없어 카탈로그 물체 방향(-x에서 +x로 오름)을 씀"
+     ],
      "ceiling_height_m": 2.3,
-     "status": "needs_review",
-     "review_reason": "floor splits into 2 separate parts [138.0, 132.7] m2: likely duplex drawn side by side; stacking not modeled",
+     "status": "structure",
+     "review_reason": null,
      "model_dir": "complexes/seoul-seocho-acro-river-park/model/225B_basic_023973",
-     "glb": "complexes/seoul-seocho-acro-river-park/model/225B_basic_023973/seoul-seocho-acro-river-park-225B_basic_023973.glb",
-     "model_info": "complexes/seoul-seocho-acro-river-park/model/225B_basic_023973/model-info.json",
-     "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/225B_basic_023973/catalog-structure-v1/",
+     "glb": "complexes/seoul-seocho-acro-river-park/model/225B_basic_023973/duplex-v1/seoul-seocho-acro-river-park-225B_basic_023973-duplex.glb",
+     "model_info": "complexes/seoul-seocho-acro-river-park/model/225B_basic_023973/duplex-v1/model-info.json",
+     "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/225B_basic_023973/catalog-duplex-v1/",
      "map_floorplan_id": "63847b044110e71415023973",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/225B_basic.png"
     },
     {
      "unit_id": "225B_expanded_797974",
@@ -691,15 +858,32 @@
       "bathrooms": 3
      },
      "model_floor_m2": 236.57,
+     "levels": [
+      {
+       "level": 1,
+       "floor_z_m": 0.0,
+       "floor_m2": 116.52
+      },
+      {
+       "level": 2,
+       "floor_z_m": 2.9,
+       "floor_m2": 120.05
+      }
+     ],
+     "floor_to_floor_m": 2.9,
+     "duplex_review": [
+      "계단 오르는 방향을 도면에서 정할 수 없어 카탈로그 물체 방향(-x에서 +x로 오름)을 씀"
+     ],
      "ceiling_height_m": 2.3,
-     "status": "needs_review",
-     "review_reason": "floor splits into 2 separate parts [138.1, 132.7] m2: likely duplex drawn side by side; stacking not modeled",
+     "status": "structure",
+     "review_reason": null,
      "model_dir": "complexes/seoul-seocho-acro-river-park/model/225B_expanded_797974",
-     "glb": "complexes/seoul-seocho-acro-river-park/model/225B_expanded_797974/seoul-seocho-acro-river-park-225B_expanded_797974.glb",
-     "model_info": "complexes/seoul-seocho-acro-river-park/model/225B_expanded_797974/model-info.json",
-     "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/225B_expanded_797974/catalog-structure-v1/",
+     "glb": "complexes/seoul-seocho-acro-river-park/model/225B_expanded_797974/duplex-v1/seoul-seocho-acro-river-park-225B_expanded_797974-duplex.glb",
+     "model_info": "complexes/seoul-seocho-acro-river-park/model/225B_expanded_797974/duplex-v1/model-info.json",
+     "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/225B_expanded_797974/catalog-duplex-v1/",
      "map_floorplan_id": "63847b0778f5940922797974",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/225B_expanded.png"
     },
     {
      "unit_id": "236A_basic_023fad",
@@ -712,6 +896,9 @@
       "bathrooms": 3
      },
      "model_floor_m2": 196.34,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -720,7 +907,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/236A_basic_023fad/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/236A_basic_023fad/catalog-structure-v1/",
      "map_floorplan_id": "63847b094110e71415023fad",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/236A_basic.png"
     },
     {
      "unit_id": "236A_expanded_0240bc",
@@ -733,6 +921,9 @@
       "bathrooms": 4
      },
      "model_floor_m2": 200.25,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -741,7 +932,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/236A_expanded_0240bc/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/236A_expanded_0240bc/catalog-structure-v1/",
      "map_floorplan_id": "63847b0c4110e714150240bc",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/236A_expanded.png"
     },
     {
      "unit_id": "269A_basic_02423a",
@@ -754,15 +946,30 @@
       "bathrooms": 3
      },
      "model_floor_m2": 457.54,
+     "levels": [
+      {
+       "level": 1,
+       "floor_z_m": 0.0,
+       "floor_m2": 236.14
+      },
+      {
+       "level": 2,
+       "floor_z_m": 2.9,
+       "floor_m2": 221.41
+      }
+     ],
+     "floor_to_floor_m": 2.9,
+     "duplex_review": [],
      "ceiling_height_m": 2.3,
-     "status": "needs_review",
-     "review_reason": "floor splits into 2 separate parts [270.0, 240.7] m2: likely duplex drawn side by side; stacking not modeled",
+     "status": "structure",
+     "review_reason": null,
      "model_dir": "complexes/seoul-seocho-acro-river-park/model/269A_basic_02423a",
-     "glb": "complexes/seoul-seocho-acro-river-park/model/269A_basic_02423a/seoul-seocho-acro-river-park-269A_basic_02423a.glb",
-     "model_info": "complexes/seoul-seocho-acro-river-park/model/269A_basic_02423a/model-info.json",
-     "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/269A_basic_02423a/catalog-structure-v1/",
+     "glb": "complexes/seoul-seocho-acro-river-park/model/269A_basic_02423a/duplex-v1/seoul-seocho-acro-river-park-269A_basic_02423a-duplex.glb",
+     "model_info": "complexes/seoul-seocho-acro-river-park/model/269A_basic_02423a/duplex-v1/model-info.json",
+     "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/269A_basic_02423a/catalog-duplex-v1/",
      "map_floorplan_id": "63847b0d4110e7141502423a",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/269A_basic.png"
     },
     {
      "unit_id": "269A_expanded_798c5a",
@@ -775,15 +982,30 @@
       "bathrooms": 3
      },
      "model_floor_m2": 466.64,
+     "levels": [
+      {
+       "level": 1,
+       "floor_z_m": 0.0,
+       "floor_m2": 242.36
+      },
+      {
+       "level": 2,
+       "floor_z_m": 2.9,
+       "floor_m2": 224.28
+      }
+     ],
+     "floor_to_floor_m": 2.9,
+     "duplex_review": [],
      "ceiling_height_m": 2.3,
-     "status": "needs_review",
-     "review_reason": "floor splits into 2 separate parts [270.0, 240.7] m2: likely duplex drawn side by side; stacking not modeled",
+     "status": "structure",
+     "review_reason": null,
      "model_dir": "complexes/seoul-seocho-acro-river-park/model/269A_expanded_798c5a",
-     "glb": "complexes/seoul-seocho-acro-river-park/model/269A_expanded_798c5a/seoul-seocho-acro-river-park-269A_expanded_798c5a.glb",
-     "model_info": "complexes/seoul-seocho-acro-river-park/model/269A_expanded_798c5a/model-info.json",
-     "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/269A_expanded_798c5a/catalog-structure-v1/",
+     "glb": "complexes/seoul-seocho-acro-river-park/model/269A_expanded_798c5a/duplex-v1/seoul-seocho-acro-river-park-269A_expanded_798c5a-duplex.glb",
+     "model_info": "complexes/seoul-seocho-acro-river-park/model/269A_expanded_798c5a/duplex-v1/model-info.json",
+     "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/269A_expanded_798c5a/catalog-duplex-v1/",
      "map_floorplan_id": "63847b0f78f5940922798c5a",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/269A_expanded.png"
     },
     {
      "unit_id": "271B_basic_72c04b",
@@ -796,6 +1018,9 @@
       "bathrooms": 3
      },
      "model_floor_m2": 466.29,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -804,7 +1029,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/271B_basic_72c04b/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/271B_basic_72c04b/catalog-structure-v1/",
      "map_floorplan_id": "63847b12e7d4b5370972c04b",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/271B_basic.png"
     },
     {
      "unit_id": "271B_expanded_10527b",
@@ -817,6 +1043,9 @@
       "bathrooms": 3
      },
      "model_floor_m2": 475.06,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -825,7 +1054,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/271B_expanded_10527b/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/271B_expanded_10527b/catalog-structure-v1/",
      "map_floorplan_id": "63847b14230ed268d510527b",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/271B_expanded.png"
     },
     {
      "unit_id": "313A_basic_105312",
@@ -838,15 +1068,30 @@
       "bathrooms": 3
      },
      "model_floor_m2": 361.29,
+     "levels": [
+      {
+       "level": 1,
+       "floor_z_m": 0.0,
+       "floor_m2": 193.46
+      },
+      {
+       "level": 2,
+       "floor_z_m": 2.9,
+       "floor_m2": 167.82
+      }
+     ],
+     "floor_to_floor_m": 2.9,
+     "duplex_review": [],
      "ceiling_height_m": 2.3,
-     "status": "needs_review",
-     "review_reason": "floor splits into 2 separate parts [225.3, 192.0] m2: likely duplex drawn side by side; stacking not modeled",
+     "status": "structure",
+     "review_reason": null,
      "model_dir": "complexes/seoul-seocho-acro-river-park/model/313A_basic_105312",
-     "glb": "complexes/seoul-seocho-acro-river-park/model/313A_basic_105312/seoul-seocho-acro-river-park-313A_basic_105312.glb",
-     "model_info": "complexes/seoul-seocho-acro-river-park/model/313A_basic_105312/model-info.json",
-     "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/313A_basic_105312/catalog-structure-v1/",
+     "glb": "complexes/seoul-seocho-acro-river-park/model/313A_basic_105312/duplex-v1/seoul-seocho-acro-river-park-313A_basic_105312-duplex.glb",
+     "model_info": "complexes/seoul-seocho-acro-river-park/model/313A_basic_105312/duplex-v1/model-info.json",
+     "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/313A_basic_105312/catalog-duplex-v1/",
      "map_floorplan_id": "63847b16230ed268d5105312",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/313A_basic.png"
     },
     {
      "unit_id": "313A_expanded_799cd4",
@@ -859,15 +1104,30 @@
       "bathrooms": 0
      },
      "model_floor_m2": 369.49,
+     "levels": [
+      {
+       "level": 1,
+       "floor_z_m": 0.0,
+       "floor_m2": 198.91
+      },
+      {
+       "level": 2,
+       "floor_z_m": 2.9,
+       "floor_m2": 170.58
+      }
+     ],
+     "floor_to_floor_m": 2.9,
+     "duplex_review": [],
      "ceiling_height_m": 2.3,
-     "status": "needs_review",
-     "review_reason": "floor splits into 2 separate parts [225.3, 192.0] m2: likely duplex drawn side by side; stacking not modeled",
+     "status": "structure",
+     "review_reason": null,
      "model_dir": "complexes/seoul-seocho-acro-river-park/model/313A_expanded_799cd4",
-     "glb": "complexes/seoul-seocho-acro-river-park/model/313A_expanded_799cd4/seoul-seocho-acro-river-park-313A_expanded_799cd4.glb",
-     "model_info": "complexes/seoul-seocho-acro-river-park/model/313A_expanded_799cd4/model-info.json",
-     "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/313A_expanded_799cd4/catalog-structure-v1/",
+     "glb": "complexes/seoul-seocho-acro-river-park/model/313A_expanded_799cd4/duplex-v1/seoul-seocho-acro-river-park-313A_expanded_799cd4-duplex.glb",
+     "model_info": "complexes/seoul-seocho-acro-river-park/model/313A_expanded_799cd4/duplex-v1/model-info.json",
+     "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/313A_expanded_799cd4/catalog-duplex-v1/",
      "map_floorplan_id": "63847b1978f5940922799cd4",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/313A_expanded.png"
     },
     {
      "unit_id": "318B-1_basic_105b91",
@@ -880,6 +1140,9 @@
       "bathrooms": 4
      },
      "model_floor_m2": 522.04,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -888,7 +1151,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/318B-1_basic_105b91/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/318B-1_basic_105b91/catalog-structure-v1/",
      "map_floorplan_id": "63847b1b230ed268d5105b91",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/318B-1_basic.png"
     },
     {
      "unit_id": "318B-1_expanded_79a603",
@@ -901,6 +1165,9 @@
       "bathrooms": 4
      },
      "model_floor_m2": 532.16,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -909,7 +1176,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/318B-1_expanded_79a603/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/318B-1_expanded_79a603/catalog-structure-v1/",
      "map_floorplan_id": "63847b1d78f594092279a603",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/318B-1_expanded.png"
     },
     {
      "unit_id": "318B-2_basic_10630b",
@@ -922,6 +1190,9 @@
       "bathrooms": 4
      },
      "model_floor_m2": 493.88,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -930,7 +1201,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/318B-2_basic_10630b/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/318B-2_basic_10630b/catalog-structure-v1/",
      "map_floorplan_id": "63847b1f230ed268d510630b",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/318B-2_basic.png"
     },
     {
      "unit_id": "318B-2_expanded_72d7ae",
@@ -943,6 +1215,9 @@
       "bathrooms": 5
      },
      "model_floor_m2": 641.0,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -951,7 +1226,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/318B-2_expanded_72d7ae/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/318B-2_expanded_72d7ae/catalog-structure-v1/",
      "map_floorplan_id": "63847b21e7d4b5370972d7ae",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/318B-2_expanded.png"
     },
     {
      "unit_id": "78D_basic_0fdf43",
@@ -964,6 +1240,9 @@
       "bathrooms": 2
      },
      "model_floor_m2": 82.35,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -972,7 +1251,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/78D_basic_0fdf43/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/78D_basic_0fdf43/catalog-structure-v1/",
      "map_floorplan_id": "63847aa2230ed268d50fdf43",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/78D_basic.png"
     },
     {
      "unit_id": "78D_expanded_7907ba",
@@ -985,6 +1265,9 @@
       "bathrooms": 1
      },
      "model_floor_m2": 80.07,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -993,7 +1276,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/78D_expanded_7907ba/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/78D_expanded_7907ba/catalog-structure-v1/",
      "map_floorplan_id": "63847aa578f59409227907ba",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/78D_expanded.png"
     },
     {
      "unit_id": "78E_expanded_7248d5",
@@ -1006,6 +1290,9 @@
       "bathrooms": 2
      },
      "model_floor_m2": 82.39,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -1014,7 +1301,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/78E_expanded_7248d5/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/78E_expanded_7248d5/catalog-structure-v1/",
      "map_floorplan_id": "63847aa8e7d4b537097248d5",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/78E_expanded.png"
     },
     {
      "unit_id": "79E_basic_0fe4b3",
@@ -1027,6 +1315,9 @@
       "bathrooms": 2
      },
      "model_floor_m2": 78.45,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -1035,7 +1326,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/79E_basic_0fe4b3/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/79E_basic_0fe4b3/catalog-structure-v1/",
      "map_floorplan_id": "63847aa6230ed268d50fe4b3",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/79E_basic.png"
     },
     {
      "unit_id": "80A_basic_724da3",
@@ -1048,6 +1340,9 @@
       "bathrooms": 0
      },
      "model_floor_m2": 76.65,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -1056,7 +1351,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/80A_basic_724da3/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/80A_basic_724da3/catalog-structure-v1/",
      "map_floorplan_id": "63847aa9e7d4b53709724da3",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/80A_basic.png"
     },
     {
      "unit_id": "80A_expanded_01e114",
@@ -1069,6 +1365,9 @@
       "bathrooms": 2
      },
      "model_floor_m2": 77.8,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -1077,7 +1376,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/80A_expanded_01e114/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/80A_expanded_01e114/catalog-structure-v1/",
      "map_floorplan_id": "63847aab4110e7141501e114",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/80A_expanded.png"
     },
     {
      "unit_id": "80B_basic_01e455",
@@ -1090,6 +1390,9 @@
       "bathrooms": 2
      },
      "model_floor_m2": 86.75,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -1098,7 +1401,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/80B_basic_01e455/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/80B_basic_01e455/catalog-structure-v1/",
      "map_floorplan_id": "63847aad4110e7141501e455",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/80B_basic.png"
     },
     {
      "unit_id": "80C_basic_01e4e5",
@@ -1111,6 +1415,9 @@
       "bathrooms": 2
      },
      "model_floor_m2": 90.29,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -1119,7 +1426,8 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/80C_basic_01e4e5/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/80C_basic_01e4e5/catalog-structure-v1/",
      "map_floorplan_id": "63847aae4110e7141501e4e5",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/80C_basic.png"
     },
     {
      "unit_id": "80C_expanded_790dd7",
@@ -1132,6 +1440,9 @@
       "bathrooms": 2
      },
      "model_floor_m2": 81.85,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.3,
      "status": "structure",
      "review_reason": null,
@@ -1140,9 +1451,11 @@
      "model_info": "complexes/seoul-seocho-acro-river-park/model/80C_expanded_790dd7/model-info.json",
      "suggested_app_path": "assets/models/seoul-seocho-acro-river-park/80C_expanded_790dd7/catalog-structure-v1/",
      "map_floorplan_id": "63847ab078f5940922790dd7",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-seocho-acro-river-park/previews/80C_expanded.png"
     }
-   ]
+   ],
+   "site_model": null
   },
   {
    "slug": "seoul-mapo-raemian-prugio",
@@ -1165,9 +1478,9 @@
    "osm": {
     "site_id": "r20973335",
     "site_name": "마포 래미안 푸르지오",
-    "site_area_m2": 45625,
+    "site_area_m2": 137210,
     "retrieved": "2026-12-06",
-    "note": "OSM 단지 경계가 단지 일부만 덮을 수 있음 (마포래미안푸르지오는 4단지 영역)"
+    "note": "단지 경계는 OSM multipolygon 전체 (마포래미안푸르지오는 1~4단지 4개 고리)"
    },
    "units": [
     {
@@ -1181,6 +1494,9 @@
       "bathrooms": 2
      },
      "model_floor_m2": 104.33,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.6,
      "status": "structure",
      "review_reason": null,
@@ -1189,7 +1505,8 @@
      "model_info": "complexes/seoul-mapo-raemian-prugio/model/84A_basic_d2d896/model-info.json",
      "suggested_app_path": "assets/models/seoul-mapo-raemian-prugio/84A_basic_d2d896/catalog-structure-v1/",
      "map_floorplan_id": "61334f2e196abb0222d2d896",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-mapo-raemian-prugio/previews/84A_basic.png"
     },
     {
      "unit_id": "84A_expanded_d4115c",
@@ -1202,6 +1519,9 @@
       "bathrooms": 2
      },
      "model_floor_m2": 105.7,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.6,
      "status": "structure",
      "review_reason": null,
@@ -1210,9 +1530,36 @@
      "model_info": "complexes/seoul-mapo-raemian-prugio/model/84A_expanded_d4115c/model-info.json",
      "suggested_app_path": "assets/models/seoul-mapo-raemian-prugio/84A_expanded_d4115c/catalog-structure-v1/",
      "map_floorplan_id": "61335230196abb0222d4115c",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/seoul-mapo-raemian-prugio/previews/84A_expanded.png"
     }
-   ]
+   ],
+   "site_model": {
+    "site_context": "complexes/seoul-mapo-raemian-prugio/site/site-context.json",
+    "surroundings_context": "complexes/seoul-mapo-raemian-prugio/site/surroundings-context.json",
+    "glb": "complexes/seoul-mapo-raemian-prugio/site/seoul-mapo-raemian-prugio-site.glb",
+    "info": "complexes/seoul-mapo-raemian-prugio/site/site-info.json",
+    "buildings": 54,
+    "selectable_buildings": 50,
+    "levels_range": [
+     3,
+     30
+    ],
+    "review": [
+     "T201동: OSM 층수 없음. 단지 아파트 중앙값 22층으로 둠",
+     "T202동: OSM 층수 없음. 단지 아파트 중앙값 22층으로 둠",
+     "T203동: OSM 층수 없음. 단지 아파트 중앙값 22층으로 둠",
+     "T301동: OSM 층수 없음. 단지 아파트 중앙값 22층으로 둠",
+     "T302동: OSM 층수 없음. 단지 아파트 중앙값 22층으로 둠",
+     "T402동: OSM 부분 1442339123 층수 4가 건물 층수 3보다 큼",
+     "부대 건물: OSM 층수 없음. 3층으로 둠",
+     "부대 건물: OSM 이름 없음",
+     "커뮤니티센터: OSM 층수 없음. 3층으로 둠",
+     "커뮤니티센터: OSM 층수 없음. 3층으로 둠",
+     "OSM 이름 '커뮤니티센터'인 건물이 서로 다른 자리에 2개 (뒤의 것은 id에 -2를 붙임). 동 번호 확인 필요"
+    ],
+    "suggested_app_path": "assets/location/regional-complexes/seoul-mapo-raemian-prugio/"
+   }
   },
   {
    "slug": "gyeonggi-bundang-parkview",
@@ -1235,9 +1582,9 @@
    "osm": {
     "site_id": "433029507",
     "site_name": "파크뷰",
-    "site_area_m2": 95283,
+    "site_area_m2": 95312,
     "retrieved": "2026-12-06",
-    "note": "OSM 단지 경계가 단지 일부만 덮을 수 있음 (마포래미안푸르지오는 4단지 영역)"
+    "note": "단지 경계는 OSM multipolygon 전체 (마포래미안푸르지오는 1~4단지 4개 고리)"
    },
    "units": [
     {
@@ -1251,6 +1598,9 @@
       "bathrooms": 2
      },
      "model_floor_m2": 98.22,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.6,
      "status": "structure",
      "review_reason": null,
@@ -1259,9 +1609,24 @@
      "model_info": "complexes/gyeonggi-bundang-parkview/model/84_basic_45c751/model-info.json",
      "suggested_app_path": "assets/models/gyeonggi-bundang-parkview/84_basic_45c751/catalog-structure-v1/",
      "map_floorplan_id": "5f4484f9a79511674545c751",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/gyeonggi-bundang-parkview/previews/84_basic.png"
     }
-   ]
+   ],
+   "site_model": {
+    "site_context": "complexes/gyeonggi-bundang-parkview/site/site-context.json",
+    "surroundings_context": "complexes/gyeonggi-bundang-parkview/site/surroundings-context.json",
+    "glb": "complexes/gyeonggi-bundang-parkview/site/gyeonggi-bundang-parkview-site.glb",
+    "info": "complexes/gyeonggi-bundang-parkview/site/site-info.json",
+    "buildings": 13,
+    "selectable_buildings": 13,
+    "levels_range": [
+     30,
+     35
+    ],
+    "review": [],
+    "suggested_app_path": "assets/location/regional-complexes/gyeonggi-bundang-parkview/"
+   }
   },
   {
    "slug": "incheon-songdo-thesharp-firstworld",
@@ -1284,9 +1649,9 @@
    "osm": {
     "site_id": "314589315",
     "site_name": "송도 더샵 퍼스트월드",
-    "site_area_m2": 96680,
+    "site_area_m2": 96710,
     "retrieved": "2026-12-06",
-    "note": "OSM 단지 경계가 단지 일부만 덮을 수 있음 (마포래미안푸르지오는 4단지 영역)"
+    "note": "단지 경계는 OSM multipolygon 전체 (마포래미안푸르지오는 1~4단지 4개 고리)"
    },
    "units": [
     {
@@ -1300,6 +1665,9 @@
       "bathrooms": 2
      },
      "model_floor_m2": 100.93,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.6,
      "status": "structure",
      "review_reason": null,
@@ -1308,7 +1676,8 @@
      "model_info": "complexes/incheon-songdo-thesharp-firstworld/model/84_basic_45f303/model-info.json",
      "suggested_app_path": "assets/models/incheon-songdo-thesharp-firstworld/84_basic_45f303/catalog-structure-v1/",
      "map_floorplan_id": "5f448df6a79511674545f303",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/incheon-songdo-thesharp-firstworld/previews/84_basic_45f303.png"
     },
     {
      "unit_id": "84_basic_45f306",
@@ -1321,6 +1690,9 @@
       "bathrooms": 2
      },
      "model_floor_m2": 107.5,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.6,
      "status": "structure",
      "review_reason": null,
@@ -1329,9 +1701,26 @@
      "model_info": "complexes/incheon-songdo-thesharp-firstworld/model/84_basic_45f306/model-info.json",
      "suggested_app_path": "assets/models/incheon-songdo-thesharp-firstworld/84_basic_45f306/catalog-structure-v1/",
      "map_floorplan_id": "5f448df6a79511674545f306",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/incheon-songdo-thesharp-firstworld/previews/84_basic_45f306.png"
     }
-   ]
+   ],
+   "site_model": {
+    "site_context": "complexes/incheon-songdo-thesharp-firstworld/site/site-context.json",
+    "surroundings_context": "complexes/incheon-songdo-thesharp-firstworld/site/surroundings-context.json",
+    "glb": "complexes/incheon-songdo-thesharp-firstworld/site/incheon-songdo-thesharp-firstworld-site.glb",
+    "info": "complexes/incheon-songdo-thesharp-firstworld/site/site-info.json",
+    "buildings": 15,
+    "selectable_buildings": 11,
+    "levels_range": [
+     7,
+     64
+    ],
+    "review": [
+     "이름 없는 동: OSM 이름 없음"
+    ],
+    "suggested_app_path": "assets/location/regional-complexes/incheon-songdo-thesharp-firstworld/"
+   }
   },
   {
    "slug": "busan-haeundae-ipark",
@@ -1354,9 +1743,9 @@
    "osm": {
     "site_id": "781177409",
     "site_name": "해운대아이파크아파트",
-    "site_area_m2": 36963,
+    "site_area_m2": 36974,
     "retrieved": "2026-12-06",
-    "note": "OSM 단지 경계가 단지 일부만 덮을 수 있음 (마포래미안푸르지오는 4단지 영역)"
+    "note": "단지 경계는 OSM multipolygon 전체 (마포래미안푸르지오는 1~4단지 4개 고리)"
    },
    "units": [
     {
@@ -1370,6 +1759,9 @@
       "bathrooms": 2
      },
      "model_floor_m2": 96.38,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.6,
      "status": "structure",
      "review_reason": null,
@@ -1378,9 +1770,24 @@
      "model_info": "complexes/busan-haeundae-ipark/model/121C_basic_b69b6e/model-info.json",
      "suggested_app_path": "assets/models/busan-haeundae-ipark/121C_basic_b69b6e/catalog-structure-v1/",
      "map_floorplan_id": "5f4499a86b1f271243b69b6e",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/busan-haeundae-ipark/previews/121C_basic.png"
     }
-   ]
+   ],
+   "site_model": {
+    "site_context": "complexes/busan-haeundae-ipark/site/site-context.json",
+    "surroundings_context": "complexes/busan-haeundae-ipark/site/surroundings-context.json",
+    "glb": "complexes/busan-haeundae-ipark/site/busan-haeundae-ipark-site.glb",
+    "info": "complexes/busan-haeundae-ipark/site/site-info.json",
+    "buildings": 6,
+    "selectable_buildings": 3,
+    "levels_range": [
+     46,
+     72
+    ],
+    "review": [],
+    "suggested_app_path": "assets/location/regional-complexes/busan-haeundae-ipark/"
+   }
   },
   {
    "slug": "daegu-beomeo-doosan-weve-zenith",
@@ -1403,9 +1810,9 @@
    "osm": {
     "site_id": "374267419",
     "site_name": "범어두산위브더제니스아파트",
-    "site_area_m2": 38689,
+    "site_area_m2": 38701,
     "retrieved": "2026-12-06",
-    "note": "OSM 단지 경계가 단지 일부만 덮을 수 있음 (마포래미안푸르지오는 4단지 영역)"
+    "note": "단지 경계는 OSM multipolygon 전체 (마포래미안푸르지오는 1~4단지 4개 고리)"
    },
    "units": [
     {
@@ -1419,6 +1826,9 @@
       "bathrooms": 2
      },
      "model_floor_m2": 199.63,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.6,
      "status": "structure",
      "review_reason": null,
@@ -1427,9 +1837,29 @@
      "model_info": "complexes/daegu-beomeo-doosan-weve-zenith/model/166A1_basic_f1a7a3/model-info.json",
      "suggested_app_path": "assets/models/daegu-beomeo-doosan-weve-zenith/166A1_basic_f1a7a3/catalog-structure-v1/",
      "map_floorplan_id": "5f44b45927b4fd2fcff1a7a3",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/daegu-beomeo-doosan-weve-zenith/previews/166A1_basic.png"
     }
-   ]
+   ],
+   "site_model": {
+    "site_context": "complexes/daegu-beomeo-doosan-weve-zenith/site/site-context.json",
+    "surroundings_context": "complexes/daegu-beomeo-doosan-weve-zenith/site/surroundings-context.json",
+    "glb": "complexes/daegu-beomeo-doosan-weve-zenith/site/daegu-beomeo-doosan-weve-zenith-site.glb",
+    "info": "complexes/daegu-beomeo-doosan-weve-zenith/site/site-info.json",
+    "buildings": 11,
+    "selectable_buildings": 9,
+    "levels_range": [
+     47,
+     54
+    ],
+    "review": [
+     "부대 건물: OSM 층수 없음. 3층으로 둠",
+     "부대 건물: OSM 이름 없음",
+     "부대 건물: OSM 이름 없음",
+     "OSM 이름 '108동'인 건물이 서로 다른 자리에 2개 (뒤의 것은 id에 -2를 붙임). 동 번호 확인 필요"
+    ],
+    "suggested_app_path": "assets/location/regional-complexes/daegu-beomeo-doosan-weve-zenith/"
+   }
   },
   {
    "slug": "daejeon-doryong-smartcity-2",
@@ -1452,9 +1882,9 @@
    "osm": {
     "site_id": "469022530",
     "site_name": "스마트시티주상복합2단지",
-    "site_area_m2": 24568,
+    "site_area_m2": 24575,
     "retrieved": "2026-12-06",
-    "note": "OSM 단지 경계가 단지 일부만 덮을 수 있음 (마포래미안푸르지오는 4단지 영역)"
+    "note": "단지 경계는 OSM multipolygon 전체 (마포래미안푸르지오는 1~4단지 4개 고리)"
    },
    "units": [
     {
@@ -1468,6 +1898,9 @@
       "bathrooms": 2
      },
      "model_floor_m2": 129.1,
+     "levels": null,
+     "floor_to_floor_m": null,
+     "duplex_review": null,
      "ceiling_height_m": 2.6,
      "status": "structure",
      "review_reason": null,
@@ -1476,9 +1909,28 @@
      "model_info": "complexes/daejeon-doryong-smartcity-2/model/112_basic_774f5b/model-info.json",
      "suggested_app_path": "assets/models/daejeon-doryong-smartcity-2/112_basic_774f5b/catalog-structure-v1/",
      "map_floorplan_id": "5f44a0ca76187f6be3774f5b",
-     "entrance_opening_id": "door-00"
+     "entrance_opening_id": "door-00",
+     "preview": "complexes/daejeon-doryong-smartcity-2/previews/112_basic.png"
     }
-   ]
+   ],
+   "site_model": {
+    "site_context": "complexes/daejeon-doryong-smartcity-2/site/site-context.json",
+    "surroundings_context": "complexes/daejeon-doryong-smartcity-2/site/surroundings-context.json",
+    "glb": "complexes/daejeon-doryong-smartcity-2/site/daejeon-doryong-smartcity-2-site.glb",
+    "info": "complexes/daejeon-doryong-smartcity-2/site/site-info.json",
+    "buildings": 5,
+    "selectable_buildings": 4,
+    "levels_range": [
+     38,
+     38
+    ],
+    "review": [
+     "204동: OSM 층수 없음. 단지 아파트 중앙값 38층으로 둠",
+     "부대 건물: OSM 층수 없음. 3층으로 둠",
+     "부대 건물: OSM 이름 없음"
+    ],
+    "suggested_app_path": "assets/location/regional-complexes/daejeon-doryong-smartcity-2/"
+   }
   }
  ]
 }

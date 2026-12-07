@@ -16,10 +16,11 @@ function merge(group,name,geometries,material,shadows=false){if(!geometries.leng
 function strip(a,b,width,y){const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);const g=new THREE.PlaneGeometry(len+.2,width);g.rotateX(-Math.PI/2);g.rotateY(-Math.atan2(dz,dx));g.translate((a[0]+b[0])/2,y,(a[1]+b[1])/2);return worldUV(g,5);}
 function distanceToSegment(x,z,a,b){const dx=b[0]-a[0],dz=b[1]-a[1];const t=THREE.MathUtils.clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz),0,1);return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t);}
 
-export function createSiteSurroundings(parent,site,invalidate=()=>{}) {
+// preloaded: a regional complex's surroundings object (12/6); Acro still fetches its file.
+export function createSiteSurroundings(parent,site,invalidate=()=>{},preloaded=null) {
  const group=new THREE.Group();group.name='Mapped neighbourhood OSM / decorative surfaces';parent.add(group);
- const status={state:'loading',source:surroundingsSourceUrl,treePositionsSurveyed:false,continuousAnimation:false,counts:{}};
- const ready=fetch(surroundingsSourceUrl).then(r=>{if(!r.ok)throw Error(`Surroundings HTTP ${r.status}`);return r.json();}).then(data=>{
+ const status={state:'loading',source:preloaded?`regional:${site.slug}`:surroundingsSourceUrl,treePositionsSurveyed:false,continuousAnimation:false,counts:{}};
+ const ready=(preloaded?Promise.resolve(preloaded):fetch(surroundingsSourceUrl).then(r=>{if(!r.ok)throw Error(`Surroundings HTTP ${r.status}`);return r.json();})).then(data=>{
   const grass=new THREE.MeshStandardMaterial({color:0xb7c3a7,map:grainMap('#819073',9),roughness:1});
   const asphalt=new THREE.MeshStandardMaterial({color:0xa2a5a3,map:grainMap('#636a6b',24),roughness:.94});
   const pavement=new THREE.MeshStandardMaterial({color:0xb9b8a8,roughness:.92});

@@ -1,10 +1,11 @@
 import {test,expect} from '@playwright/test';
 import fs from 'node:fs/promises';
 import {mockMap} from '../apps/web/tests/map-fixtures.js';
+// Count GLB downloads only. Vite's dev server also answers `x.glb?import&url` module requests that just return the asset URL.
 
 for(const viewport of [{width:1440,height:1000},{width:390,height:844}])test(`cutaway geometry, picking and reversible controls ${viewport.width}`,async({page},info)=>{
  await page.setViewportSize(viewport);await mockMap(page);
- const errors=[],glbs=[],api=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/\.glb(?:\?|$)/.test(r.url()))glbs.push(r.url());if(/\/api\//.test(r.url()))api.push(r.url());});
+ const errors=[],glbs=[],api=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/\.glb(?:\?(?!import)|$)/.test(r.url()))glbs.push(r.url());if(/\/api\//.test(r.url()))api.push(r.url());});
  await page.goto('/?serviceTour=1&test=1&locationId=acro-river-park&building=104&floor=16');
  await expect(page.locator('body')).toHaveAttribute('data-load-state','ready',{timeout:60000});
  const state=()=>page.evaluate(()=>window.__siteTour.state());
@@ -35,9 +36,9 @@ for(const viewport of [{width:1440,height:1000},{width:390,height:844}])test(`cu
  await page.screenshot({path:info.outputPath('104-whole-building.png')});
  await page.locator('#tour-cutaway').click();await expect(page.locator('#tour-cutaway')).toHaveAttribute('aria-pressed','true');
  await page.locator('#tour-building').selectOption('100');expect((await state()).cutaway.active).toBe(false);
- await page.locator('#tour-floor-rail [data-floor="3"]').click();await page.locator('#tour-unit').selectOption('305');
+ await page.locator('#tour-floor-rail [data-floor="3"]').click();await page.locator('#tour-unit').click();await page.locator('#tour-unit-list [data-unit="305"]').click();
  const hundred=await state();expect(hundred.cutaway.buildings.filter(b=>b.active).map(b=>b.id)).toEqual(['100']);
- await page.locator('#tour-variant').selectOption('168c-basic-archisketch');
+ await page.locator('#tour-variant [data-variant="168c-basic-archisketch"]').click();
  await page.screenshot({path:info.outputPath('100-floor3-305.png')});
  await page.locator('#tour-building').selectOption('111');await page.locator('#tour-floor-rail [data-floor="22"]').click();
  const unsupported=await state();expect(unsupported.cutaway.requestedFloor).toBe(22);expect(unsupported.cutaway.active).toBe(false);expect(unsupported.cutaway.floorMarkerVisible).toBe(false);await expect(page.locator('#tour-cutaway')).toBeDisabled();
@@ -49,12 +50,14 @@ for(const viewport of [{width:1440,height:1000},{width:390,height:844}])test(`cu
 test('site render restores interior clipping, lighting and pixels',async({page},info)=>{
  await mockMap(page);const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/?studio=1&variant=112a-expanded-archisketch&test=1&quality=light');
- await page.locator('#select-building').click();
+ // The home screen now covers the studio's complex picker; the studio still renders the complex, so open it directly.
+ const openComplex=()=>page.evaluate(()=>document.getElementById('select-building').click());
+ await expect.poll(()=>page.evaluate(()=>typeof window.__studio),{timeout:120000}).toBe('object');await openComplex();
  await expect.poll(()=>page.evaluate(()=>window.__studio?.inspect().siteAppearance.environment),{timeout:90000}).toBe('ready');
  await page.locator('#open-unit').click();await expect(page.locator('body')).toHaveAttribute('data-studio-mode','overview');
  const before=await page.locator('canvas').first().screenshot({path:info.outputPath('interior-before.png')});
  const beforeState=await page.evaluate(()=>({studio:window.__studio.inspect(),home:window.__walkthrough.getState()}));
- await page.locator('#nav-complex').click();await page.locator('#select-building').click();await page.locator('#context-building').selectOption('104');
+ await page.locator('.studio-brand').click();await expect(page.locator('body')).toHaveAttribute('data-studio-mode','complex');await openComplex();await page.locator('#context-building').selectOption('104');
  await page.locator('#floor-range').fill('7');await page.locator('#floor-range').dispatchEvent('input');
  await expect.poll(()=>page.evaluate(()=>window.__studio.inspect().cutaway.active)).toBe(true);
  await page.locator('#context-cutaway').click();await expect.poll(()=>page.evaluate(()=>window.__studio.inspect().cutaway.active)).toBe(false);
@@ -68,12 +71,11 @@ test('site render restores interior clipping, lighting and pixels',async({page},
 });
 
 test('actual service preserves household and basic variant through cutaway to 2D',async({page},info)=>{
- await mockMap(page);const glbs=[],api=[],errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/\.glb(?:\?|$)/.test(r.url()))glbs.push(r.url());if(/\/api\//.test(r.url()))api.push(r.url());});
- await page.goto('http://127.0.0.1:5185/?locationId=acro-river-park&serviceView=map');
- await page.locator('#selected-building').selectOption('100');await page.locator('#selected-floor').selectOption('3');await page.locator('#selected-unit').selectOption('305');
- await page.locator('#open-site').click();const site=page.frameLocator('#site-tour-frame');await expect(site.locator('body')).toHaveAttribute('data-load-state','ready',{timeout:90000});
+ await mockMap(page);const glbs=[],api=[],errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/\.glb(?:\?(?!import)|$)/.test(r.url()))glbs.push(r.url());if(/\/api\//.test(r.url()))api.push(r.url());});
+ await page.goto('http://127.0.0.1:5185/?locationId=acro-river-park&building=100&floor=3&unit=305&serviceView=site');
+ const site=page.frameLocator('#site-tour-frame');await expect(site.locator('body')).toHaveAttribute('data-load-state','ready',{timeout:90000});await expect(site.locator('#tour-unit-list [data-unit="305"]')).toHaveAttribute('aria-selected','true');
  await expect(site.locator('#tour-cutaway')).toHaveAttribute('aria-pressed','true');await site.locator('#tour-cutaway').click();await site.locator('#tour-cutaway').click();
- await site.locator('#tour-variant').selectOption('168c-basic-archisketch');await site.locator('#tour-plan').click();await expect(page.locator('#plan-stage')).toBeVisible();await expect(page.locator('#plan-name')).toContainText('100동 305호');await expect(page.locator('#sample-variant')).toHaveValue('168c-basic-archisketch');
+ await site.locator('#tour-variant [data-variant="168c-basic-archisketch"]').click();await site.locator('#tour-plan').click();await expect(page.locator('#plan-stage')).toBeVisible();await expect(page.locator('#plan-name')).toHaveText('168C 기본형 100동 305호');
  expect(glbs).toEqual([]);expect(api).toEqual([]);expect(errors).toEqual([]);await page.screenshot({path:info.outputPath('service-2d-return.png')});
  await fs.writeFile(info.outputPath('verification.json'),JSON.stringify({passed:true,glbs,api,errors,url:page.url()},null,2));
 });

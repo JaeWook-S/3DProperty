@@ -1,0 +1,727 @@
+{
+ "schema": "cortex.site-context.v1",
+ "site": "도룡동 스마트시티 2단지",
+ "slug": "daejeon-doryong-smartcity-2",
+ "osm_site_name": "스마트시티주상복합2단지",
+ "reference_wgs84": [
+  127.39217282,
+  36.37811447
+ ],
+ "coordinate_frame": {
+  "unit": "m",
+  "x": "east",
+  "z": "south"
+ },
+ "site_boundary_m": [
+  [
+   -134.13,
+   -25.54
+  ],
+  [
+   -134.91,
+   47.27
+  ],
+  [
+   -129.77,
+   52.87
+  ],
+  [
+   112.24,
+   52.9
+  ],
+  [
+   113.45,
+   -39.46
+  ],
+  [
+   -6.63,
+   -99.54
+  ],
+  [
+   -3.95,
+   -25.82
+  ]
+ ],
+ "site_boundary_parts_m": null,
+ "site_area_m2": 24575.1,
+ "storey_height_m": 2.9,
+ "storey_height_basis": "가정 2.9m (단지 안에 OSM 높이 태그 없음)",
+ "buildings": [
+  {
+   "id": "201",
+   "title": "201동",
+   "name_osm": "201",
+   "role": "residential",
+   "kind": "apartments",
+   "selectable": true,
+   "levels": 38,
+   "height_m": 110.2,
+   "nominal_storey_height_m": 2.9,
+   "levels_source": "OSM building:levels",
+   "height_basis": "OSM 층수 x 층고 2.9m",
+   "osm": {
+    "type": "way",
+    "id": 469022522
+   },
+   "footprint_area_m2": 662.5,
+   "center_m": [
+    -98.57,
+    11.29
+   ],
+   "parts": [
+    {
+     "osm_way_id": 469022522,
+     "levels": 38,
+     "height_m": 110.2,
+     "min_height_m": 0.0,
+     "footprint_m": [
+      [
+       -105.2,
+       28.85
+      ],
+      [
+       -89.82,
+       28.57
+      ],
+      [
+       -90.16,
+       10.42
+      ],
+      [
+       -77.3,
+       0.25
+      ],
+      [
+       -83.12,
+       -7.02
+      ],
+      [
+       -97.78,
+       4.57
+      ],
+      [
+       -114.02,
+       -4.71
+      ],
+      [
+       -119.24,
+       4.29
+      ],
+      [
+       -105.5,
+       12.15
+      ]
+     ]
+    }
+   ],
+   "data_warnings": []
+  },
+  {
+   "id": "202",
+   "title": "202동",
+   "name_osm": "202",
+   "role": "residential",
+   "kind": "apartments",
+   "selectable": true,
+   "levels": 38,
+   "height_m": 110.2,
+   "nominal_storey_height_m": 2.9,
+   "levels_source": "OSM building:levels",
+   "height_basis": "OSM 층수 x 층고 2.9m",
+   "osm": {
+    "type": "way",
+    "id": 469022523
+   },
+   "footprint_area_m2": 652.7,
+   "center_m": [
+    18.21,
+    -55.99
+   ],
+   "parts": [
+    {
+     "osm_way_id": 469022523,
+     "levels": 38,
+     "height_m": 110.2,
+     "min_height_m": 0.0,
+     "footprint_m": [
+      [
+       11.58,
+       -38.43
+      ],
+      [
+       26.96,
+       -38.7
+      ],
+      [
+       26.63,
+       -56.85
+      ],
+      [
+       39.26,
+       -65.53
+      ],
+      [
+       34.04,
+       -73.04
+      ],
+      [
+       19.0,
+       -62.7
+      ],
+      [
+       2.76,
+       -71.99
+      ],
+      [
+       -2.47,
+       -62.99
+      ],
+      [
+       11.28,
+       -55.12
+      ]
+     ]
+    }
+   ],
+   "data_warnings": []
+  },
+  {
+   "id": "203",
+   "title": "203동",
+   "name_osm": "203",
+   "role": "residential",
+   "kind": "apartments",
+   "selectable": true,
+   "levels": 38,
+   "height_m": 110.2,
+   "nominal_storey_height_m": 2.9,
+   "levels_source": "OSM building:levels",
+   "height_basis": "OSM 층수 x 층고 2.9m",
+   "osm": {
+    "type": "way",
+    "id": 469022524
+   },
+   "footprint_area_m2": 648.6,
+   "center_m": [
+    73.98,
+    -1.06
+   ],
+   "parts": [
+    {
+     "osm_way_id": 469022524,
+     "levels": 38,
+     "height_m": 110.2,
+     "min_height_m": 0.0,
+     "footprint_m": [
+      [
+       67.35,
+       16.49
+      ],
+      [
+       82.72,
+       16.22
+      ],
+      [
+       82.4,
+       -1.93
+      ],
+      [
+       94.89,
+       -10.08
+      ],
+      [
+       89.89,
+       -17.64
+      ],
+      [
+       74.77,
+       -7.78
+      ],
+      [
+       58.53,
+       -17.07
+      ],
+      [
+       53.31,
+       -8.06
+      ],
+      [
+       67.05,
+       -0.2
+      ]
+     ]
+    }
+   ],
+   "data_warnings": []
+  },
+  {
+   "id": "204",
+   "title": "204동",
+   "name_osm": "204",
+   "role": "residential",
+   "kind": "apartments",
+   "selectable": true,
+   "levels": 38,
+   "height_m": 110.2,
+   "nominal_storey_height_m": 2.9,
+   "levels_source": "가정: 단지 아파트 층수 중앙값 38층",
+   "height_basis": "가정 층수 x 층고 2.9m",
+   "osm": {
+    "type": "way",
+    "id": 469022532
+   },
+   "footprint_area_m2": 460.8,
+   "center_m": [
+    -38.96,
+    32.46
+   ],
+   "parts": [
+    {
+     "osm_way_id": 469022532,
+     "levels": 38,
+     "height_m": 110.2,
+     "min_height_m": 0.0,
+     "footprint_m": [
+      [
+       -51.36,
+       44.12
+      ],
+      [
+       -26.95,
+       44.51
+      ],
+      [
+       -26.86,
+       39.28
+      ],
+      [
+       -26.64,
+       25.64
+      ],
+      [
+       -51.04,
+       25.24
+      ]
+     ]
+    }
+   ],
+   "data_warnings": [
+    "OSM 층수 없음. 단지 아파트 중앙값 38층으로 둠"
+   ]
+  },
+  {
+   "id": "osm-way-469022531",
+   "title": "부대 건물",
+   "name_osm": "",
+   "role": "facility",
+   "kind": "commercial",
+   "selectable": false,
+   "levels": 3,
+   "height_m": 8.7,
+   "nominal_storey_height_m": 2.9,
+   "levels_source": "가정: 3층",
+   "height_basis": "가정 층수 x 층고 2.9m",
+   "osm": {
+    "type": "way",
+    "id": 469022531
+   },
+   "footprint_area_m2": 1156.5,
+   "center_m": [
+    15.7,
+    35.24
+   ],
+   "parts": [
+    {
+     "osm_way_id": 469022531,
+     "levels": 3,
+     "height_m": 8.7,
+     "min_height_m": 0.0,
+     "footprint_m": [
+      [
+       -11.22,
+       24.27
+      ],
+      [
+       -11.45,
+       45.65
+      ],
+      [
+       42.62,
+       46.22
+      ],
+      [
+       42.86,
+       24.83
+      ]
+     ]
+    }
+   ],
+   "data_warnings": [
+    "OSM 층수 없음. 3층으로 둠",
+    "OSM 이름 없음"
+   ]
+  }
+ ],
+ "roads": [
+  {
+   "osm_way_id": 25524236,
+   "name": "엑스포로123번길",
+   "kind": "tertiary",
+   "path_m": [
+    [
+     124.24,
+     67.62
+    ],
+    [
+     1.67,
+     66.79
+    ],
+    [
+     -93.73,
+     66.15
+    ]
+   ]
+  },
+  {
+   "osm_way_id": 25524241,
+   "name": "대덕대로512번길",
+   "kind": "tertiary",
+   "path_m": [
+    [
+     263.43,
+     40.08
+    ],
+    [
+     170.14,
+     -11.11
+    ],
+    [
+     126.22,
+     -36.89
+    ],
+    [
+     79.16,
+     -68.92
+    ],
+    [
+     21.38,
+     -98.41
+    ],
+    [
+     -26.86,
+     -112.15
+    ],
+    [
+     -139.38,
+     -118.32
+    ]
+   ]
+  },
+  {
+   "osm_way_id": 979829945,
+   "name": "엑스포로123번길",
+   "kind": "tertiary",
+   "path_m": [
+    [
+     124.24,
+     67.62
+    ],
+    [
+     126.22,
+     -36.89
+    ]
+   ]
+  },
+  {
+   "osm_way_id": 1195319992,
+   "name": "",
+   "kind": "tertiary_link",
+   "path_m": [
+    [
+     -163.7,
+     55.59
+    ],
+    [
+     -164.39,
+     59.66
+    ],
+    [
+     -163.7,
+     63.73
+    ],
+    [
+     -161.79,
+     67.23
+    ],
+    [
+     -158.85,
+     69.93
+    ],
+    [
+     -155.19,
+     71.57
+    ]
+   ]
+  },
+  {
+   "osm_way_id": 1195319993,
+   "name": "",
+   "kind": "tertiary_link",
+   "path_m": [
+    [
+     -163.7,
+     55.59
+    ],
+    [
+     -185.33,
+     91.78
+    ]
+   ]
+  },
+  {
+   "osm_way_id": 1195319994,
+   "name": "",
+   "kind": "tertiary_link",
+   "path_m": [
+    [
+     -147.29,
+     71.1
+    ],
+    [
+     -128.17,
+     70.08
+    ],
+    [
+     -126.92,
+     69.88
+    ],
+    [
+     -93.73,
+     66.15
+    ]
+   ]
+  },
+  {
+   "osm_way_id": 1195319995,
+   "name": "엑스포로97번길",
+   "kind": "tertiary",
+   "path_m": [
+    [
+     -147.62,
+     6.16
+    ],
+    [
+     -147.74,
+     -111.43
+    ]
+   ]
+  },
+  {
+   "osm_way_id": 1195319996,
+   "name": "",
+   "kind": "tertiary_link",
+   "path_m": [
+    [
+     -147.62,
+     6.16
+    ],
+    [
+     -151.93,
+     33.71
+    ],
+    [
+     -161.7,
+     51.98
+    ]
+   ]
+  },
+  {
+   "osm_way_id": 1195319997,
+   "name": "",
+   "kind": "tertiary_link",
+   "path_m": [
+    [
+     -93.73,
+     66.15
+    ],
+    [
+     -129.78,
+     58.29
+    ],
+    [
+     -140.81,
+     54.2
+    ]
+   ]
+  },
+  {
+   "osm_way_id": 1195319999,
+   "name": "",
+   "kind": "tertiary_link",
+   "path_m": [
+    [
+     -143.24,
+     50.85
+    ],
+    [
+     -143.84,
+     37.22
+    ],
+    [
+     -147.62,
+     6.16
+    ]
+   ]
+  },
+  {
+   "osm_way_id": 1294918556,
+   "name": "",
+   "kind": "tertiary_link",
+   "path_m": [
+    [
+     -185.33,
+     91.78
+    ],
+    [
+     -168.09,
+     79.61
+    ],
+    [
+     -155.19,
+     71.57
+    ]
+   ]
+  },
+  {
+   "osm_way_id": 1294918557,
+   "name": "",
+   "kind": "tertiary_link",
+   "path_m": [
+    [
+     -140.81,
+     54.2
+    ],
+    [
+     -143.24,
+     50.85
+    ],
+    [
+     -146.65,
+     48.48
+    ],
+    [
+     -150.65,
+     47.37
+    ],
+    [
+     -154.79,
+     47.62
+    ],
+    [
+     -158.62,
+     49.22
+    ],
+    [
+     -161.7,
+     51.98
+    ],
+    [
+     -163.7,
+     55.59
+    ]
+   ]
+  },
+  {
+   "osm_way_id": 1294918558,
+   "name": "",
+   "kind": "tertiary_link",
+   "path_m": [
+    [
+     -147.29,
+     71.1
+    ],
+    [
+     -143.87,
+     69.02
+    ],
+    [
+     -141.29,
+     65.98
+    ],
+    [
+     -139.82,
+     62.27
+    ]
+   ]
+  },
+  {
+   "osm_way_id": 1294918559,
+   "name": "",
+   "kind": "tertiary_link",
+   "path_m": [
+    [
+     -139.82,
+     62.27
+    ],
+    [
+     -139.62,
+     58.15
+    ],
+    [
+     -140.81,
+     54.2
+    ]
+   ]
+  },
+  {
+   "osm_way_id": 1412499249,
+   "name": "엑스포로123번길",
+   "kind": "tertiary",
+   "path_m": [
+    [
+     122.43,
+     163.5
+    ],
+    [
+     124.24,
+     67.62
+    ]
+   ]
+  },
+  {
+   "osm_way_id": 1525816337,
+   "name": "",
+   "kind": "tertiary_link",
+   "path_m": [
+    [
+     -155.19,
+     71.57
+    ],
+    [
+     -151.2,
+     71.98
+    ],
+    [
+     -147.29,
+     71.1
+    ]
+   ]
+  }
+ ],
+ "gates": [],
+ "unit_model_link": "평형 모델은 동과 호수가 확인되지 않아 단지 예시 세대로 연결 (registry.json units)",
+ "provenance": {
+  "osm_source": [
+   "https://api.openstreetmap.org/api/0.6/map?bbox=127.38088,36.36863,127.40338,36.38763"
+  ],
+  "osm_copyright": "© OpenStreetMap contributors",
+  "osm_license": "ODbL 1.0",
+  "osm_license_url": "https://www.openstreetmap.org/copyright",
+  "retrieved_at_kst": "2026-12-06 19:00",
+  "osm_file_sha256": {
+   "osm-map.osm": "7aac3a5b86e9872543be92057463cb7a5ae50e83638f9e34447af15d41b73e98"
+  },
+  "height_caution": "OSM 높이와 층수는 커뮤니티 지도 태그이며 건축 실측값이 아님",
+  "label_crosscheck": "동 번호는 OSM 이름 그대로. 단지 배치도와 대조하지 않음"
+ }
+}

@@ -237,7 +237,9 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   $('context-photo').onclick=()=>navigatePanel(()=>{photoPanel.hidden=false;$('close-context-photo').focus();});
   $('close-context-photo').onclick=back;
   photoPanel.addEventListener('keydown',e=>{if(e.key==='Escape')back();});
-  function chooseBuilding(id){tower.selectBuilding(id);buildingSelect.value=tower.selected.id;selectFloor(floor,{focus:true});}
+  // 단지투어에서 동을 고르지 않고 넓은 화면으로 열면(12/7) 사용자가 동을 고를 때까지 단지 전체 시점을 유지한다.
+  let wideComplexView=false;
+  function chooseBuilding(id){wideComplexView=false;tower.selectBuilding(id);buildingSelect.value=tower.selected.id;selectFloor(floor,{focus:true});}
   buildingSelect.onchange=e=>chooseBuilding(e.target.value);
 
   // Reuse the existing controls and listeners, moving frequent actions next to
@@ -295,7 +297,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     $('studio-variant').hidden=false;$('unit-options').querySelector('label[for="studio-variant"]').hidden=false;$('unit-area').hidden=false;
     for(const b of rail.children){const n=Number(b.dataset.floor);b.hidden=n>tower.selected.floors;b.textContent=`${n}F`;b.classList.toggle('selected',n===floor);b.classList.remove('demo-floor');b.setAttribute('aria-pressed',String(n===floor));}
     if(buildingSelected){serviceSelection={...serviceSelection,building:tower.selected.id,floor,unit:'',unitType:'unknown',buildingType:'',typeEvidence:'',typeScope:''};notifySelection();}
-    if(mode==='complex'&&buildingSelected){$('three-label').querySelector('strong').textContent=`${tower.selected.title} ${floor}층 강조`;if(focus)setContextView('focus');else followFloorHeight(tower.floorHeight(tower.selected,floor)-previousHeight);}dirty(true);
+    if(mode==='complex'&&buildingSelected){$('three-label').querySelector('strong').textContent=`${tower.selected.title} ${floor}층 강조`;if(focus)setContextView(wideComplexView?'site':'focus');else followFloorHeight(tower.floorHeight(tower.selected,floor)-previousHeight);}dirty(true);
   }
   function status(text){$('studio-status').textContent=text;}
   function dirty(shadows=false){invalidate(shadows);}
@@ -939,6 +941,9 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   else if(initialMode==='tour')walk({capture:false,record:false});
   else if(initialMode==='interior')interior.open(['finish','furniture','estimate'].includes(initialParams.get('studioTab'))?initialParams.get('studioTab'):'structure',whole?null:selectedPlace());
   else if(initialMode==='edit')setMode('edit');
+  // 지도가 단지투어의 '넓은 화면으로 보기'로 열면(entry=complex, 12/7) 고른 동과 층을 바로 보여 준다.
+  // 동을 고르지 않았으면 단지 전체 시점으로 연다(wideComplexView, 동을 고르면 풀림).
+  else if(initialMode==='complex'){if(serviceSelection.building)tower.selectBuilding(serviceSelection.building);else wideComplexView=true;$('select-building').click();}
   saveScreen();tellParentHistory();
   if(viewingHome&&initialParams.get('furniture')==='1')openRegistration();
   mapLink.id = 'service-map-link';
