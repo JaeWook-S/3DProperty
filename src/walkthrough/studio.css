@@ -39,5 +39,7 @@ body.studio{background:var(--surface, #f6f6f6);color:var(--ink, #202020)}body.st
 /* 복층 아래층/위층 전환(12/7) */
 .studio-levels{display:flex;background:var(--surface, #f6f6f6);border-radius:9px;padding:3px;margin:6px 0 12px}body.studio #studio-sidebar .studio-levels button{flex:1;border:0;background:transparent;padding:8px;border-radius:7px;color:var(--text, #434343)}body.studio #studio-sidebar .studio-levels button[aria-pressed=true]{background:#fff;box-shadow:0 1px 4px #0000001c;color:var(--ink, #202020);font-weight:650}
 #level-jump{position:fixed;z-index:31;right:24px;bottom:130px;border:1px solid #d7d5d2;background:#fff;padding:8px 14px;border-radius:8px;color:#292826;font-size:12px;pointer-events:auto}#level-jump[hidden]{display:none}
-/* 집들이 목록·상세와 가구 처리는 스튜디오 위에 덮이는 페이지라 스튜디오는 둘러보기 모드 그대로다. 둘러보기 전용 공용부 버튼은 그 페이지 위에 뜨지 않는다(미니맵은 main.js의 studioPageOpen). */
-body[data-tours] #common-area-start,body[data-tours] #common-area-badge,body[data-furniture-processing] #common-area-start,body[data-furniture-processing] #common-area-badge{display:none!important}
+/* 집들이 목록·상세와 가구 처리는 스튜디오 위에 덮이는 페이지라 스튜디오는 둘러보기 모드 그대로다. 둘러보기 전용 공용부 버튼과 테마 바(C로 분위기 바꾸기)는 그 페이지 위에 뜨지 않는다(미니맵은 main.js의 studioPageOpen). */
+body[data-tours] #common-area-start,body[data-tours] #common-area-badge,body[data-tours] #walk-themes,body[data-furniture-processing] #common-area-start,body[data-furniture-processing] #common-area-badge,body[data-furniture-processing] #walk-themes{display:none!important}
+/* Cortex AI는 우리 집 평면과 인테리어에서만 쓴다. 그 위에 덮인 집들이·가구 처리에서는 숨기고, 돌아오면 켜 둔 그대로 보인다(12/8, studio.js cortexWanted). */
+body[data-tours] .cortex-ai-panel,body[data-tours] #mode-cortex,body[data-furniture-processing] .cortex-ai-panel,body[data-furniture-processing] #mode-cortex{display:none!important}

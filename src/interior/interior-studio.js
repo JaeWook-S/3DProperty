@@ -482,7 +482,8 @@ export function createInteriorStudio(hooks) {
     try {
       const result = await api.add(kind, room);
       if (result?.error) { history.past.pop(); syncHistory(); status(result.error, 'error'); return; }
-      fnSelected = result.item.id; finishRoom = room.source_room_id ?? room.id;
+      // The space list shows where the piece went (as selecting a piece does).
+      fnSelected = result.item.id; finishRoom = room.source_room_id ?? room.id; $('#ix-room').value = finishRoom; $('#ix-fn-room').value = finishRoom;
       status(`${room.name_ko ?? room.name}에 ${eul(def?.title ?? '가구')} 놓았어요.`);
       afterFurniture();
     } finally { fnBusy = false; panel.querySelector('#ix-fn-grid').removeAttribute('aria-busy'); }

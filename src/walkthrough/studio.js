@@ -541,7 +541,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
       placeId:place?.id??null,buildingSelected,building:tower.selected.id,floor,photo:!photoPanel.hidden,common:!commonBadge.hidden,
       scroll:$('studio-sidebar').scrollTop,orbitView:mode==='tour'?null:{position:camera.position.toArray(),target:orbit.target.toArray()},
       pose:mode==='tour'?{position:camera.position.toArray(),rotation:camera.quaternion.toArray()}:null,
-      editor:mode==='interior'?interior.navigation:null,concepts:concepts.navigation?.()??null,cortex:cortex.isOpen()};
+      editor:mode==='interior'?interior.navigation:null,concepts:concepts.navigation?.()??null,cortex:cortexWanted};
   }
   function saveScreen(route){
     if(!ready||restoringScreen||history.state?.tourPreview||document.body.dataset.houseTour)return;
@@ -700,8 +700,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
         if(route.mode==='overview')chooseRoom(route.placeId??WHOLE);
       }
       concepts.restoreNavigation?.(route.concepts??null);
-      if(route.cortex)cortex.open({focus:false});else cortex.close();
-      syncCortexButton();
+      cortexWanted=Boolean(route.cortex);syncCortex();
       if(route.photo&&buildingSelected)photoPanel.hidden=false;
       requestAnimationFrame(()=>{
         if(revision!==navigationRevision)return;
@@ -932,10 +931,13 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   // notice offers to place it in 우리 집 (nothing is placed on its own).
   createFurnitureProcessing({ui,furnitureEvents,
     installGenerated:async assets=>{const imported=await importGeneratedAssets(assets,false);interior.refreshFurniture();return imported;},
+    // Into the space picked in 인테리어 → 가구, else 거실 (spec 2026-12-01). Opening 우리 집's
+    // interior clears the pick, so it is read first; a space this plan does not have falls back.
     async placeGenerated(asset){
+      const picked=interior.navigation.roomId;
       if(await goHome({after:()=>enterInterior('furniture')})===false)return false;
       await importGeneratedAssets([asset],false);
-      await interior.api.addFurniture(generatedKind(asset));
+      await interior.api.addFurniture(generatedKind(asset),rooms().some(r=>r.id===picked)?picked:null);
       return true;
     }});
   // Cortex AI: 자연어 편집 패널. 우리 집 첫 화면(2D 평면, 3D)과 인테리어 화면에서 쓰고,
@@ -960,9 +962,21 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   const cortexKinds=()=>(hooks.furniture?.kinds?.()??[]).map(k=>({kind:k.kind,title:k.title,width:k.width??null,depth:k.depth??null}));
   const cortexFinishes=()=>FINISHES.map(f=>({id:f.id,label:f.name,surfaces:f.surfaces}));
   const cortexModes=['overview','interior'];
+  // Whether the customer keeps Cortex AI on (the button turns it on, × off; 12/8). Screens that
+  // do not edit 우리 집 (둘러보기, and 집들이 or 가구 처리 over the studio: studio.css) only hide
+  // it; back on the plan or in 인테리어 it is as they left it.
+  let cortexWanted=false,cortexStep=null;
   function syncCortexButton(){cortexBtn.hidden=!cortexModes.includes(mode)||cortex.isOpen();}
+  function syncCortex(){
+    if(cortexWanted&&cortexModes.includes(mode)){if(!cortex.isOpen())cortex.open({focus:false});}
+    else if(cortex.isOpen())cortex.close();
+    syncCortexButton();
+  }
+  // × on the screen that opening it made goes back that step (as the browser's back does: the
+  // screen before has it off, and forward brings it back); anywhere else it closes where it is.
   function dismissCortex(){
-    if(!hooks.backFromPanel()){cortex.close();syncCortexButton();saveScreen();}
+    if(screenId===cortexStep&&hooks.backFromPanel())return;
+    cortexWanted=false;cortex.close();syncCortexButton();saveScreen();
   }
   const cortex=createNaturalLanguageStudio({interior,ui,onRequestClose:dismissCortex,
     // 첫 화면에서는 인테리어 편집기를 연 적이 없을 수 있어 요청마다 마감 면을 먼저 묶고, 처리 뒤 2D를 다시 그린다.
@@ -982,10 +996,12 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   const cortexBtn=document.createElement('button');cortexBtn.id='mode-cortex';cortexBtn.type='button';cortexBtn.className='cortex-ai-launcher';cortexBtn.textContent='Cortex AI';
   cortexBtn.onclick=()=>{
     if(cortex.isOpen()){dismissCortex();return;}
-    hooks.navigatePanel(()=>{cortex.open();syncCortexButton();});
+    // Turned on inside the step, so the screen before it is saved with Cortex AI off.
+    hooks.navigatePanel(()=>{cortexWanted=true;cortex.open();syncCortexButton();});
+    cortexStep=screenId;
   };
   ui.append(cortexBtn);syncCortexButton();
-  extensions.push({onMode:(m)=>{if(!cortexModes.includes(m))cortex.close();syncCortexButton();}});
+  extensions.push({onMode:()=>syncCortex()});
   refreshRooms();syncModelUI();setMode(viewingHome||['overview','tour','edit','interior'].includes(initialMode)?'overview':'complex');ready=true;
   if(serviceSelection.room)chooseRoom(serviceSelection.room);
   if(initialScreen?.variant&&!history.state?.tourPreview)void restoreScreen(initialScreen);

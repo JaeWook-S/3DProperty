@@ -160,7 +160,7 @@ body.walking .wt-resume{display:none}
 #walk-themes[data-open=true] .wt-flash{display:none}
 @media(max-width:900px){#walk-themes{left:250px}}
 @media(max-width:650px){#walk-themes{left:0;bottom:76px}}
-@media(hover:none) and (pointer:coarse){#walk-themes kbd,}
+@media(hover:none) and (pointer:coarse){#walk-themes kbd{display:none}}
 
 /* Walking by touch: the bar sits top-left and the list opens below it. */
 body.touch-walking #walk-themes{left:var(--touch-left,16px);right:auto;top:var(--touch-top,14px);bottom:auto;align-items:flex-start}

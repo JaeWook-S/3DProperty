@@ -1,11 +1,31 @@
 import * as THREE from 'three';
-import { collisionTree } from './doors.js';
+import { BoundedOctree } from './bounded-octree.js';
 import { placementError } from './layout.js';
 import { pointInRoom } from './minimap-geometry.js';
 
+// Walking collisions with furniture (2026-12-08). Each shape's triangles are kept in its own
+// frame, built the first time a walk touches it and shared by every copy (copies are clones
+// of one template group and share its geometry); a query moves the walker into each nearby
+// piece's frame. Moving, turning, removing or adding a piece rebuilds nothing — one tree
+// rebuilt from every triangle in the home took 6.7–20 s per edit once a 집들이 was placed.
+const shapeTrees=new WeakMap();
+function shapeTree(shape){
+  if(shapeTrees.has(shape))return shapeTrees.get(shape);
+  shape.updateWorldMatrix(true,true);
+  const inverse=shape.matrixWorld.clone().invert(),graph=new THREE.Group();
+  shape.traverse(o=>{
+    if(!o.isMesh||o.userData.renderBatch)return;
+    for(let p=o;p&&p!==shape.parent;p=p.parent)if(p.userData.collisionDisabled)return;
+    const copy=new THREE.Mesh(o.geometry);copy.matrixAutoUpdate=false;copy.matrix.multiplyMatrices(inverse,o.matrixWorld);graph.add(copy);
+  });
+  const tree=graph.children.length?new BoundedOctree().fromGraphNode(graph):null;
+  shapeTrees.set(shape,tree);return tree;
+}
+const _inverse=new THREE.Matrix4(),_scale=new THREE.Vector3(),_bounds=new THREE.Box3(),_reach=new THREE.Box3(),_center=new THREE.Vector3();
+
 export function stagingAssets(model,info) {
   const items=[],templates=new Map(),obstacles=[];
-  let serial=0,tree;
+  let serial=0;
   function register(objects,id,title,kind) {
     const group=new THREE.Group();model.add(group);model.updateMatrixWorld(true);
     const box=new THREE.Box3();for(const o of objects)box.union(new THREE.Box3().setFromObject(o));
@@ -13,7 +33,7 @@ export function stagingAssets(model,info) {
     for(const o of objects)group.attach(o);
     group.userData.stagingId=id;
     const size=box.getSize(new THREE.Vector3());
-    const item={id,title,kind,width:size.x,depth:size.z,height:size.y,x:center.x,z:center.z,angle:0,deleted:false,group};
+    const item={id,title,kind,width:size.x,depth:size.z,height:size.y,x:center.x,z:center.z,angle:0,deleted:false,group,shape:group};
     item.initial={x:item.x,z:item.z,angle:0};items.push(item);
     if(!templates.has(kind))templates.set(kind,item);
     return item;
@@ -38,7 +58,27 @@ export function stagingAssets(model,info) {
     obstacles.push({x:c.x,z:c.z,width:s.x,depth:s.z,angle:0});
   });
   function apply(item) {item.group.position.set(item.x,0,item.z);item.group.rotation.y=item.angle;item.group.visible=!item.deleted;item.group.updateWorldMatrix(true,true);}
-  function rebuild(){tree=collisionTree(model,o=>{let p=o;while(p){if(p.userData.collisionDisabled)return false;if(p.userData.stagingId)return p.visible;p=p.parent;}return false;});}
+  // Kept for callers: collisions read each piece's current transform, so there is nothing to rebuild.
+  function rebuild(){}
+  // Pushes the walker out of every visible piece it overlaps, one piece after another, as
+  // Octree.capsuleIntersect does triangle by triangle; returns the total push or false.
+  function capsuleIntersect(body){
+    const moved=body.clone();let hit=false;
+    for(const item of items){
+      if(item.deleted||!item.group.visible)continue;
+      const tree=shapeTree(item.shape??item.group);if(!tree)continue;
+      const world=item.group.matrixWorld;
+      _reach.makeEmpty().expandByPoint(moved.start).expandByPoint(moved.end).expandByScalar(moved.radius);
+      if(!_bounds.copy(tree.bounds).applyMatrix4(world).intersectsBox(_reach))continue;
+      const scale=_scale.setFromMatrixScale(world).x,local=moved.clone();
+      _inverse.copy(world).invert();local.start.applyMatrix4(_inverse);local.end.applyMatrix4(_inverse);local.radius=moved.radius/scale;
+      const result=tree.capsuleIntersect(local);if(!result)continue;
+      hit=true;moved.translate(result.normal.transformDirection(world).multiplyScalar(result.depth*scale));
+    }
+    if(!hit)return false;
+    const offset=moved.getCenter(new THREE.Vector3()).sub(body.getCenter(_center)),depth=offset.length();
+    return {normal:offset.normalize(),depth};
+  }
   function snapshot(){return items.map(({id,title,kind,width,depth,height,x,z,angle,deleted})=>({id,title,kind,width,depth,height,x,z,angle,deleted}));}
   // 새 가구는 방(또는 within 구역)의 대표점에서 가까운 빈 자리부터 찾는다. 모서리부터 훑으면
   // 거실, 주방, 복도, 현관이 한 방으로 이어진 평면에서 현관 앞에 놓인다(12/6).
@@ -72,7 +112,7 @@ export function stagingAssets(model,info) {
   // `chair` pieces may stand under and beside `table` pieces (layout.js).
   function addTemplate(kind,{title,label,group,width,depth,height,chair=false,table=false}){
     if(templates.has(kind))return templates.get(kind);
-    const template={id:`template-${kind}`,title,label,kind,width,depth,height,chair:Boolean(chair),table:Boolean(table),x:0,z:0,angle:0,deleted:false,group};
+    const template={id:`template-${kind}`,title,label,kind,width,depth,height,chair:Boolean(chair),table:Boolean(table),x:0,z:0,angle:0,deleted:false,group,shape:group};
     templates.set(kind,template);return template;
   }
   // Places a copy of a template at an exact transform; ids starting with 'added-' are
@@ -103,6 +143,6 @@ export function stagingAssets(model,info) {
       }
       rebuild();
     },
-    capsuleIntersect(body){return tree.capsuleIntersect(body);},
+    capsuleIntersect,
   };
 }
