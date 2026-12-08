@@ -22,7 +22,7 @@ const displayedPhoto=page=>page.evaluate(()=>{
 });
 async function tour(page){
   await page.waitForFunction(()=>window.__studio&&document.body.dataset.loadState==='ready');
-  await page.locator('#studio-room').selectOption('living-kitchen-hall');await page.locator('#room-walk').click();
+  await page.locator('#studio-room').selectOption('living');await page.locator('#room-walk').click();
   await page.locator('.touch-exit').click();
 }
 

@@ -12,16 +12,20 @@ for (const variant of ['112a-basic-archisketch', '112a-expanded-archisketch']) {
     expect((await modelResponse).ok(), 'active GLB and metadata must use the same UV revision').toBe(true);
     await expect(page.locator('body')).toHaveAttribute('data-load-state', 'ready', { timeout: 90000 });
     const state = () => page.evaluate(() => window.__walkthrough.getState());
+    await expect.poll(async () => (await state()).bakedLighting?.status).toBe('ready');
+    const frames = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await frames();
     const initial = await state();
     const interior = await page.evaluate(() => window.__walkthrough.inspectInterior());
     expect(interior.finishRevision).toBe('archisketch-metric-v1');
     const canvas = page.locator('canvas').first();
-    // Element screenshots include overlaid HTML; only the status sentence changes.
-    const original = await canvas.screenshot({ path: info.outputPath('original-before.png'), mask: [page.locator('#status')] });
+    // Element screenshots include overlaid HTML; hide the panel so status text cannot shift it.
+    const original = await canvas.screenshot({ path: info.outputPath('original-before.png'), style: '.panel{visibility:hidden}' });
     for (const preset of ['oak', 'stone', 'original']) {
       await page.locator('#finish').selectOption(preset);
       await expect.poll(async () => (await state()).finish).toBe(preset);
       await expect(page.locator('body')).toHaveAttribute('data-finish-state', 'ready');
+      await frames();
       const current = await state();
       expect(current.scale).toEqual(initial.scale);
       expect(current.position).toEqual(initial.position);
@@ -32,7 +36,7 @@ for (const variant of ['112a-basic-archisketch', '112a-expanded-archisketch']) {
       }
     }
     expect(await page.evaluate(() => window.__walkthrough.inspectInterior())).toEqual(interior);
-    const restored = await canvas.screenshot({ path: info.outputPath('original-restored.png'), mask: [page.locator('#status')] });
+    const restored = await canvas.screenshot({ path: info.outputPath('original-restored.png'), style: '.panel{visibility:hidden}' });
     expect(restored.equals(original), 'unchanged camera and lighting should restore the same canvas pixels').toBe(true);
     expect(errors).toEqual([]);
   });

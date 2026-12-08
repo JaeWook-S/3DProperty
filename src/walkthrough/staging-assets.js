@@ -8,16 +8,31 @@ import { pointInRoom } from './minimap-geometry.js';
 // of one template group and share its geometry); a query moves the walker into each nearby
 // piece's frame. Moving, turning, removing or adding a piece rebuilds nothing — one tree
 // rebuilt from every triangle in the home took 6.7–20 s per edit once a 집들이 was placed.
+// A shape with more triangles than this (a woven cat tower, a beaded pendant) collides by each
+// part's box: its exact tree took over a second to build, and a 22 cm wide body cannot slip into
+// the weave anyway.
+const EXACT_TRIANGLES=100000;
 const shapeTrees=new WeakMap();
+const triangleCount=g=>(g.index?g.index.count:g.attributes.position.count)/3;
 function shapeTree(shape){
   if(shapeTrees.has(shape))return shapeTrees.get(shape);
   shape.updateWorldMatrix(true,true);
-  const inverse=shape.matrixWorld.clone().invert(),graph=new THREE.Group();
+  const inverse=shape.matrixWorld.clone().invert(),meshes=[];
   shape.traverse(o=>{
     if(!o.isMesh||o.userData.renderBatch)return;
     for(let p=o;p&&p!==shape.parent;p=p.parent)if(p.userData.collisionDisabled)return;
-    const copy=new THREE.Mesh(o.geometry);copy.matrixAutoUpdate=false;copy.matrix.multiplyMatrices(inverse,o.matrixWorld);graph.add(copy);
+    meshes.push(o);
   });
+  const boxes=meshes.reduce((n,o)=>n+triangleCount(o.geometry),0)>EXACT_TRIANGLES,graph=new THREE.Group();
+  for(const o of meshes){
+    let geometry=o.geometry;
+    if(boxes){
+      if(!geometry.boundingBox)geometry.computeBoundingBox();
+      const b=geometry.boundingBox,size=b.getSize(new THREE.Vector3()),center=b.getCenter(new THREE.Vector3());
+      geometry=new THREE.BoxGeometry(size.x,size.y,size.z).translate(center.x,center.y,center.z);
+    }
+    const copy=new THREE.Mesh(geometry);copy.matrixAutoUpdate=false;copy.matrix.multiplyMatrices(inverse,o.matrixWorld);graph.add(copy);
+  }
   const tree=graph.children.length?new BoundedOctree().fromGraphNode(graph):null;
   shapeTrees.set(shape,tree);return tree;
 }
@@ -58,8 +73,17 @@ export function stagingAssets(model,info) {
     obstacles.push({x:c.x,z:c.z,width:s.x,depth:s.z,angle:0});
   });
   function apply(item) {item.group.position.set(item.x,0,item.z);item.group.rotation.y=item.angle;item.group.visible=!item.deleted;item.group.updateWorldMatrix(true,true);}
-  // Kept for callers: collisions read each piece's current transform, so there is nothing to rebuild.
-  function rebuild(){}
+  // Collisions read each piece's current transform, so nothing is rebuilt; callers call this after
+  // placing, and the new pieces' shapes are prepared one at a time while the page is idle, so the
+  // first step of a walk does not build them all at once (12/8).
+  let preparing=false;
+  const whenIdle=globalThis.requestIdleCallback?(f=>globalThis.requestIdleCallback(f,{timeout:2000})):(f=>setTimeout(f,30));
+  function prepare(){
+    const next=items.find(i=>!i.deleted&&i.group.visible&&!shapeTrees.has(i.shape??i.group));
+    if(!next){preparing=false;return;}
+    shapeTree(next.shape??next.group);whenIdle(prepare);
+  }
+  function rebuild(){if(!preparing){preparing=true;whenIdle(prepare);}}
   // Pushes the walker out of every visible piece it overlaps, one piece after another, as
   // Octree.capsuleIntersect does triangle by triangle; returns the total push or false.
   function capsuleIntersect(body){

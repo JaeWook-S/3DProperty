@@ -1,5 +1,12 @@
 import { test, expect } from '@playwright/test';
 
+// Real pointer lock needs a focused browsing context and no native prompt in automated Chrome.
+test.use({ launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--disable-features=KeyboardAndPointerLockPrompt'] } });
+test.beforeEach(async ({ page, context }) => {
+  const session = await context.newCDPSession(page);
+  await session.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+});
+
 test('expanded GLB retains meter scale, walkthrough controls and real mesh collisions', async ({ page }, testInfo) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -11,9 +18,9 @@ test('expanded GLB retains meter scale, walkthrough controls and real mesh colli
   expect(initial.eyeHeight).toBe(1.6);
   expect(initial.meshCount).toBeGreaterThan(450);
   expect(initial.standing).toBe(true);
-  const dimensions = await page.evaluate(() => window.__walkthrough.inspectRoom('Bedroom center'));
-  expect(dimensions[0]).toBeCloseTo(2.458, 3);
-  expect(dimensions[2]).toBeCloseTo(3.0834519, 3);
+  const dimensions = await page.evaluate(() => window.__walkthrough.inspectRoom('bedroom-2'));
+  expect(dimensions[0]).toBeCloseTo(2.426, 3);
+  expect(dimensions[2]).toBeCloseTo(3.015, 3);
   await page.screenshot({ path: testInfo.outputPath('expanded-start.png') });
   // Input does nothing until user explicitly enters the walkthrough.
   await page.keyboard.press('w');
@@ -49,24 +56,26 @@ test('expanded GLB retains meter scale, walkthrough controls and real mesh colli
   await page.evaluate(() => window.__walkthrough.move(0, 2));
   expect((await state()).position[2]).toBeCloseTo(atWindow.position[2], 3);
   await page.locator('#reset').click();
-  expect((await state()).doors).toHaveLength(13);
+  expect((await state()).doors).toHaveLength(12);
   await page.evaluate(() => window.__walkthrough.place(4.938, 4.8, 4.938, 5.525));
-  expect(await page.evaluate(() => window.__walkthrough.pickDoor())).toBe('acro_0275');
+  expect(await page.evaluate(() => window.__walkthrough.pickDoor())).toBe('archisketch:112a:expanded:door-01');
   await page.locator('#start').click();
   await expect.poll(async () => (await state()).locked).toBe(true);
   await page.keyboard.press('e');
-  await expect.poll(async () => (await state()).doors.find((d) => d.id === 'acro_0275').progress, { timeout: 60000 }).toBeCloseTo(1, 3);
+  await expect.poll(async () => (await state()).doors.find((d) => d.id === 'archisketch:112a:expanded:door-01').progress, { timeout: 60000 }).toBeCloseTo(1, 3);
   await page.evaluate(() => document.exitPointerLock());
   await page.evaluate(() => window.__walkthrough.move(0, 1.5));
   // Clear the door plane at Z=5.525 into the study without crossing solid geometry.
   expect((await state()).position[2]).toBeGreaterThan(6.0);
   expect((await state()).standing).toBe(true);
-  // Quality changes only the visual pass, never scale or door/collision state.
+  // Quality changes only the visual pass, never scale or door/collision state (it lives in 보기 설정 now).
+  await page.locator('#view-settings').click();
   await page.locator('#quality').selectOption('light');
   expect((await state()).quality).toBe('light');
   await page.locator('#quality').selectOption('high');
   expect((await state()).quality).toBe('high');
   expect((await state()).scale).toEqual([1, 1, 1]);
+  await page.locator('#close-view-settings').click();
   await page.locator('#reset').click();
   await page.evaluate(() => window.__walkthrough.look(0));
   await page.screenshot({ path: testInfo.outputPath('expanded-kitchen.png') });
@@ -99,30 +108,31 @@ test('basic/expanded switch preserves presets and uses each model\'s true dimens
   await page.locator('#finish').selectOption('stone');
   await expect.poll(async () => (await state()).finish).toBe('stone');
   await page.locator('#lighting').selectOption('night');
-  await page.locator('#variant').selectOption('basic');
-  await expect.poll(async () => (await state()).variant, { timeout: 60000 }).toBe('basic');
+  await page.locator('#variant').selectOption('112a-basic-archisketch');
+  await expect.poll(async () => (await state()).variant, { timeout: 60000 }).toBe('112a-basic-archisketch');
   const basic = await state();
   expect(basic.scale).toEqual([1, 1, 1]);
-  expect(basic.doors).toHaveLength(17);
+  expect(basic.doors).toHaveLength(18);
   expect(basic.finish).toBe('stone'); expect(basic.lighting).toBe('night');
   expect(basic.visibleVariants).toBe(1); expect(basic.standing).toBe(true);
-  const basicRoom = await page.evaluate(() => window.__walkthrough.inspectRoom('Bedroom center'));
-  expect(basicRoom[0]).toBeCloseTo(2.458, 3); expect(basicRoom[2]).toBeCloseTo(2.593, 3);
+  const basicRoom = await page.evaluate(() => window.__walkthrough.inspectRoom('bedroom-2'));
+  expect(basicRoom[0]).toBeCloseTo(2.504, 3); expect(basicRoom[2]).toBeCloseTo(2.594, 3);
   await page.screenshot({ path: testInfo.outputPath('basic-stone-night.png') });
   await page.evaluate(() => window.__walkthrough.move(0, 8));
   expect((await state()).position[2]).toBeLessThan(8.1);
   expect((await state()).standing).toBe(true);
-  await page.locator('#variant').selectOption('expanded');
-  await expect.poll(async () => (await state()).variant).toBe('expanded');
+  await page.locator('#variant').selectOption('112a-expanded-archisketch');
+  await expect.poll(async () => (await state()).variant).toBe('112a-expanded-archisketch');
   expect((await state()).visibleVariants).toBe(1);
   expect((await state()).finish).toBe('stone');
-  const expandedRoom = await page.evaluate(() => window.__walkthrough.inspectRoom('Bedroom center'));
-  expect(expandedRoom[2]).toBeCloseTo(3.0834519, 3);
+  const expandedRoom = await page.evaluate(() => window.__walkthrough.inspectRoom('bedroom-2'));
+  expect(expandedRoom[2]).toBeCloseTo(3.015, 3);
   await page.locator('#finish').selectOption('original');
   await expect.poll(async () => (await state()).finish).toBe('original');
-  expect(await page.evaluate(() => window.__walkthrough.textureInfo())).toEqual([]);
+  // Baked-lighting material copies pick up the swapped maps on the next rendered frame.
+  await expect.poll(() => page.evaluate(() => window.__walkthrough.textureInfo())).toEqual([]);
   // URL reflects the actual committed model/presets, so a reload reproduces the choice.
-  expect(new URL(page.url()).searchParams.get('variant')).toBe('expanded');
+  expect(new URL(page.url()).searchParams.get('variant')).toBe('112a-expanded-archisketch');
   expect(new URL(page.url()).searchParams.get('lighting')).toBe('night');
   await testInfo.attach('variant-meters', { body: JSON.stringify({ basicRoom, expandedRoom, basic, maps }, null, 2), contentType: 'application/json' });
 });
@@ -131,15 +141,15 @@ test('failed model or generated texture load keeps the current apartment usable'
   await page.goto('/?studio=0&test=1&quality=light');
   await expect(page.locator('body')).toHaveAttribute('data-load-state', 'ready', { timeout: 90000 });
   await page.route('**/acro112a-basic.glb', (route) => route.fulfill({ status: 404, body: 'missing' }));
-  await page.locator('#variant').selectOption('basic');
+  await page.locator('#variant').selectOption('112a-basic-archisketch');
   await expect(page.locator('#status')).toContainText('이전 공간을 유지', { timeout: 30000 });
-  await expect(page.locator('#variant')).toHaveValue('expanded');
+  await expect(page.locator('#variant')).toHaveValue('112a-expanded-archisketch');
   await expect(page.locator('#start')).toBeEnabled();
   await page.route('**/generated-v1/*.png', (route) => route.fulfill({ status: 404, body: 'missing' }));
   await page.locator('#finish').selectOption('oak');
   await expect(page.locator('#status')).toContainText('이전 마감을 유지', { timeout: 30000 });
   await expect(page.locator('#finish')).toHaveValue('original');
   const current = await page.evaluate(() => window.__walkthrough.getState());
-  expect(current.variant).toBe('expanded'); expect(current.finish).toBe('original'); expect(current.standing).toBe(true);
+  expect(current.variant).toBe('112a-expanded-archisketch'); expect(current.finish).toBe('original'); expect(current.standing).toBe(true);
   await expect(page.locator('#start')).toBeEnabled();
 });

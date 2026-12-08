@@ -65,7 +65,7 @@ test('new default home opens tours, filters, previews safely, applies, undoes an
   await expect(page.locator('.td-photo')).toHaveCount(5);
   await page.locator('.td-aside [data-home="expanded"]').click();
   await page.locator('#tour-walk').click();
-  await expect(page.locator('#tour-session')).toBeVisible();
+  await expect(page.locator('#tour-session')).toBeVisible({timeout:120000}); // the 집들이 furniture loads first
   await expect(page.locator('body')).toHaveAttribute('data-studio-mode','tour');
   expect(await page.evaluate(()=>window.__walkthrough.getState().variant)).toBe('112a-expanded-archisketch');
   expect(await applied(page)).toMatchObject({concept:'hotel-minimal',palette:'stone-walnut'});
@@ -77,9 +77,11 @@ test('new default home opens tours, filters, previews safely, applies, undoes an
   await expect(page.locator('#tours-page')).toBeVisible();
   expect(await items(page)).toEqual(before);expect(await applied(page)).toEqual(beforeTheme);
   report.stages.push({stage:'preview-restored',originalItemCount:before.length});
-  await page.locator('#tour-apply-open').click();await expect(page.locator('#tour-apply')).toBeVisible();
+  // 우리 집에 적용하기 goes to 우리 집 (168C); 다른 세대 applies to the 112A 확장형 picked above.
+  await page.locator('#tour-apply-other').click();await expect(page.locator('#tour-apply')).toBeVisible();
+  await expect(page.locator('#tour-apply-confirm')).toHaveText('112A 확장형에 적용하기');
   await page.locator('#tour-apply-confirm').click();
-  await expect(page.locator('#tour-toast')).toBeVisible();
+  await expect(page.locator('#tour-toast')).toBeVisible({timeout:120000});
   expect(await applied(page)).toMatchObject({concept:'hotel-minimal',palette:'stone-walnut',tour:'stone-walnut'});
   await page.locator('#tour-toast .tt-undo').click();
   expect(await applied(page)).toEqual(beforeTheme);expect(await items(page)).toEqual(before);
@@ -88,7 +90,7 @@ test('new default home opens tours, filters, previews safely, applies, undoes an
   await expect(page.locator('#home-themes .th-item[data-tour="stone-walnut"]')).toBeVisible();
   await page.locator('#home-themes .th-item[data-tour="stone-walnut"] .th-apply').click();
   await expect(page.locator('body')).toHaveAttribute('data-studio-mode','overview');
-  expect(await applied(page)).toMatchObject({concept:'hotel-minimal',tour:'stone-walnut'});
+  await expect.poll(()=>applied(page),{timeout:120000}).toMatchObject({concept:'hotel-minimal',tour:'stone-walnut'});
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('cortex-theme-history')).some(x=>x.tour==='stone-walnut'))).toBe(true);
   await page.screenshot({path:info.outputPath('theme-reapplied.png')});
   report.stages.push({stage:'history-reapplied',variant:await page.evaluate(()=>window.__walkthrough.getState().variant)});

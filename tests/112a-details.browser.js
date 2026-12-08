@@ -1,13 +1,16 @@
 import {test,expect} from '@playwright/test';
 import {readFileSync} from 'node:fs';
+// Real pointer lock needs a focused browsing context and no native prompt in automated Chrome.
+test.use({launchOptions:{args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--disable-features=KeyboardAndPointerLockPrompt']}});
+test.beforeEach(async({page,context})=>{await (await context.newCDPSession(page)).send('Emulation.setFocusEmulationEnabled',{enabled:true});});
 const state=page=>page.evaluate(()=>window.__walkthrough.getState());
 for(const variant of ['basic','expanded'])test(`112A ${variant}: image-based hinges permit actual bedroom entry and foyer preview`,async({page},testInfo)=>{
   test.setTimeout(180000);
   const source=JSON.parse(readFileSync(new URL(`../assets/models/acro-river-park/112a/archisketch-circulation-v5/${variant}/model-info.json`,import.meta.url)));
   const key=`112a-${variant}-archisketch`;const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(`/?studio=1&variant=${key}&test=1&quality=light`);
+  await page.goto(`/?studio=1&entry=complex&building=109&variant=${key}&test=1&quality=light`);
   await expect(page.locator('body')).toHaveAttribute('data-studio-mode','complex',{timeout:90000});
-  await page.locator('#select-building').click();await page.locator('#open-unit').click();
+  await page.locator('#open-unit').click();
   await expect(page.locator('.plan-entry')).toHaveCount(1);
   expect((await page.locator('.plan-entry-label').boundingBox()).width).toBeLessThan(45);
   await expect(page.locator('.plan-door-swing')).toHaveCount(source.openings.filter(o=>o.kind==='door').length);

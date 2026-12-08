@@ -22,7 +22,8 @@ const dots = (colors) => element('span', { class: 'wt-dots', 'aria-hidden': 'tru
 // `concepts`: the themes offered ({ id, short, palettes }); `known`: others that may be applied
 // already (shown by name, not offered).
 export function createWalkThemes({ hooks, concepts, known = [], palettes, applied, choose, choosePalette }) {
-  let open = false, flashTimer;
+  // `pending`: a 집들이 chosen while its furniture still loads; it is applied a moment later.
+  let open = false, flashTimer, pending = null;
   const root = element('section', { id: 'walk-themes', 'aria-label': '테마', hidden: true });
   const toggle = element('button', { type: 'button', class: 'wt-toggle', 'aria-keyshortcuts': 'T', 'aria-expanded': 'false', 'aria-controls': 'wt-body', onclick: () => setOpen(!open) });
   const cycle = element('button', { type: 'button', class: 'wt-cycle', 'aria-keyshortcuts': 'C', onclick: () => cyclePalette() });
@@ -45,7 +46,9 @@ export function createWalkThemes({ hooks, concepts, known = [], palettes, applie
   function select(conceptId) {
     if ((applied()?.concept ?? null) === conceptId) return;
     choose(conceptId);
-    say();
+    // Announced once it is on (render() catches the late apply), never the theme it replaces.
+    if ((applied()?.concept ?? null) === conceptId) { pending = null; say(); }
+    else { pending = conceptId; say(`${name(conceptId)} 불러오는 중…`, 8000); }
   }
   function cyclePalette() {
     const now = applied();
@@ -55,17 +58,18 @@ export function createWalkThemes({ hooks, concepts, known = [], palettes, applie
     choosePalette(list[(list.indexOf(now.palette) + 1) % list.length]);
     say();
   }
-  function say() {
+  function say(text = null, hold = 1800) {
     const now = applied();
-    flash.textContent = now ? `${name(now.concept)} ${palettes[now.palette].name}` : '기본 배치로 돌아왔어요';
+    flash.textContent = text ?? (now ? `${name(now.concept)} ${palettes[now.palette].name}` : '기본 배치로 돌아왔어요');
     flash.classList.add('show');
     clearTimeout(flashTimer);
-    flashTimer = setTimeout(() => flash.classList.remove('show'), 1800);
+    flashTimer = setTimeout(() => flash.classList.remove('show'), hold);
   }
 
   function render() {
     const now = applied();
     const current = now?.concept ?? null;
+    if (pending !== null && current === pending) { pending = null; say(); }
     toggle.replaceChildren(element('span', { class: 'wt-label', text: '테마' }), element('strong', { text: name(current) }));
     cycle.disabled = !now;
     cycle.setAttribute('aria-label', now ? `색감 바꾸기 (지금 ${palettes[now.palette].name})` : '색감');
@@ -75,7 +79,8 @@ export function createWalkThemes({ hooks, concepts, known = [], palettes, applie
       onclick: () => select(id) },
     index < 9 ? element('kbd', { text: String(index + 1) }) : null, element('span', { text: name(id) })));
     const list = now ? find(now.concept)?.palettes ?? [] : [];
-    body.replaceChildren(
+    // No 색감 row without a theme: a bare null would show as the text "null".
+    body.replaceChildren(...[
       element('div', { class: 'wt-head' },
         element('strong', { text: '테마' }),
         element('button', { type: 'button', class: 'wt-close', 'aria-label': '테마 닫기', onclick: () => setOpen(false), text: '✕' })),
@@ -85,7 +90,7 @@ export function createWalkThemes({ hooks, concepts, known = [], palettes, applie
         list.map((id) => element('button', {
           type: 'button', role: 'radio', class: 'wt-palette', 'aria-checked': String(id === now.palette), title: palettes[id].name,
           'aria-label': palettes[id].name, 'data-palette': id, onclick: () => { choosePalette(id); say(); } }, dots(palettes[id].colors)))) : null,
-      element('button', { type: 'button', class: 'wt-resume', onclick: () => hooks.resume(), text: '이어서 걷기' }));
+      element('button', { type: 'button', class: 'wt-resume', onclick: () => hooks.resume(), text: '이어서 걷기' })].filter(Boolean));
   }
 
   document.addEventListener('keydown', (event) => {

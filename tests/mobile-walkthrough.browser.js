@@ -5,6 +5,14 @@ import { test, expect } from '@playwright/test';
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 const LOOK = 2.4; // radians per shorter screen side, src/mobile/touch-input.js
 
+// Real pointer lock (the desktop case) needs a focused browsing context and no native prompt in
+// automated Chrome; without it the walkthrough falls back to the touch controls on purpose.
+test.use({ launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--disable-features=KeyboardAndPointerLockPrompt'] } });
+test.beforeEach(async ({ page, context }) => {
+  const session = await context.newCDPSession(page);
+  await session.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+});
+
 const ready = (page) => expect(page.locator('body')).toHaveAttribute('data-load-state', 'ready', { timeout: 90000 });
 const state = (page) => page.evaluate(() => window.__walkthrough.getState());
 const turn = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
@@ -127,14 +135,15 @@ test.describe('phone', () => {
     // Doors: the bottom-right button names the door in the crosshair; tapping the door works too.
     const action = page.locator('.touch-action');
     await page.evaluate(() => window.__walkthrough.place(4.938, 4.8, 4.938, 5.525));
-    await expect(action).toHaveText('가운데 침실 문 열기');
+    // Door labels now come from the rooms on each side of the door.
+    await expect(action).toHaveText('거실, 주방, 복도 / 침실 2 문 열기', { timeout: 30000 });
     await page.screenshot({ path: testInfo.outputPath('phone-door-button.png') });
     await action.tap();
-    await expect.poll(async () => (await state(page)).doors.find((d) => d.id === 'acro_0275').progress, { timeout: 60000 }).toBeCloseTo(1, 3);
-    await page.evaluate(() => window.__walkthrough.place(2.25, 4.8, 2.25, 5.525));
-    await expect(action).toHaveText('서쪽 침실 문 열기');
+    await expect.poll(async () => (await state(page)).doors.find((d) => d.id === 'archisketch:112a:expanded:door-01').progress, { timeout: 60000 }).toBeCloseTo(1, 3);
+    await page.evaluate(() => window.__walkthrough.place(2.496, 4.99, 2.496, 5.64));
+    await expect(action).toHaveText('거실, 주방, 복도 / 침실 1 문 열기', { timeout: 30000 });
     await page.touchscreen.tap(PHONE.viewport.width / 2, PHONE.viewport.height / 2);
-    await expect.poll(async () => (await state(page)).doors.find((d) => d.id === 'acro_0263').target).toBe(1);
+    await expect.poll(async () => (await state(page)).doors.find((d) => d.id === 'archisketch:112a:expanded:door-19').target).toBe(1);
 
     await page.locator('.touch-exit').tap();
     await expect(page.locator('#panel')).toBeVisible();
@@ -172,13 +181,12 @@ test.describe('iPhone Safari without Pointer Lock', () => {
     await page.evaluate(() => window.dispatchEvent(new Event('blur')));
     await page.locator('.touch-exit').tap();
     await expect(page.locator('#panel')).toBeVisible();
-    await page.locator('#variant').selectOption('basic');
-    await expect.poll(async () => (await state(page)).variant, { timeout: 60000 }).toBe('basic');
+    await page.locator('#variant').selectOption('112a-basic-archisketch');
+    await expect.poll(async () => (await state(page)).variant, { timeout: 60000 }).toBe('112a-basic-archisketch');
 
     // The studio unlocks on every mode change, starting with its first screen.
-    await page.goto('/?studio=1&variant=112a-expanded-archisketch&test=1&quality=light');
+    await page.goto('/?studio=1&entry=complex&building=109&variant=112a-expanded-archisketch&test=1&quality=light');
     await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'complex', { timeout: 90000 });
-    await page.locator('#hero-building').tap();
     await page.locator('#open-unit').tap();
     await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'overview');
     await page.locator('#room-walk').tap();
@@ -221,13 +229,12 @@ test.describe('tablet', () => {
     test.setTimeout(240000);
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto('/?studio=1&variant=112a-expanded-archisketch&test=1&quality=light');
+    await page.goto('/?studio=1&entry=complex&building=109&variant=112a-expanded-archisketch&test=1&quality=light');
     await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'complex', { timeout: 90000 });
-    await page.locator('#hero-building').tap();
     await page.locator('#open-unit').tap();
     await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'overview');
     await expect(page.locator('#orbit-help')).toHaveCount(0);
-    await page.locator('#studio-room').selectOption('Living front');
+    await page.locator('#studio-room').selectOption('living');
     await page.locator('#room-walk').tap();
     await expect.poll(async () => (await state(page)).touchWalking).toBe(true);
     await expect(page.locator('#touch-walk')).toBeVisible();

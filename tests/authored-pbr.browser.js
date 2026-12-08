@@ -39,12 +39,12 @@ test('authored material extras survive GLTFLoader, runtime refinement and origin
   const a=before.loaded.find(m=>m.name===name),b=before.refined.find(m=>m.name===name);expect(a.policy).toBe('authored-pbr-v1');expect(b).toEqual(a);
  }
  expect(before.loaded.find(m=>m.name==='Catalog charcoal leather').normalScale).toEqual([.25,-.25]);
- expect(before.refined.find(m=>m.name==='Catalog charcoal PVC').normalScale).toEqual([.45,.45]);
+ expect(before.refined.find(m=>m.name==='Catalog charcoal PVC').normalScale).toEqual([.45,-.45]);
  await page.evaluate(()=>{window.__walkthrough.place(12.05,8.9,12,11.8);window.__walkthrough.look(Math.atan2(.05,-2.9));});
  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
  const state=await page.evaluate(()=>window.__walkthrough.getState());
  const canvas=page.locator('#viewport canvas');
- const first=await canvas.screenshot({path:info.outputPath('authored-before.png'),mask:[page.locator('#status')]});
+ const first=await canvas.screenshot({path:info.outputPath('authored-before.png'),style:'.panel{visibility:hidden}'});
  for(const preset of ['oak','stone','original']){
   await page.locator('#finish').selectOption(preset);
   await expect.poll(async()=>page.evaluate(()=>window.__walkthrough.getState().finish)).toBe(preset);
@@ -52,7 +52,7 @@ test('authored material extras survive GLTFLoader, runtime refinement and origin
  }
  const after=await capture();expect(after.current).toEqual(before.current);
  expect(after.state.position).toEqual(state.position);expect(after.state.doors).toEqual(state.doors);expect(after.state.scale).toEqual([1,1,1]);expect(after.state.standing).toBe(true);
- const restored=await canvas.screenshot({path:info.outputPath('authored-restored.png'),mask:[page.locator('#status')]});expect(restored.equals(first)).toBe(true);
+ const restored=await canvas.screenshot({path:info.outputPath('authored-restored.png'),style:'.panel{visibility:hidden}'});expect(restored.equals(first)).toBe(true);
  expect(errors).toEqual([]);
  fs.writeFileSync(info.outputPath('verification.json'),JSON.stringify({scope:'material-extras-only browser fixture; not a new appearance asset',markedNames,before,after,restoredPixelsIdentical:true,errors},null,2));
 });

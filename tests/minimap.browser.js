@@ -1,11 +1,15 @@
 import {test,expect} from '@playwright/test';
 
+// Real pointer lock needs a focused browsing context and no native prompt in automated Chrome.
+test.use({launchOptions:{args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--disable-features=KeyboardAndPointerLockPrompt']}});
+test.beforeEach(async({page,context})=>{await (await context.newCDPSession(page)).send('Emulation.setFocusEmulationEnabled',{enabled:true});});
+
 const state=page=>page.evaluate(()=>window.__walkthrough.getState());
 async function readyStudio(page) {
- await page.goto('/?studio=1&variant=112a-expanded-archisketch&test=1&quality=light');
+ await page.goto('/?studio=1&entry=complex&building=109&variant=112a-expanded-archisketch&test=1&quality=light');
  await expect(page.locator('body')).toHaveAttribute('data-studio-mode','complex',{timeout:90000});
  await expect(page.locator('#walk-minimap')).toBeHidden();
- await page.locator('#hero-building').click();await page.locator('#open-unit').click();
+ await page.locator('#open-unit').click();
  await expect(page.locator('body')).toHaveAttribute('data-studio-mode','overview');
  await expect(page.locator('#walk-minimap')).toBeHidden();
 }
@@ -20,11 +24,11 @@ test('minimap follows real position, heading, furniture edits and the active flo
  test.setTimeout(240000);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await readyStudio(page);
- await page.locator('#studio-room').selectOption('Bedroom west');await page.locator('#room-walk').click();
+ await page.locator('#studio-room').selectOption('bedroom-1');await page.locator('#room-walk').click();
  await expect.poll(async()=>(await state(page)).locked).toBe(true);
  await expect(page.locator('#walk-minimap')).toBeVisible();
- await expect(page.locator('#minimap-room')).toHaveText('작은 방 1');
- await expect(page.locator('#walk-minimap')).toHaveAttribute('data-variant','expanded');
+ await expect(page.locator('#minimap-room')).toHaveText('침실 1');
+ await expect(page.locator('#walk-minimap')).toHaveAttribute('data-variant','112a-expanded-archisketch');
  await markerMatches(page);
  const start=await state(page);
  await page.keyboard.down('w');
@@ -41,24 +45,28 @@ test('minimap follows real position, heading, furniture edits and the active flo
  await page.evaluate(()=>document.exitPointerLock());
  await page.locator('#minimap-toggle').click();await expect(page.locator('#minimap-content')).toBeHidden();
  await page.locator('#minimap-toggle').click();await expect(page.locator('#minimap-content')).toBeVisible();
- await page.locator('#studio-room').selectOption('Living front');await page.locator('#room-edit').click();
+ await page.locator('#studio-room').selectOption('living');await page.evaluate(()=>window.__studio.setMode('edit'));
  await expect(page.locator('#walk-minimap')).toBeHidden();
- await page.locator('#selected-item').selectOption('catalog-stool-980');
- const initial=(await page.evaluate(()=>window.__studio.inspect())).items.find(i=>i.id==='catalog-stool-980');
+ // The catalog stool was removed; move the living room's own lounge chair instead.
+ await page.locator('#selected-item').selectOption('living-lounge-chair');
+ const initial=(await page.evaluate(()=>window.__studio.inspect())).items.find(i=>i.id==='living-lounge-chair');
  await page.locator('#item-x').fill(String(initial.x-.35));await page.locator('#apply-position').click();
  await page.locator('#room-walk').click();
  await expect(page.locator('#walk-minimap')).toBeVisible();
- await expect.poll(()=>page.locator('#minimap-plan [data-item="catalog-stool-980"]').evaluate(node=>{
+ await expect.poll(()=>page.locator('#minimap-plan [data-item="living-lounge-chair"]').evaluate(node=>{
   const p=node.getAttribute('points').split(' ').map(v=>v.split(',').map(Number));return p.reduce((s,v)=>s+v[0],0)/4;
  })).toBeCloseTo(initial.x-.35,4);
  await page.evaluate(()=>document.exitPointerLock());
- await page.locator('#nav-complex').click();await expect(page.locator('#walk-minimap')).toBeHidden();
- await page.locator('#studio-variant').selectOption('basic');await page.locator('#open-unit').click();
+ // #nav-complex now opens the map; switch the plan from the home's own plan picker.
+ await page.locator('#studio-room').selectOption('whole');await expect(page.locator('body')).toHaveAttribute('data-studio-mode','overview');await expect(page.locator('#walk-minimap')).toBeHidden();
+ await page.locator('#studio-model').selectOption('112a-basic-archisketch');
+ await expect.poll(async()=>(await state(page)).variant,{timeout:90000}).toBe('112a-basic-archisketch');
  await expect(page.locator('body')).toHaveAttribute('data-studio-mode','overview',{timeout:90000});
- await page.locator('#studio-room').selectOption('Bedroom center');await page.locator('#room-walk').click();
- await expect(page.locator('#walk-minimap')).toHaveAttribute('data-variant','basic');
- await expect.poll(()=>page.locator('#minimap-plan [data-room="Bedroom center"] rect').getAttribute('height').then(Number)).toBeCloseTo(2.593,4);
- await expect(page.locator('#minimap-room')).toHaveText('작은 방 2');await markerMatches(page);
+ await page.locator('#studio-room').selectOption('bedroom-2');await page.locator('#room-walk').click();
+ await expect(page.locator('#walk-minimap')).toHaveAttribute('data-variant','112a-basic-archisketch');
+ // Archisketch rooms are drawn as polygons: compare the room's north-south extent.
+ await expect.poll(()=>page.locator('#minimap-plan [data-room="bedroom-2"] polygon').getAttribute('points').then(p=>{const z=p.trim().split(/\s+/).map(v=>Number(v.split(',')[1]));return Math.max(...z)-Math.min(...z);})).toBeCloseTo(2.594,4);
+ await expect(page.locator('#minimap-room')).toHaveText('침실 2');await markerMatches(page);
  expect((await state(page)).standing).toBe(true);expect(errors).toEqual([]);
  await page.screenshot({path:info.outputPath('02-basic-minimap.png')});
 });

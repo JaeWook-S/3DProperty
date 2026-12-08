@@ -72,14 +72,14 @@ test('a generated GLB opens in Studio, moves, rotates and restores after reload'
   await page.locator('#save-layout').click();
   await page.locator('#remove-item').click();
   await page.locator('#restore-layout').click();
-  await expect(page.locator('#studio-status')).toContainText('저장한 배치');
+  await expect(page.locator('#studio-status')).toContainText('저장한 인테리어와 배치를 불러왔어요');
   state = await inspect();
   const restored = state.items.find(item => item.kind === generated.kind);
   expect(restored.x).toBe(6.1); expect(restored.z).toBe(6.2); expect(restored.angle).toBeCloseTo(Math.PI / 2);
   await page.reload();
   await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'edit', { timeout: 90000 });
   await page.locator('#restore-layout').click();
-  await expect(page.locator('#studio-status')).toContainText('저장한 배치');
+  await expect(page.locator('#studio-status')).toContainText('저장한 인테리어와 배치를 불러왔어요');
   expect((await inspect()).items.find(item => item.kind === generated.kind).x).toBe(6.1);
   await page.screenshot({ path: testInfo.outputPath('generated-furniture-in-studio.png') });
   expect(errors).toEqual([]);

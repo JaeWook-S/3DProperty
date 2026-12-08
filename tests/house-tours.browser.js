@@ -5,11 +5,13 @@ import { test, expect } from '@playwright/test';
 const CLEARANCE = '가구 사이 여유가 60cm 미만일 수 있어요.';
 const inspect = (page) => page.evaluate(() => window.__studio.inspect());
 const tours = (page) => page.evaluate(() => window.__tours.state());
-// The kept king bed the fit check plans around (src/house-tours/fit.js KEPT) must match the live model.
-async function expectKing(page) {
-  const king = (await inspect(page)).items.find((i) => i.id === 'king-bed');
-  expect(king.x).toBeCloseTo(11.34, 3); expect(king.z).toBeCloseTo(6.32, 3);
-  expect(king.width).toBeCloseTo(2.158, 3); expect(king.depth).toBeCloseTo(1.7953, 3);
+// The model's king bed the fit check plans around (src/house-tours/plan-input.js: the plan's
+// `primary-king` fixture) must match the live model. It stands a little apart on the two 112A plans.
+const KING = { expanded: { x: 11.356, z: 6.276 }, basic: { x: 11.434, z: 6.33 } };
+async function expectKing(page, { x, z } = KING.expanded) {
+  const king = (await inspect(page)).items.find((i) => i.id === 'primary-king');
+  expect(king.x).toBeCloseTo(x, 3); expect(king.z).toBeCloseTo(z, 3);
+  expect(king.width).toBeCloseTo(2.2225, 3); expect(king.depth).toBeCloseTo(1.84, 3);
 }
 const layout = async (page) => (await inspect(page)).items.filter((i) => !i.deleted).map(({ id, x, z, angle }) => `${id}@${x.toFixed(2)},${z.toFixed(2)},${angle.toFixed(2)}`).sort();
 async function landing(page, query = '') {
@@ -127,6 +129,8 @@ test('the home page leads to 우리 집, 새로운 집 찾기 and 집들이, and
   await expect(page.locator('#tours-page')).toBeHidden();
   // The viewer sends address searches to the map service, which runs separately.
   await page.locator('.studio-brand').click();
+  // Stand in for the map service: its reachability check (studio.js findHome) and its page.
+  await page.route(url => url.port === '5185' && url.pathname === '/' && !url.search, route => route.fulfill({ body: '' }));
   await page.route(url => url.searchParams.get('serviceView') === 'map',
     route => route.fulfill({ contentType: 'text/html', body: '<title>지도</title>' }));
   await page.locator('#home-find-search').fill('반포');
@@ -218,7 +222,7 @@ test('the detail page explains what changes in 우리 집 before applying', asyn
   // The olive-piano set's 105 cm round table does not fit the basic kitchen (its lounge chairs do).
   const excluded = page.locator('.tp-change-room li.s-excluded', { hasText: '블랙 원형 식탁' });
   await expect(excluded).toContainText('다른 가구나 문과 겹치지 않는 자리가 없어요');
-  await expect(page.locator('.tp-change-room', { hasText: '피아노 방' })).toContainText('세로 3.08m → 2.59m');
+  await expect(page.locator('.tp-change-room', { hasText: '독서 방' })).toContainText('가로 2.43m → 2.50m, 세로 3.02m → 2.59m');
   await expect(page.locator('#tour-apply .pl-excluded')).toHaveCount(await page.locator('#tour-apply li.s-excluded').count());
   await page.screenshot({ path: testInfo.outputPath('sheet.png') });
   await page.keyboard.press('Escape');
@@ -234,20 +238,22 @@ test('previewing a 집들이 theme in 우리 집 in 3D stages it, and leaving re
 
   await page.evaluate(() => window.__tours.show('detail', 'stone-walnut'));
   await page.locator('#tour-walk').click();
-  await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'tour');
+  await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'tour', { timeout: 120000 }); // 우리 집 loads first
   await expect(page.locator('#tour-session')).toBeVisible();
   await expect(page.locator('#walk-themes')).toBeHidden();
   const visit = await page.evaluate(() => window.__walkthrough.getState());
   expect(visit.standing).toBe(true);
-  expect(await page.evaluate(() => window.__walkthrough.getState().variant)).toBe('expanded'); // the preview is in 우리 집
+  expect(await page.evaluate(() => window.__walkthrough.getState().variant)).toBe('168c-expanded-archisketch'); // the preview is in 우리 집
   expect(await page.evaluate(() => window.__concepts.state().applied)).toEqual({ concept: 'hotel-minimal', palette: 'stone-walnut', tour: 'stone-walnut' });
-  expect(await page.locator('#lighting').inputValue()).toBe('sunset');
+  // This 집들이's evening light reads closer in daylight on 168C (tour-furniture-spec.js light168c).
+  expect(await page.locator('#lighting').inputValue()).toBe('day');
   expect((await inspect(page)).items.some((i) => i.id.startsWith('added-hotel-minimal'))).toBe(true);
   expect((await inspect(page)).warnings.flatMap((w) => w.messages).filter((m) => m !== CLEARANCE)).toEqual([]);
   await page.screenshot({ path: testInfo.outputPath('visit.png') });
 
-  await page.locator('#tour-session .ts-room', { hasText: '게스트룸' }).click();
-  expect((await inspect(page)).roomId).toBe('Bedroom west');
+  // 168C has two 게스트룸; the first is 침실 1.
+  await page.locator('#tour-session .ts-room', { hasText: '게스트룸' }).first().click();
+  expect((await inspect(page)).roomId).toBe('bedroom-1');
   expect(await page.evaluate(() => window.__walkthrough.getState().standing)).toBe(true);
 
   await page.locator('#tour-session .ts-exit').click();
@@ -265,27 +271,28 @@ test('applying brings the 집들이 theme into 우리 집, and the toast can und
   await page.evaluate(() => window.__tours.show('detail', 'mountain-white'));
   await page.locator('.td-aside [data-home=basic]').click();
   await page.locator('#tour-apply-other').click(); // 다른 세대: 112A 기본형
+  // The set's round table for four has no room in the basic plan's dining space.
+  await expect(page.locator('#tour-apply .tp-change-room li.s-excluded', { hasText: '원형 식탁과 블랙 의자' })).toContainText('겹치지 않는 자리가 없어요');
   await page.locator('#tour-apply-confirm').click();
   await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'overview', { timeout: 90000 });
-  expect(await page.evaluate(() => window.__walkthrough.getState().variant)).toBe('basic');
-  await expectKing(page);
+  await expect(page.locator('#tour-toast')).toBeVisible({ timeout: 120000 }); // once the 집들이 furniture has loaded
+  expect(await page.evaluate(() => window.__walkthrough.getState().variant)).toBe('112a-basic-archisketch');
+  await expectKing(page, KING.basic);
   expect(await page.evaluate(() => window.__concepts.state().applied)).toEqual({ concept: 'family-lounge', palette: 'white-oak', tour: 'mountain-white' });
   const applied = await inspect(page);
-  // What the sheet promised is what landed: the basic plan's 2-seat table instead of 6 seats,
-  // with its two chairs as separate pieces.
-  expect(applied.items.some((i) => i.kind === 'roundTable2' && !i.deleted)).toBe(true);
-  expect(applied.items.filter((i) => i.kind === 'sideChair' && !i.deleted).length).toBe(2);
-  expect(applied.items.some((i) => i.kind === 'diningTable6' && !i.deleted)).toBe(false);
+  // What the sheet promised is what landed: no round table (nor a 6-seat one) in the dining space.
+  expect(applied.items.some((i) => i.kind === 'mwRoundTable' && !i.deleted)).toBe(false);
+  expect(applied.items.some((i) => ['diningTable6', 'mwDiningTable'].includes(i.kind) && !i.deleted)).toBe(false);
   expect(applied.warnings.flatMap((w) => w.messages).filter((m) => m !== CLEARANCE)).toEqual([]);
-  await expect(page.locator('#tour-toast')).toBeVisible();
   await expect(page.locator('#tour-toast')).toContainText('기본형');
   expect(new URL(page.url()).searchParams.get('tours')).toBe(null);
-  await page.screenshot({ path: testInfo.outputPath('applied.png') });
-
+  // No screenshot while the toast is up: in headless SwiftShader the first frame drawn with the
+  // 집들이's new GLBs takes about 30 s, longer than the 12 s 되돌리기 stays up.
   await page.locator('#tour-toast .tt-undo').click();
   expect(await page.evaluate(() => window.__concepts.state().applied)).toBe(null);
   expect((await inspect(page)).items.some((i) => i.id.startsWith('added-'))).toBe(false);
   await expect(page.locator('#tour-toast')).toBeHidden();
+  await page.screenshot({ path: testInfo.outputPath('undone.png') });
 });
 
 test('최근 적용한 테마 collects what was applied to 우리 집 and applies it again', async ({ page }, testInfo) => {

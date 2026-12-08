@@ -2,10 +2,12 @@ import { test, expect } from '@playwright/test';
 
 const presets = 'variant=expanded&lighting=day&finish=original&quality=high';
 
-for (const [name, url] of [
-  ['root', '/'],
-  ['presets without studio', `/?${presets}`],
-  ['explicit studio', `/?studio=1&${presets}`],
+// Model keys are the Archisketch ones now: the old `variant=expanded` link opens 112A 확장형, while
+// a bare root opens the default home (168C 확장형) at the default quality (balanced).
+for (const [name, url, variant, quality] of [
+  ['root', '/', '168c-expanded-archisketch', 'balanced'],
+  ['presets without studio', `/?${presets}`, '112a-expanded-archisketch', 'high'],
+  ['explicit studio', `/?studio=1&${presets}`, '112a-expanded-archisketch', 'high'],
 ]) {
   test(`${name} opens the same default Studio screen`, async ({ page }) => {
     const errors = [];
@@ -18,8 +20,8 @@ for (const [name, url] of [
     await expect(page.locator('#hero-building')).toBeVisible();
     await expect(page.locator('#open-tours')).toBeVisible();
     await expect(page.locator('#panel')).toBeHidden();
-    await expect(page.locator('#studio-variant')).toHaveValue('expanded');
-    for (const [id, value] of Object.entries({ lighting: 'day', finish: 'original', quality: 'high' })) {
+    await expect(page.locator('#studio-variant')).toHaveValue(variant);
+    for (const [id, value] of Object.entries({ lighting: 'day', finish: 'original', quality })) {
       await expect(page.locator(`#${id}`)).toHaveValue(value);
       expect(new URL(page.url()).searchParams.get(id)).toBe(value);
     }
@@ -30,9 +32,9 @@ for (const [name, url] of [
 test('default Studio honors non-default model and rendering presets', async ({ page }) => {
   await page.goto('/?test=1&variant=basic&lighting=night&finish=original&quality=light');
   await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'complex', { timeout: 90000 });
-  await expect(page.locator('#studio-variant')).toHaveValue('basic');
+  await expect(page.locator('#studio-variant')).toHaveValue('112a-basic-archisketch');
   const state = await page.evaluate(() => window.__walkthrough.getState());
-  expect(state.variant).toBe('basic');
+  expect(state.variant).toBe('112a-basic-archisketch');
   expect(state.lighting).toBe('night');
   expect(state.finish).toBe('original');
   expect(state.quality).toBe('light');

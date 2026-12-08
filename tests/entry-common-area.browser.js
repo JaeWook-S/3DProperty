@@ -1,8 +1,13 @@
 import {test,expect} from '@playwright/test';
 import fs from 'node:fs';
 
+// Real pointer lock needs a focused browsing context and no native prompt in automated Chrome.
+test.use({launchOptions:{args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--disable-features=KeyboardAndPointerLockPrompt']}});
+test.beforeEach(async({page,context})=>{await (await context.newCDPSession(page)).send('Emulation.setFocusEmulationEnabled',{enabled:true});});
+
 const variants=['112a-basic-archisketch','112a-expanded-archisketch','168c-basic-archisketch','168c-expanded-archisketch'];
 const output=new URL('../runtime/entry-common-area/2026-10-26/',import.meta.url);
+fs.mkdirSync(output,{recursive:true}); // runtime/ is git-ignored, so a fresh checkout has no report folder.
 const state=page=>page.evaluate(()=>window.__walkthrough.getState());
 const localMove=(page,t,s)=>page.evaluate(([t,s])=>{const w=window.__walkthrough,p=w.commonPoint(t,s),current=w.getState();w.move(p[0]-current.position[0],p[1]-current.position[2]);return {target:p,state:w.getState()};},[t,s]);
 const reached=result=>{expect(result.state.position[0]).toBeCloseTo(result.target[0],2);expect(result.state.position[2]).toBeCloseTo(result.target[1],2);expect(result.state.standing).toBe(true);};
@@ -21,7 +26,8 @@ for(const variant of variants)test(`${variant}: optional real entrance walk to i
  await expect.poll(async()=>Boolean((await state(page)).commonArea)).toBe(true);
  const entrance=(await state(page)).doors.find(d=>d.name==='현관문');expect(entrance).toBeTruthy();
  await expect.poll(async()=>(await state(page)).doors.find(d=>d.id===entrance.id).progress,{timeout:20000}).toBeCloseTo(1,3);
- await expect(page.locator('#common-area-badge')).toBeVisible();
+ // #common-area-badge is hidden by design in the studio (src/interior/interior.css "Simple is best"):
+ // the 현관 밖 둘러보기 예시 공용부 button says it is an example before entering (owner's decision, 2026-12-08).
  await expect(page.locator('#studio-title')).toHaveText('현관 공용부 둘러보기');
  if(variant.startsWith('112a'))await expect(page.locator('#studio-room')).toHaveValue('entrance');
  console.log(variant,'enabled');await page.screenshot({timeout:60000,path:new URL(`${variant}-from-entrance.png`,output).pathname});reached(await localMove(page,0,.7)); // The original entrance must actually pass.

@@ -103,10 +103,12 @@ test('only tour responds to P, YAML edits reload per card and malformed YAML lea
   await load(page, true);
   const before = await page.evaluate(() => window.__studio.inspect().items);
   await page.keyboard.press('p'); await expect(page.locator('#furniture-info-layer')).toBeHidden();
+  // 꾸미기 opens the interior page; walking from there comes back to it.
   await page.locator('#room-edit').click();
+  await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'interior');
   await page.keyboard.press('p'); await expect(page.locator('#furniture-info-layer')).toBeHidden();
   expect(await page.evaluate(() => window.__studio.inspect().items)).toEqual(before);
-  await page.locator('#room-walk').click();
+  await page.locator('#ix-walk').click();
   await expect.poll(async () => (await state(page)).locked).toBe(true);
   await aimFurniture(page);
   const target = (await state(page)).furnitureTarget;
@@ -129,18 +131,19 @@ test('only tour responds to P, YAML edits reload per card and malformed YAML lea
   await page.screenshot({ path: info.outputPath('tour-product-fallback.png') });
   await page.keyboard.press('Escape'); await expect(page.locator('#furniture-info-layer')).toBeHidden();
   expect((await state(page)).locked).toBe(false);
-  await page.locator('#back-plan').click();
-  await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'overview');
+  await page.locator('#back-interior').click();
+  await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'interior');
   await page.keyboard.press('p'); await expect(page.locator('#furniture-info-layer')).toBeHidden();
 });
 
 test('CC0 furniture uses the exact catalog preview image in tour', async ({ page }, info) => {
   await load(page, true);
+  // 꾸미기 opens the interior page; its furniture grid adds the CC0 chair.
   await page.locator('#room-edit').click();
-  await page.locator('#add-kind').selectOption('catalog:modern-arm-chair-01');
-  await page.locator('#add-item').click();
-  await expect(page.locator('#add-item')).toBeEnabled();
-  await page.locator('#room-walk').click();
+  await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'interior');
+  await page.locator('#ix-fn-grid [data-kind="catalog:modern-arm-chair-01"]').click();
+  await expect.poll(() => page.evaluate(() => window.__studio.inspect().items.filter(i => i.kind === 'catalog:modern-arm-chair-01' && !i.deleted).length), { timeout: 60000 }).toBe(1);
+  await page.locator('#ix-walk').click();
   await expect.poll(async () => (await state(page)).locked).toBe(true);
   await aimFurniture(page, 'catalog:modern-arm-chair-01');
   await page.keyboard.press('p');

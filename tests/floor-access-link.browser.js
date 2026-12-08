@@ -3,6 +3,7 @@ import net from 'node:net';
 import fs from 'node:fs';
 import {readSelection, writeSelection} from '../src/property/service-selection.js';
 const out = new URL('../runtime/service-readiness/2026-10-25/floor-access-link/', import.meta.url);
+fs.mkdirSync(out, {recursive: true}); // runtime/ is git-ignored, so a fresh checkout has no report folder.
 const font = '/home/nas5/kinamkim/Repos/geonwoo/01_Repos/01_OmniShowcase/3D-To-Video-OC/blender-5.1.0-linux-x64/5.1/datafiles/fonts/Noto Sans CJK Regular.woff2';
 async function capture(page, name, locator) {
   if (fs.existsSync(font)) {

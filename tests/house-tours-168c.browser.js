@@ -51,6 +51,7 @@ test('a theme accent lands on one room-sized feature wall of the 168C living roo
 const L = 'living-kitchen-hall';
 /** Model rooms holding the furniture a theme added. */
 const themedRooms = (page) => page.evaluate(() => [...new Set(window.__themeFinishes.interior.api.furniture().filter((i) => i.id.startsWith('added-')).map((i) => i.room))].sort());
+// A 집들이 theme lands once its GLB furniture has loaded (apply() may return before), so tests wait for it.
 const appliedNow = (page) => page.evaluate(() => window.__concepts.state().applied);
 
 test('컨셉 보기 works on 우리 집 168C: furniture in every room, room finishes, palette switch, clear', async ({ page }) => {
@@ -77,6 +78,7 @@ test('되돌리기 after a palette change goes back to before the theme', async 
   await open168c(page);
   const before = await page.evaluate(() => window.__concepts.snapshot());
   await page.evaluate(() => window.__concepts.apply('newlywed', 'sage-white', { tour: 'pink-small' }));
+  await expect.poll(() => appliedNow(page), { timeout: 120000 }).toEqual({ concept: 'newlywed', palette: 'sage-white', tour: 'pink-small' });
   expect((await assignments(page))[`f|${L}`]).toBe(themeFinishes168c('sage-white', 'pink-small', 'sage-white')[L].floor);
   await page.evaluate(() => window.__concepts.setPalette('greige-terracotta'));
   await page.evaluate((s) => window.__concepts.restore(s), before);
@@ -97,11 +99,13 @@ test('a saved 168C theme comes back after reload; unsaved goes away; an older sa
   expect(Object.values(await assignments(page)).every((id) => id === null)).toBe(true);
   // Applied but not saved: a reload is back to before.
   await page.evaluate(() => window.__concepts.apply('newlywed', 'sage-white', { tour: 'pink-small' }));
+  await expect.poll(() => appliedNow(page), { timeout: 120000 }).toEqual({ concept: 'newlywed', palette: 'sage-white', tour: 'pink-small' });
   await page.reload();
   await open168c(page);
   expect(await appliedNow(page)).toBe(null);
   // Saved: furniture, theme and room finishes come back together.
   await page.evaluate(() => window.__concepts.apply('newlywed', 'sage-white', { tour: 'pink-small' }));
+  await expect.poll(() => appliedNow(page), { timeout: 120000 }).toEqual({ concept: 'newlywed', palette: 'sage-white', tour: 'pink-small' });
   const kinds = await page.evaluate(() => window.__themeFinishes.interior.api.furniture().map((i) => i.kind).sort());
   const finishes = await assignments(page);
   await page.evaluate(() => document.getElementById('save-layout').click());
@@ -127,7 +131,7 @@ test('우리 집에 적용하기 goes to 168C even when 112A is selected; 다른
   await expect(page.locator('#tour-apply [data-home]')).toHaveCount(0); // 우리 집 is 168C: nothing to pick
   await page.locator('#tour-apply-confirm').click();
   await expect.poll(() => plan(page), { timeout: 120000 }).toBe('168c-expanded-archisketch');
-  await expect(page.locator('#tour-toast')).toContainText('우리 집(168C 확장형)에 적용했어요');
+  await expect(page.locator('#tour-toast')).toContainText('우리 집(168C 확장형)에 적용했어요', { timeout: 120000 });
   await expect(page.locator('#tour-toast')).not.toContainText('그대로예요');
   await page.evaluate(() => window.__tours.show('detail', 'olive-piano'));
   await page.locator('#tour-apply-other').click();
@@ -136,7 +140,7 @@ test('우리 집에 적용하기 goes to 168C even when 112A is selected; 다른
   await expect(page.locator('#tour-apply-confirm')).toHaveText('112A 기본형에 적용하기');
   await page.locator('#tour-apply-confirm').click();
   await expect.poll(() => plan(page), { timeout: 120000 }).toBe('112a-basic-archisketch');
-  await expect(page.locator('#tour-toast')).toContainText('우리 집(168C 확장형)은 그대로예요');
+  await expect(page.locator('#tour-toast')).toContainText('우리 집(168C 확장형)은 그대로예요', { timeout: 120000 });
   expect(errors).toEqual([]);
 });
 

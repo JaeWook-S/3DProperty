@@ -8,6 +8,7 @@ import { createModelTints } from './model-tints.js';
 import { corners } from '../walkthrough/layout.js';
 import { rememberTheme } from '../walkthrough/my-home.js';
 import { coordinateConceptInput, conceptRoomId } from './coordinate-plan.js';
+import { zonesFor, planKeyOf } from './unit-zones.js';
 import { tourLook, tourLighting, conceptForTour } from './tour-furniture-spec.js';
 import { installTourTemplates, tourFurnitureLoadError, tourProp, loadTourFurniture, tourFurnitureNames, tourFurnitureLoaded } from './tour-furniture.js';
 import { themeFinishes168c } from '../interior/theme-finishes.js';
@@ -478,7 +479,11 @@ export function createConceptStudio(hooks) {
     $('room-walk').click();
     const living = hooks.rooms().find((r) => r.id === modelRoomId('Living front'));
     if (!living) return;
-    const [x1, z1, x2, z2] = living.bounds_m;
+    // The planner's living zone: on the current models 거실, 주방 and 복도 are one model room, and
+    // its corner is the far end of the hall (12/8; 집들이 previews stand in the zone too).
+    const { definition } = hooks.current();
+    const zone = definition.coordinateBased ? zonesFor(planKeyOf(definition.info), definition.info)?.find((z) => z.id === 'Living front') : null;
+    const [x1, z1, x2, z2] = zone?.bounds_m ?? living.bounds_m;
     hooks.standAt(x1 + 0.85, z1 + 0.45, x2 - 0.6, (z1 + z2) / 2 + 0.6);
   }
   function edit() { close(); hooks.selectRoom(modelRoomId('Living front')); $('room-edit').click(); }

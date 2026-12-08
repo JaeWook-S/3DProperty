@@ -1,15 +1,18 @@
 import {test,expect} from '@playwright/test';
+// Real pointer lock needs a focused browsing context and no native prompt in automated Chrome.
+test.use({launchOptions:{args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--disable-features=KeyboardAndPointerLockPrompt']}});
+test.beforeEach(async({page,context})=>{await (await context.newCDPSession(page)).send('Emulation.setFocusEmulationEnabled',{enabled:true});});
 test('complex to unit, live 2D/3D placement, persistence and room walkthrough',async({page},testInfo)=>{
  test.setTimeout(240000);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('/?studio=1&variant=112a-expanded-archisketch&test=1&quality=light');
+ await page.goto('/?studio=1&entry=complex&building=109&variant=112a-expanded-archisketch&test=1&quality=light');
  await expect(page.locator('body')).toHaveAttribute('data-studio-mode','complex',{timeout:90000});
  await page.screenshot({path:testInfo.outputPath('01-complex.png')});
- await page.locator('#hero-building').click();await page.locator('#open-unit').click();
+ await page.locator('#open-unit').click();
  await expect(page.locator('body')).toHaveAttribute('data-studio-mode','overview');
  await page.screenshot({path:testInfo.outputPath('02-unit-plan.png')});
  await expect(page.locator('#studio-room option[value="living"]')).toHaveText('거실');
- await page.locator('#studio-room').selectOption('living');await page.locator('#room-edit').click();
+ await page.locator('#studio-room').selectOption('living');await page.evaluate(()=>window.__studio.setMode('edit'));
  await page.locator('#selected-item').selectOption('living-coffee-table');
  const before=await page.evaluate(()=>window.__studio.inspect());
  const table=before.items.find(i=>i.id==='living-coffee-table');
@@ -42,9 +45,10 @@ test('complex to unit, live 2D/3D placement, persistence and room walkthrough',a
    await page.evaluate(()=>document.exitPointerLock());
  await expect.poll(()=>page.evaluate(()=>window.__walkthrough.getState().locked)).toBe(false);
  }
- await page.locator('#nav-plan').click();await expect(page.locator('body')).toHaveAttribute('data-studio-mode','overview');
- await page.reload();await expect(page.locator('body')).toHaveAttribute('data-studio-mode','complex',{timeout:90000});
- await page.locator('#select-building').click();await page.locator('#open-unit').click();await page.locator('#room-edit').click();await page.locator('#restore-layout').click();
+ await page.locator('#studio-room').selectOption('whole');await expect(page.locator('body')).toHaveAttribute('data-studio-mode','overview');
+ // A reload now restores the last screen in the address (the dressing-room tour), so reopen this home's plan to check the saved layout.
+ await page.goto('/?studio=1&entry=overview&variant=112a-expanded-archisketch&test=1&quality=light');await expect(page.locator('body')).toHaveAttribute('data-studio-mode','overview',{timeout:90000});
+ await page.locator('#studio-room').selectOption('living');await page.evaluate(()=>window.__studio.setMode('edit'));await page.locator('#restore-layout').click();
  expect((await page.evaluate(()=>window.__studio.inspect())).items.find(i=>i.id===table.id).x).toBe(placed.x);
  expect(errors).toEqual([]);
 });

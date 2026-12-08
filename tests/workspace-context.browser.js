@@ -1,12 +1,15 @@
 import {test,expect} from '@playwright/test';
+// Real pointer lock needs a focused browsing context and no native prompt in automated Chrome.
+test.use({launchOptions:{args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--disable-features=KeyboardAndPointerLockPrompt']}});
+test.beforeEach(async({page,context})=>{await (await context.newCDPSession(page)).send('Emulation.setFocusEmulationEnabled',{enabled:true});});
 
 test('neighbor views and bottom workspace keep selection, placement and walk actions usable',async({page},info)=>{
  test.setTimeout(240000);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.setViewportSize({width:1440,height:960});
- await page.goto('/?studio=1&variant=112a-expanded-archisketch&test=1&quality=light');
- await expect(page.locator('body')).toHaveAttribute('data-studio-mode','complex',{timeout:90000});
- await page.locator('#hero-building').click();
+ await page.goto('/?studio=1&entry=complex&building=109&variant=112a-expanded-archisketch&test=1&quality=light');
+ await expect(page.locator('#floor-rail')).toBeVisible({timeout:90000});
+ await expect(page.locator('body')).toHaveAttribute('data-studio-mode','complex');
  expect((await page.evaluate(()=>window.__studio.inspect())).buildingCount).toBe(15);
  await page.screenshot({path:info.outputPath('01-surrounding-buildings.png')});
  for(const view of ['site','river','street']){
@@ -14,22 +17,21 @@ test('neighbor views and bottom workspace keep selection, placement and walk act
    expect((await page.evaluate(()=>window.__studio.inspect())).contextView).toBe(view);
    await page.screenshot({path:info.outputPath(`02-${view}.png`)});
  }
- await page.locator('#context-building').selectOption('B');
- await expect(page.locator('#open-unit')).toBeDisabled();
- await expect(page.locator('#floor-availability')).toContainText('외관 탐색');
- await expect(page.locator('#studio-variant')).toBeHidden();
- expect((await page.evaluate(()=>window.__studio.inspect())).buildingId).toBe('B');
+ // The site now holds only Acro towers (102동…); the non-Acro 외관 탐색 building that disabled 체험 평면 열기 is gone.
+ await page.locator('#context-building').selectOption('102');
+ expect((await page.evaluate(()=>window.__studio.inspect())).buildingId).toBe('102');
  await page.locator('#context-photo').click();await expect(page.locator('#context-photo-panel')).toBeVisible();
  await page.locator('#close-context-photo').click();await expect(page.locator('#context-photo-panel')).toBeHidden();
- await page.locator('#context-building').selectOption('A');await page.locator('#floor-range').fill('22');
- await page.locator('#open-unit').click();await page.locator('#room-edit').click();
+ await page.locator('#context-building').selectOption('109');await page.locator('#floor-range').fill('22');
+ await page.locator('#open-unit').click();await page.evaluate(()=>window.__studio.setMode('edit'));
  for(const id of ['rotate-item','remove-item','save-layout','restore-layout','reset-layout','allow-overlap','placement-warnings','room-walk'])expect(await page.locator(`#${id}`).evaluate(e=>Boolean(e.closest('#editor-dock')))).toBe(true);
- await page.locator('#selected-item').selectOption('catalog-stool-980');
+ // The catalog stool was removed; rotate the living room's own lounge chair instead.
+ await page.locator('#selected-item').selectOption('living-lounge-chair');
  await page.locator('#rotate-item').click();
- expect((await page.evaluate(()=>window.__studio.inspect())).items.find(i=>i.kind==='stool').angle).toBeCloseTo(Math.PI/2);
+ expect((await page.evaluate(()=>window.__studio.inspect())).items.find(i=>i.id==='living-lounge-chair').angle).toBeCloseTo(Math.PI/2);
  await page.locator('#save-layout').click();await expect(page.locator('#dock-status')).toContainText('저장');
  await page.locator('#reset-layout').click();await page.locator('#restore-layout').click();
- expect((await page.evaluate(()=>window.__studio.inspect())).items.find(i=>i.kind==='stool').angle).toBeCloseTo(Math.PI/2);
+ expect((await page.evaluate(()=>window.__studio.inspect())).items.find(i=>i.id==='living-lounge-chair').angle).toBeCloseTo(Math.PI/2);
  await page.locator('#frame-room').click();
  for(const [width,height] of [[1440,960],[900,850],[390,844]]){
    await page.setViewportSize({width,height});
@@ -45,8 +47,9 @@ test('neighbor views and bottom workspace keep selection, placement and walk act
  await page.setViewportSize({width:1440,height:960});
  await page.locator('#room-walk').click();await expect.poll(()=>page.evaluate(()=>window.__walkthrough.getState().locked)).toBe(true);
  await expect(page.locator('#editor-dock')).toBeHidden();
- await page.evaluate(()=>document.exitPointerLock());await page.locator('#nav-plan').click();
+ await page.evaluate(()=>document.exitPointerLock());await page.locator('#studio-room').selectOption('whole');
  expect(await page.locator('#room-walk').evaluate(e=>Boolean(e.closest('#room-picker')))).toBe(true);
- await page.locator('#nav-complex').click();await expect(page.locator('#editor-dock')).toBeHidden();
+ // #nav-complex opens the map now and ← 뒤로 walks back through history; the brand link returns to the complex screen.
+ await page.locator('.studio-brand').click();await expect(page.locator('body')).toHaveAttribute('data-studio-mode','complex',{timeout:90000});await expect(page.locator('#editor-dock')).toBeHidden();
  expect(errors).toEqual([]);
 });

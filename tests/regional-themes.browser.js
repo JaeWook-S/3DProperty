@@ -27,6 +27,9 @@ async function applyTo(page, tour, title, key) {
   const confirm = page.locator('#tour-apply-confirm');
   await expect(confirm).toBeEnabled({ timeout: 30000 });
   await expect(confirm).toHaveText(`${title}에 적용하기`);
+  // A toast from an earlier apply may still be up: close it, so the wait below is for this one
+  // (since 12/8 a unit loads within that toast's 12 s, and the old one passed for the new).
+  await page.evaluate(() => { const toast = document.querySelector('#tour-toast'); if (!toast.hidden) toast.querySelector('.tt-close').click(); });
   await confirm.click();
   await page.waitForFunction((k) => window.__walkthrough.getState().variant === k && document.body.dataset.loadState === 'ready' && !document.querySelector('#tour-toast').hidden, key, { timeout: 120000 });
 }

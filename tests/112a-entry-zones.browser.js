@@ -1,6 +1,9 @@
 import {test,expect} from '@playwright/test';
 import {readFileSync} from 'node:fs';
 import {pointInRoom} from '../src/walkthrough/minimap-geometry.js';
+// Real pointer lock needs a focused browsing context and no native prompt in automated Chrome.
+test.use({launchOptions:{args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--disable-features=KeyboardAndPointerLockPrompt']}});
+test.beforeEach(async({page,context})=>{await (await context.newCDPSession(page)).send('Emulation.setFocusEmulationEnabled',{enabled:true});});
 for(const variant of ['basic','expanded'])test(`112A ${variant}: separate walk destinations and corrected entrance side walls`,async({page},testInfo)=>{
  test.setTimeout(180000);
  const s=JSON.parse(readFileSync(new URL(`../assets/models/acro-river-park/112a/archisketch-circulation-v5/${variant}/model-info.json`,import.meta.url)));
@@ -34,7 +37,8 @@ for(const variant of ['basic','expanded'])test(`112A ${variant}: separate walk d
  await page.evaluate(()=>window.__walkthrough.interact());
  await expect.poll(()=>page.evaluate(id=>window.__walkthrough.getState().doors.find(d=>d.id===id).progress,`archisketch:112a:${variant}:door-00`),{timeout:30000}).toBeCloseTo(1,3);
  await page.screenshot({path:testInfo.outputPath(`${variant}-one-meter-entry.png`)});
- await page.locator('#studio-room').selectOption('kitchen');await page.locator('#room-edit').click();
+ // #room-edit opens 인테리어 now; the 2D placement dock is the studio's edit mode.
+ await page.locator('#studio-room').selectOption('kitchen');await page.evaluate(()=>window.__studio.setMode('edit'));
  await page.locator('#selected-item').selectOption('living-coffee-table');
  expect((await page.evaluate(()=>window.__studio.inspect())).roomId).toBe('living-kitchen-hall');
  expect(errors).toEqual([]);

@@ -85,8 +85,10 @@ test('3D hover reveals a plus and opens a compact card without changing the room
 
 test('edit view uses the CC0 preview, keeps orbit dragging, and clears cards on mode switches', async ({ page }, info) => {
   const errors = []; page.on('pageerror', error => errors.push(error.message));
-  await load(page);
-  await page.locator('#room-edit').click();
+  // 꾸미기 (#room-edit) now opens the interior page; the 2D placement dock is the edit entry.
+  await page.goto('/?studio=1&variant=112a-expanded-archisketch&entry=edit&test=1&quality=light');
+  await expect(page.locator('body')).toHaveAttribute('data-load-state', 'ready', { timeout: 90000 });
+  await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'edit');
   await page.locator('#add-kind').selectOption('catalog:modern-arm-chair-01');
   await page.locator('#add-item').click(); await expect(page.locator('#add-item')).toBeEnabled();
   await hoverFurniture(page, 'catalog:modern-arm-chair-01');
@@ -139,7 +141,7 @@ test('shared YAML reloads on each plus click and late responses cannot reopen di
 });
 
 
-test('baked 168C lighting stays active while product cards yield to clicked-surface editing', async ({ page }, info) => {
+test('baked 168C lighting stays active while product cards yield to the interior page', async ({ page }, info) => {
   const errors = []; page.on('pageerror', error => errors.push(error.message));
   await page.goto('/?studio=1&entry=overview&test=1&quality=light&variant=168c-expanded-archisketch&lighting=day');
   await expect(page.locator('body')).toHaveAttribute('data-load-state', 'ready', { timeout: 90000 });
@@ -149,15 +151,17 @@ test('baked 168C lighting stays active while product cards yield to clicked-surf
   const item = await hoverFurniture(page);
   await page.locator('#furniture-hover-plus').click();
   await expect(page.locator('#furniture-hover-card')).toBeVisible();
-  await page.locator('#material-toggle').click();
-  await expect(page.locator('#material-dock')).toBeVisible();
+  // Surfaces are edited on the interior page now (the 마감 바꾸기 dock was removed); hover cards
+  // belong to the overview and edit views only.
+  await page.locator('#mode-interior').click();
+  await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'interior');
   await expect(page.locator('#furniture-hover-layer')).toBeHidden();
   const point = item.screenPoints[0]; await page.mouse.move(point.x, point.y);
   await page.keyboard.press('p');
   await expect(page.locator('#furniture-info-layer')).toBeHidden();
   await expect(page.locator('#furniture-hover-plus')).toBeHidden();
-  expect(await page.evaluate(() => window.__surfaceMaterials.editor.editing)).toBe(true);
-  await page.locator('#material-close').click();
+  await page.locator('#back-from-interior').click();
+  await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'overview');
   await hoverFurniture(page); await page.locator('#furniture-hover-plus').click();
   await expect(page.locator('#furniture-hover-card')).toBeVisible();
   const final = await page.evaluate(() => window.__walkthrough.getState());

@@ -81,3 +81,33 @@ test('editing a heavy piece twenty times does not rebuild its collision geometry
   assert.ok(staging.capsuleIntersect(body(20, 0.6)), 'still blocks at its last spot');
   assert.ok(elapsed < 1000, `20 edits took ${elapsed.toFixed(0)} ms`);
 });
+
+// 2026-12-08: with collisions built on first use, entering 둘러보기 right after a 집들이 built
+// every piece's tree in its first step (1–6 s). Placed pieces are prepared ahead, when idle.
+test('placed pieces have their collision shapes ready before the first walk step', async () => {
+  const { model, staging } = setup();
+  staging.addTemplate('sculpture', { title: '조형물', group: piece(new SphereGeometry(0.5, 256, 128), 1), width: 1, depth: 1, height: 1 });
+  staging.place('sculpture', { id: 'added-9', x: 0, z: 0 });
+  model.updateMatrixWorld(true); staging.rebuild();
+  await new Promise((resolve) => setTimeout(resolve, 3000));
+  const start = performance.now();
+  assert.ok(staging.capsuleIntersect(body(0, 0.6)), 'the sphere blocks');
+  const elapsed = performance.now() - start;
+  assert.ok(elapsed < 50, `the first walk step took ${elapsed.toFixed(0)} ms`);
+});
+
+// A piece with very many triangles (a woven cat tower) blocks walking by its parts' boxes: its
+// exact tree took 1.6 s to build, one long freeze, for a body 22 cm wide that cannot slip into
+// the weave anyway.
+test('a very heavy piece blocks walking by its boxes and is ready at once', () => {
+  const { model, staging } = setup();
+  staging.addTemplate('tower', { title: '캣타워', group: piece(new SphereGeometry(0.5, 512, 256), 1), width: 1, depth: 1, height: 1 });
+  staging.place('tower', { id: 'added-7', x: 0, z: 0 });
+  model.updateMatrixWorld(true);
+  const start = performance.now();
+  const hit = staging.capsuleIntersect(body(0, 0.6));
+  const elapsed = performance.now() - start;
+  assert.ok(hit && hit.normal.z > 0.9, JSON.stringify(hit));
+  assert.equal(staging.capsuleIntersect(body(0, 0.8)), false, 'clear of the box');
+  assert.ok(elapsed < 100, `building its collision took ${elapsed.toFixed(0)} ms`);
+});

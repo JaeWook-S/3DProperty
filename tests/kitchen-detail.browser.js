@@ -1,9 +1,13 @@
 import {test,expect} from '@playwright/test';
 import fs from 'node:fs';
 
+// Real pointer lock needs a focused browsing context in automated Chrome. Keep
+// the native permission prompt out of this local interaction test; do not mock the API.
+test.use({ launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--disable-features=KeyboardAndPointerLockPrompt'] } });
+
 const parent='archisketch-pbr-candidate-v1',detail='archisketch-kitchen-detail-v1',activeRevision='archisketch-metric-v1';
 const manifest=JSON.parse(fs.readFileSync(`assets/models/acro-river-park/168c/${detail}/expanded/detail-manifest.json`));
-const circulation=JSON.parse(fs.readFileSync('tools/blender/specs/acro168c-details-v2-circulation.json')).expanded;
+const circulation=JSON.parse(fs.readFileSync('tools/blender/specs/acro168c-vr-kitchen-v2-circulation.json')).expanded;
 const modes=process.env.S3_KITCHEN_REVIEW==='1'?['before','candidate']:['active'];
 const state=page=>page.evaluate(()=>window.__walkthrough.getState());
 const settle=page=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
@@ -11,10 +15,12 @@ const change=async(page,id,value)=>page.locator('#'+id).evaluate((el,value)=>{el
 const withoutIds=value=>Array.isArray(value)?value.map(withoutIds):value&&typeof value==='object'?Object.fromEntries(Object.entries(value).filter(([k])=>k!=='uuid').map(([k,v])=>[k,withoutIds(v)])):value;
 
 async function probe(page,mode){
+  // The studio's exterior photos have local fallbacks; keep this test on the local server.
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());
   if(mode!=='active')await page.route('**/src/walkthrough/variants.js*',async route=>{
     const response=await route.fetch(),source=await response.text();
     const revision=mode==='active'?activeRevision:mode==='before'?parent:detail;
-    await route.fulfill({response,body:source.replaceAll(/168c\/archisketch-(?:pbr-candidate-v1|kitchen-detail-v1|metric-v1)\/expanded/g,`168c/${revision}/expanded`)});
+    await route.fulfill({response,body:source.replaceAll(/168c\/archisketch-(?:pbr-candidate-v1|kitchen-detail-v1|metric-v1|vr-kitchen-v2)\/expanded/g,`168c/${revision}/expanded`)});
   });
   // Read-only capture of the actual include predicate used to build the collision trees.
   await page.route(/\/src\/walkthrough\/doors\.js(?:\?|$)/,async route=>{
@@ -27,7 +33,7 @@ async function probe(page,mode){
   });
   await page.route(/\/src\/walkthrough\/main\.js(?:\?|$)/,async route=>{
     const response=await route.fetch();let source=await response.text();
-    const needle='const batching = batchStaticMeshes(model);';expect(source.split(needle)).toHaveLength(2);
+    const needle='let batching = batchStaticMeshes(model);';expect(source.split(needle)).toHaveLength(2);
     source=source.replace(needle,`${needle}window.__detailProbe={model,scene,renderer,camera,appearance,definition,staging,batching};`);
     await route.fulfill({response,body:source});
   });
@@ -45,14 +51,15 @@ async function capture(page,mode,info){
   await probe(page,mode);
   await page.goto('/?studio=1&entry=overview&variant=168c-expanded-archisketch&test=1&quality=balanced&lighting=day&finish=original');
   await page.waitForFunction(()=>window.__studio&&document.body.dataset.loadState==='ready');
-  await expect.poll(()=>page.evaluate(()=>window.__windowView.state().reference.status)).toBe('ready');
+  await expect.poll(()=>page.evaluate(()=>window.__windowView.state().reference.status),{timeout:60000}).toBe('ready');
   const revision=mode==='active'?activeRevision:mode==='before'?parent:detail;
   expect(await page.evaluate(()=>window.__walkthrough.inspectInterior().finishRevision)).toBe(revision);
-  expect(loaded.some(r=>r.status===200&&r.url.includes(`/${revision}/expanded/acro168c-expanded.glb`))).toBe(true);
+  expect(loaded.some(r=>r.status===200&&r.url.includes(`/${mode==='active'?'archisketch-vr-kitchen-v2':revision}/expanded/acro168c-expanded.glb`))).toBe(true);
   const overview={interior:await page.evaluate(()=>window.__walkthrough.inspectInterior()),studio:await page.evaluate(()=>window.__studio.inspect())};
-  await page.locator('#studio-room').selectOption('living-kitchen-hall');await page.locator('#room-walk').click();
-  await expect.poll(async()=>(await state(page)).locked).toBe(true);const tourEntry=await state(page);expect(Math.abs(tourEntry.pitch)).toBeLessThan(1e-7);
-  await page.evaluate(()=>document.exitPointerLock());await expect.poll(async()=>(await state(page)).locked).toBe(false);
+  await page.locator('#studio-room').selectOption('kitchen');await page.locator('#room-walk').click();
+  // Pointer lock changes arrive seconds late while SwiftShader saturates the page (as in interior-finishes.browser.js).
+  await expect.poll(async()=>(await state(page)).locked,{timeout:20000}).toBe(true);const tourEntry=await state(page);expect(Math.abs(tourEntry.pitch)).toBeLessThan(1e-7);
+  await page.evaluate(()=>document.exitPointerLock());await expect.poll(async()=>(await state(page)).locked,{timeout:20000}).toBe(false);
   const materials=await page.evaluate(()=>window.__detailMaterials());
   const authored=materials.filter(m=>m.policy==='authored-pbr-v1');expect(authored).toHaveLength(5);
   for(const m of authored){expect(m.roughness).toBe(1);expect(m.metalness).toBe(0);expect(m.normalScale).toEqual([1,-1]);expect(m.maps.normalMap).not.toBeNull();expect(m.maps.roughnessMap).not.toBeNull();}
@@ -99,7 +106,9 @@ async function capture(page,mode,info){
     const c=circulation.door_cases.find(c=>c.id==='kitchen-pantry-door'),id='archisketch:expanded:'+c.id;
     await place(c.from,c.center);expect(await page.evaluate(()=>window.__walkthrough.pickDoor())).toBe(id);
     const closed=await move(c.to);expect(Math.hypot(closed.position[0]-c.to[0],closed.position[2]-c.to[1])).toBeGreaterThan(.25);
-    await place(c.from,c.center);await page.evaluate(()=>window.__walkthrough.interact());await expect.poll(async()=>(await state(page)).doors.find(d=>d.id===id).progress).toBeCloseTo(1,3);
+    await place(c.from,c.center);await page.evaluate(()=>window.__walkthrough.interact());
+    // Door motion advances per rendered frame (dt capped at 50 ms), so SwiftShader under load needs longer than the default poll.
+    await expect.poll(async()=>(await state(page)).doors.find(d=>d.id===id).progress,{timeout:30000}).toBeCloseTo(1,3);
     reached(await move(c.to),c.to);reached(await move(c.from),c.from);
     const routes=circulation.routes.filter(r=>['kitchen-pantry','kitchen-full-route'].includes(r.room_id));
     for(const route of routes){await place(route.path[0],route.path[1]);for(const p of route.path.slice(1))reached(await move(p),p);for(const p of route.path.slice(0,-1).reverse())reached(await move(p),p);}
@@ -113,6 +122,7 @@ test('168C kitchen detail: real loader, visible decorations, collision exclusion
   test.setTimeout(360000);const results=[];
   for(const mode of modes){
     const context=await browser.newContext({viewport:{width:1440,height:960},deviceScaleFactor:1}),page=await context.newPage();page.setDefaultTimeout(90000);
+    await (await context.newCDPSession(page)).send('Emulation.setFocusEmulationEnabled',{enabled:true});
     try{const result=await capture(page,mode,info);results.push(result);fs.writeFileSync(info.outputPath(mode+'-verification.json'),JSON.stringify(result,null,2));}finally{await context.close();}
   }
   if(results.length===2){

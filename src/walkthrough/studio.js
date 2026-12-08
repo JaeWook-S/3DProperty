@@ -401,7 +401,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     const r=selectedPlace();
     const all=mode==='overview'&&whole;
     $('studio-room-dimensions').textContent=!all&&r?`${r.source_room_id?'구역':'방'} 최대 외곽 범위 ${(r.width_m??r.bounds_m[2]-r.bounds_m[0]).toFixed(3)} m × ${(r.depth_m??r.bounds_m[3]-r.bounds_m[1]).toFixed(3)} m 천장 ${(current().definition.info.ceilingHeight_m??current().definition.info.ceiling_m??2.6).toFixed(2)} m. ${current().definition.coordinateBased?'아키스케치 좌표':'모델 경계'} 기준입니다. 위치별 벽 사이 폭은 달라질 수 있으며, 가구 여유폭이나 실측값을 뜻하지 않습니다.`:'';
-    $('room-walk').textContent=all?'둘러보기':'이곳에서 둘러보기';
+    $('room-walk').textContent=all?'둘러보기':'이곳에서 둘러보기';$('room-walk').dataset.short='둘러보기';
     $('room-edit').textContent=all?'인테리어':'이곳 인테리어';
   }
   function inside(i,r){return pointInRoom(r,i.x,i.z);}
@@ -925,7 +925,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   // Room finishes a theme brings to 168C (src/interior/theme-finishes.js), through the interior editor.
   hooks.themeFinishes={apply:(table,options)=>interior.applyThemeFinishes(table,options),restore:record=>interior.restoreThemeFinishes(record),clear:table=>interior.clearThemeFinishes(table),snapshot:()=>interior.themeFinishesSnapshot(),restoreSnapshot:snapshot=>interior.restoreFinishesSnapshot(snapshot)};
   if(import.meta.env.DEV&&new URLSearchParams(location.search).has('test'))window.__themeFinishes={table:themeFinishes168c,...hooks.themeFinishes,interior};
-  const openInterior=document.createElement('button');openInterior.id='open-interior';openInterior.type='button';openInterior.textContent='벽, 마감재 인테리어 →';openInterior.onclick=()=>enterInterior('structure');$('view-action-bar').append(openInterior);
+  const openInterior=document.createElement('button');openInterior.id='open-interior';openInterior.type='button';openInterior.textContent='벽, 마감재 인테리어 →';openInterior.dataset.short='인테리어 →';openInterior.onclick=()=>enterInterior('structure');$('view-action-bar').append(openInterior);
   const extensions=[concepts,createWindowView(hooks),createHouseTours(hooks,concepts.api),interior];
   // 가구 처리 (top menu): furniture made in the background lands in 인테리어 → 가구 → 내 가구, and a
   // notice offers to place it in 우리 집 (nothing is placed on its own).

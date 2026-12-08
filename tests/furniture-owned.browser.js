@@ -23,6 +23,14 @@ async function enableMeasurement(page) {
       await route.fulfill({ response, body });
     });
   }
+  // Studio also skips loading registered pieces when measurement is off (src/walkthrough/studio.js
+  // initializeGeneratedAssets), so turn that gate on too; the API below is mocked.
+  await page.route(/\/src\/walkthrough\/studio\.js(?:\?|$)/, async route => {
+    const response = await route.fetch(), source = await response.text();
+    const body = source.replace("import.meta.env.VITE_FURNITURE_MEASUREMENT_ENABLED==='0'", 'false');
+    expect(body).not.toBe(source);
+    await route.fulfill({ response, body });
+  });
 }
 
 test("a customer's own piece is under 내 가구, priced as 고객 소유, left out of the quote and shown so on the P card", async ({ page }) => {
