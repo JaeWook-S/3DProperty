@@ -152,7 +152,9 @@ export function createFurnitureHover({ viewport, renderer, camera, getActive, el
     ignoreClickUntil = performance.now() + 600;
   });
   document.addEventListener('pointercancel', event => { touches.delete(event.pointerId); tap = null; });
-  viewport.addEventListener('pointerleave', leave);
+  // Only a mouse leaving hides the tag. A touch or pen fires pointerleave right after it lifts,
+  // which hid the tag a tapped piece had just shown, before its + could be tapped (2026-12-13).
+  viewport.addEventListener('pointerleave', event => { if (event.pointerType === 'mouse') leave(); });
   plus.addEventListener('pointerenter', () => clearTimeout(hideTimer));
   plus.addEventListener('click', event => {
     event.preventDefault(); event.stopPropagation();
