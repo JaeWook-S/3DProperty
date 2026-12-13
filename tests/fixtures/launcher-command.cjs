@@ -11,8 +11,9 @@ const portFile = port => path.join(state, `port-${port}.json`);
 const models = JSON.stringify({ object: 'list', data: [{ id: 'Qwen/Qwen3-4B-Instruct-2507', object: 'model' }] });
 record({ command, args, pid: process.pid });
 
-function service(port, body, worker = false) {
-  fs.writeFileSync(portFile(port), JSON.stringify({ pid: process.pid, body }));
+// A listener records what real lsof would report about it: its folder and listen address.
+function service(port, body, worker = false, address = '127.0.0.1') {
+  fs.writeFileSync(portFile(port), JSON.stringify({ pid: process.pid, body, cwd: process.cwd(), address }));
   if (worker) {
     const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
     record({ worker_pid: child.pid });
@@ -50,14 +51,16 @@ if (command === 'ssh') {
 } else if (command === 'npm') {
   const directory = args[args.indexOf('--prefix') + 1];
   const app = directory.endsWith('/apps/web');
+  const script = args[args.indexOf('run') + 1];
   record({
     service: app ? 'web' : 'viewer',
+    script,
     measurement: process.env.VITE_FURNITURE_MEASUREMENT_ENABLED,
     target: process.env.FURNITURE_API_TARGET,
     nl: process.env.VITE_NL_PROVIDER ?? null,
     nlTarget: process.env.VITE_NL_PROXY_TARGET ?? null,
   });
-  service(app ? 5185 : 5173, app ? '<button id="map-service">' : '<div id="viewport">', true);
+  service(app ? 5185 : 5173, app ? '<button id="map-service">' : '<div id="viewport">', true, script === 'dev:mobile' ? '*' : '127.0.0.1');
 } else if (command === 'curl') {
   const address = args.find(arg => arg.startsWith('http://'));
   const url = new URL(address);
@@ -74,9 +77,28 @@ if (command === 'ssh') {
     process.stdout.write(body);
   }
 } else if (command === 'lsof') {
-  const port = args.find(arg => arg.startsWith('-iTCP:')).split(':')[1];
-  if (!fs.existsSync(portFile(port))) process.exit(1);
-  process.stdout.write('fake listener\n');
+  // Like real lsof, names are escaped (\xNN) unless the locale is UTF-8.
+  const utf8 = /utf-?8/i.test(process.env.LC_ALL || process.env.LC_CTYPE || process.env.LANG || '');
+  const name = text => utf8 ? text : [...Buffer.from(text)].map(b => b < 0x80 ? String.fromCharCode(b) : `\\x${b.toString(16)}`).join('');
+  const tcp = args.find(arg => arg.startsWith('-iTCP:'));
+  if (tcp) {
+    const port = tcp.split(':')[1];
+    if (!fs.existsSync(portFile(port))) process.exit(1);
+    const { pid, address = '127.0.0.1' } = JSON.parse(fs.readFileSync(portFile(port), 'utf8'));
+    process.stdout.write(args.includes('-t') ? `${pid}\n` : `p${pid}\nf12\nn${address}:${port}\n`);
+  } else if (args.includes('cwd')) {
+    const pid = args[args.indexOf('-p') + 1];
+    const listener = fs.readdirSync(state).filter(file => file.startsWith('port-'))
+      .map(file => JSON.parse(fs.readFileSync(path.join(state, file), 'utf8'))).find(entry => String(entry.pid) === pid && entry.cwd);
+    if (!listener) process.exit(1);
+    process.stdout.write(`p${pid}\nfcwd\nn${name(listener.cwd)}\n`);
+  } else {
+    process.exit(1);
+  }
+} else if (command === 'ipconfig') {
+  // `ipconfig getifaddr en0`: the Mac's Wi-Fi address, when the test gives one.
+  if (args[0] !== 'getifaddr' || args[1] !== 'en0' || !process.env.TEST_LAUNCHER_LAN) process.exit(1);
+  process.stdout.write(`${process.env.TEST_LAUNCHER_LAN}\n`);
 } else {
   process.exit(1);
 }

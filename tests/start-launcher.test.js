@@ -1,15 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtemp, mkdir, copyFile, chmod, symlink, writeFile, readFile, rm, access } from 'node:fs/promises';
+import { mkdtemp, mkdir, copyFile, chmod, symlink, writeFile, readFile, rm, access, realpath } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 
 const root = new URL('../', import.meta.url);
+// The team's checkout lives under a Korean path. macOS keeps it on disk in one Unicode form (NFD)
+// while a path typed in Terminal is often the other (NFC); both open the same folder.
+const KOREAN = '인하대_학업';
+// An `occupied` listener whose folder is the launcher's own folder, as lsof reports it.
+const SELF = Symbol('launcher folder');
 
-async function fixture(t, { mode = 'healthy', config = true, localPort = 8000, remotePort = 8000, llmHost = '', occupied = {} } = {}) {
-  const directory = await mkdtemp(join(tmpdir(), '3dproperty-launcher-'));
+async function fixture(t, { mode = 'healthy', config = true, localPort = 8000, remotePort = 8000, llmHost = '', occupied = {}, args = [], env = {}, korean = false } = {}) {
+  const base = await mkdtemp(join(tmpdir(), '3dproperty-launcher-'));
+  let directory = base, launchFrom = base;
+  if (korean) {
+    directory = join(base, KOREAN.normalize('NFD'));
+    launchFrom = join(base, KOREAN.normalize('NFC'));
+    await mkdir(directory);
+    if (!existsSync(launchFrom)) {
+      await rm(base, { recursive: true, force: true });
+      t.skip('this file system does not treat the two Unicode spellings as one folder');
+      return null;
+    }
+  }
   const bin = join(directory, 'bin');
   const state = join(directory, 'state');
   await mkdir(bin);
@@ -18,7 +35,7 @@ async function fixture(t, { mode = 'healthy', config = true, localPort = 8000, r
   const fake = join(bin, 'launcher-command.cjs');
   await copyFile(new URL('tests/fixtures/launcher-command.cjs', root), fake);
   await chmod(fake, 0o755);
-  for (const command of ['ssh', 'curl', 'lsof', 'npm']) await symlink(fake, join(bin, command));
+  for (const command of ['ssh', 'curl', 'lsof', 'npm', 'ipconfig']) await symlink(fake, join(bin, command));
   for (const app of ['', 'apps/web']) {
     const modules = join(directory, app, 'node_modules/.bin');
     await mkdir(modules, { recursive: true });
@@ -31,12 +48,18 @@ async function fixture(t, { mode = 'healthy', config = true, localPort = 8000, r
     await writeFile(pem, 'fake test key (never used by SSH)');
     await writeFile(join(service, 'runyour.env'), `RUNYOUR_HOST=test.invalid\nRUNYOUR_USER=ubuntu\nRUNYOUR_PEM="${pem}"\nRUNYOUR_LOCAL_API_PORT=${localPort}\nRUNYOUR_REMOTE_API_PORT=${remotePort}\nRUNYOUR_LLM_HOST=${llmHost}\n`);
   }
-  for (const [port, body] of Object.entries(occupied)) {
-    await writeFile(join(state, `port-${port}.json`), JSON.stringify({ pid: 2147483000, body }));
+  const occupants = {};
+  for (const [port, value] of Object.entries(occupied)) {
+    const { body, cwd, address, live } = typeof value === 'string' ? { body: value } : value;
+    // A live occupant is a real idle process, so a launcher that stops it can be seen to.
+    const process_ = live ? spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' }) : null;
+    occupants[port] = { pid: process_?.pid ?? 2147483000, process: process_ };
+    const entry = { pid: occupants[port].pid, body, address, cwd: cwd === SELF ? await realpath(directory) : cwd };
+    await writeFile(join(state, `port-${port}.json`), JSON.stringify(entry));
   }
   let output = '';
-  const child = spawn('/bin/bash', [join(directory, 'start.sh')], {
-    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, TEST_LAUNCHER_STATE: state, TEST_LAUNCHER_MODE: mode },
+  const child = spawn('/bin/bash', [join(launchFrom, 'start.sh'), ...args], {
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, TEST_LAUNCHER_STATE: state, TEST_LAUNCHER_MODE: mode, ...env },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   child.stdout.on('data', chunk => { output += chunk; });
@@ -58,18 +81,22 @@ async function fixture(t, { mode = 'healthy', config = true, localPort = 8000, r
         assert.fail(`Launcher orphaned worker ${entry.worker_pid}`);
       }
     }
-    await rm(directory, { recursive: true, force: true });
+    for (const { process: occupant } of Object.values(occupants)) occupant?.kill('SIGKILL');
+    await rm(base, { recursive: true, force: true });
   });
   async function started() {
     const deadline = Date.now() + 12000;
     while (Date.now() < deadline) {
-      if (output.includes('시작 완료:')) return;
+      // The launcher's last startup line; the summary (tablet address, preview-only notice) comes before it.
+      if (output.includes('bash start.sh --stop 으로 끕니다')) return;
       if (child.exitCode !== null) assert.fail(`Launcher exited ${child.exitCode}:\n${output}`);
       await pause(40);
     }
     assert.fail(`Launcher startup timed out:\n${output}`);
   }
-  return { child, directory, state, trace, stop, started, finished, output: () => output };
+  // A launcher expected to exit on its own; one that keeps running fails instead of hanging the suite.
+  const exited = () => Promise.race([finished, pause(12000).then(() => assert.fail(`Launcher kept running:\n${output}`))]);
+  return { child, directory, state, trace, stop, started, finished, exited, occupants, output: () => output };
 }
 
 test('launcher checks GPU API, starts one tunnel and two webs, and Ctrl+C cleans process groups', async t => {
@@ -212,4 +239,97 @@ test('an unrelated web port aborts safely and cleans only newly launched process
   assert.match(f.output(), /포트 5185/);
   await access(join(f.state, 'port-5185.json'));
   for (const port of [8000, 5173]) await assert.rejects(access(join(f.state, `port-${port}.json`)));
+});
+
+// 2026-12-13: a server started from this folder was called "another folder" (and --stop left it
+// running) because the Korean path was compared as text: typed NFC vs lsof's on-disk NFD, and
+// lsof escapes non-ASCII names outright when the shell locale is not UTF-8.
+for (const [locale, LANG] of [['a UTF-8', 'en_US.UTF-8'], ['the C', 'C']]) {
+  test(`a server this folder started is recognised under a Korean path in ${locale} locale`, async t => {
+    const occupied = { 5173: { body: '<div id="viewport">', cwd: SELF }, 5185: { body: '<button id="map-service">', cwd: SELF } };
+    const f = await fixture(t, { korean: true, occupied, env: { LANG, LC_ALL: '', LC_CTYPE: '' } });
+    if (!f) return;
+    await f.started();
+    assert.equal((await f.trace()).filter(entry => entry.command === 'npm').length, 0);
+    assert.doesNotMatch(f.output(), /다른 폴더/);
+  });
+}
+
+test('--stop stops a server this folder left running under a Korean path', async t => {
+  const f = await fixture(t, { korean: true, args: ['--stop'], occupied: { 5173: { body: '<div id="viewport">', cwd: SELF, live: true } }, env: { LANG: 'C', LC_ALL: '', LC_CTYPE: '' } });
+  if (!f) return;
+  const result = await f.exited();
+  assert.equal(result.code, 0, f.output());
+  assert.match(f.output(), /\[포트 5173\] 이 폴더에서 띄운 서버를 껐습니다/);
+  const { process: occupant } = f.occupants[5173];
+  const deadline = Date.now() + 3000;
+  while (occupant.exitCode === null && occupant.signalCode === null && Date.now() < deadline) await pause(40);
+  assert.equal(occupant.signalCode, 'SIGTERM');
+});
+
+test('--stop leaves a server from another folder running', async t => {
+  const f = await fixture(t, { args: ['--stop'], occupied: { 5173: { body: '<div id="viewport">', cwd: tmpdir(), live: true } } });
+  const result = await f.exited();
+  assert.equal(result.code, 0, f.output());
+  assert.match(f.output(), /\[포트 5173\] 다른 곳/);
+  await pause(200);
+  assert.equal(f.occupants[5173].process.exitCode, null);
+});
+
+// 2026-12-13: `bash start.sh` stays PC-only; `bash start.sh --mobile` also opens both webs to the
+// Wi-Fi for a tablet, with the same GPU-server checks and fallbacks.
+test('plain launcher keeps both webs on this Mac only', async t => {
+  const f = await fixture(t, { env: { TEST_LAUNCHER_LAN: '192.168.0.10' } });
+  await f.started();
+  assert.deepEqual((await f.trace()).filter(entry => entry.service).map(entry => entry.script), ['dev', 'dev']);
+  assert.doesNotMatch(f.output(), /태블릿/);
+});
+
+test('--mobile opens both webs to the Wi-Fi, keeps the GPU services and prints the tablet address', async t => {
+  const f = await fixture(t, { args: ['--mobile'], llmHost: 'llm.invalid', env: { TEST_LAUNCHER_LAN: '192.168.0.10' } });
+  await f.started();
+  assert.deepEqual((await f.trace()).filter(entry => entry.service).map(({ service, script, measurement, nl }) => ({ service, script, measurement, nl })), [
+    { service: 'viewer', script: 'dev:mobile', measurement: '1', nl: 'local' },
+    { service: 'web', script: 'dev:mobile', measurement: '1', nl: 'local' },
+  ]);
+  assert.match(f.output(), /태블릿\(같은 Wi-Fi\): http:\/\/192\.168\.0\.10:5185\//);
+  assert.equal((await f.stop('SIGINT')).code, 130);
+  for (const port of [8000, 8001, 5173, 5185]) await assert.rejects(access(join(f.state, `port-${port}.json`)));
+});
+
+test('--mobile without a GPU server still opens the webs to the Wi-Fi in preview-only mode', async t => {
+  const f = await fixture(t, { args: ['--mobile'], mode: 'unreachable', env: { TEST_LAUNCHER_LAN: '192.168.0.10' } });
+  await f.started();
+  assert.deepEqual((await f.trace()).filter(entry => entry.service).map(({ script, measurement }) => [script, measurement]), [['dev:mobile', '0'], ['dev:mobile', '0']]);
+  assert.match(f.output(), /웹 전용 모드/);
+  assert.match(f.output(), /http:\/\/192\.168\.0\.10:5185\//);
+});
+
+test('--mobile without a Wi-Fi address still starts and says where to find it', async t => {
+  const f = await fixture(t, { args: ['--mobile'] });
+  await f.started();
+  assert.match(f.output(), /Wi-Fi 주소를 찾지 못했습니다/);
+});
+
+test('--mobile does not reuse a server that only this Mac can reach', async t => {
+  const f = await fixture(t, { args: ['--mobile'], occupied: { 5173: { body: '<div id="viewport">', address: '127.0.0.1' } } });
+  const result = await f.exited();
+  assert.equal(result.code, 1, f.output());
+  assert.match(f.output(), /이 Mac에서만 열려/);
+  await access(join(f.state, 'port-5173.json'));
+});
+
+test('plain launcher does not reuse a server that is open to the Wi-Fi', async t => {
+  const f = await fixture(t, { occupied: { 5173: { body: '<div id="viewport">', address: '*' } } });
+  const result = await f.exited();
+  assert.equal(result.code, 1, f.output());
+  assert.match(f.output(), /Wi-Fi에도 열려/);
+  await access(join(f.state, 'port-5173.json'));
+});
+
+test('an unknown option prints the usage, including --mobile', async t => {
+  const f = await fixture(t, { args: ['--tablet'] });
+  const result = await f.exited();
+  assert.equal(result.code, 1);
+  assert.match(f.output(), /사용법: bash start\.sh \[--mobile \| --stop\]/);
 });
