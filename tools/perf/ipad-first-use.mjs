@@ -135,12 +135,22 @@ function summarize(profile) {
 }
 async function orbit(ms = 3000) {
   const touch = await fingers();
-  const box = await page.locator('#viewport canvas').boundingBox();
-  const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+  // A point the canvas itself receives (a floating panel such as Cortex AI may cover the middle).
+  const [cx, cy] = await page.evaluate(() => {
+    const canvas = document.querySelector('#viewport canvas'), box = canvas.getBoundingClientRect();
+    for (const fy of [0.5, 0.4, 0.6, 0.3, 0.7]) for (const fx of [0.5, 0.4, 0.3, 0.6, 0.25, 0.7]) {
+      const x = box.left + box.width * fx, y = box.top + box.height * fy;
+      if (document.elementFromPoint(x, y) === canvas) return [x, y];
+    }
+    throw new Error('the 3D view is covered');
+  });
+  const from = await page.evaluate(() => window.__surfaceMaterials.camera.position.toArray());
   await touch.down([cx, cy]);
   const start = Date.now();
   for (let i = 0; Date.now() - start < ms; i++) { await touch.move([cx + 160 * Math.sin(i / 12), cy + 40 * Math.sin(i / 20)]); await sleep(33); }
   await touch.up();
+  const to = await page.evaluate(() => window.__surfaceMaterials.camera.position.toArray());
+  if (Math.hypot(to[0] - from[0], to[2] - from[2]) < 0.05) throw new Error('the orbit did not turn the view');
 }
 async function walk(ms = 3000) {
   await tap('#mode-tour');
