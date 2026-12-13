@@ -165,6 +165,7 @@ VITE_NL_PROVIDER=local npm run dev
 - "어떤 방들이 있어?"처럼 목록을 답하는 질문은 LLM이 목록을 직접 길게 써서 T4에서 15~18초 걸립니다. 앱은 20초가 지나면 요청을 끊으므로, 목록은 코드가 만들도록 바꿀 예정입니다.
 - 4비트 모델은 "견적 얼마야?"를 거절합니다.
 - 서버를 켠 직후 첫 요청이 느립니다(3장의 예열 참고).
+- 고도화 작업 방법과 실제 모델 확인 스크립트: [tools/natural-language/README.md](../../tools/natural-language/README.md)
 
 ## 8. 코드 위치
 
