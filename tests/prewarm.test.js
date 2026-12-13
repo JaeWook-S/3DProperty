@@ -71,9 +71,32 @@ test('what leaves the scene before its turn is not compiled or uploaded', async 
   const lamp = new Mesh(new BoxGeometry(), new MeshStandardMaterial({ emissiveMap: bulb })); lamp.name = 'lamp'; model.add(lamp);
   scene.add(model);
   let slices = 0;
-  // One step per slice: the first compiles the first few pieces, then the lamp is removed.
+  // One step per slice: the first compiles the first piece, then the lamp is removed.
   const prewarm = createPrewarm({ renderer, scene, camera: null, views: views(scene, model, ['plan']), busy: () => { if (++slices === 2) model.remove(lamp); return false; }, slice: 0 });
   prewarm.request(); await prewarm.whenWarm();
   assert.deepEqual(renderer.compiled.map(([, name]) => name), ['piece-0', 'piece-1', 'piece-2', 'piece-3', 'piece-4', 'piece-5']);
   assert.deepEqual(renderer.uploaded, []);
+});
+
+// A GPU that compiles in order (no KHR_parallel_shader_compile, or one process for all drawing)
+// would hold the user's next frames behind every shader handed to it: hand it one at a time.
+test('at most one new shader is waiting on the GPU at a time', async () => {
+  const scene = new Scene(), model = new Group(), renderer = fakeRenderer();
+  for (let i = 0; i < 6; i++) { const mesh = new Mesh(new BoxGeometry(), new MeshStandardMaterial()); mesh.name = `piece-${i}`; model.add(mesh); }
+  scene.add(model);
+  let waiting = 0, most = 0;
+  const compile = renderer.compile.bind(renderer);
+  renderer.compile = (list, camera, target) => {
+    const before = renderer.info.programs.length;
+    compile(list, camera, target);
+    for (const program of renderer.info.programs.slice(before)) {
+      waiting++; most = Math.max(most, waiting);
+      const use = program.getUniforms;
+      program.getUniforms = function () { waiting--; return use.call(this); };
+    }
+  };
+  const prewarm = createPrewarm({ renderer, scene, camera: null, views: views(scene, model, ['plan']), busy: () => false });
+  prewarm.request(); await prewarm.whenWarm();
+  assert.equal(renderer.info.programs.length, 6);
+  assert.equal(most, 1);
 });

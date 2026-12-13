@@ -18,7 +18,6 @@ class ObjectList extends Object3D {
   traverse(callback) { for (const object of this.objects) callback(object); }
   traverseVisible() {}
 }
-const CHUNK = 4;
 const now = () => performance.now();
 const drawable = (object) => object.isMesh || object.isPoints || object.isLine || object.isSprite;
 const materialsOf = (object) => (Array.isArray(object.material) ? object.material : object.material ? [object.material] : []);
@@ -36,6 +35,7 @@ const signature = (object, material) => {
 export function createPrewarm({ renderer, scene, camera, views, busy = userBusy, slice = 5 }) {
   const compiled = new Map(); // view id → Set of signatures compiled for it
   const gl = renderer.getContext(), parallel = renderer.extensions.has('KHR_parallel_shader_compile');
+  let pace = 50; // ms a shader is given on the GPU before its first use (adapts to the GPU)
   let running = null, again = false, stats = { compiled: 0, programs: 0, textures: 0, runs: 0 };
 
   function* visibleDrawables(roots) {
@@ -65,34 +65,33 @@ export function createPrewarm({ renderer, scene, camera, views, busy = userBusy,
         const key = signature(object, material);
         if (!done.has(key)) { done.add(key); pending.push(object); }
       }
-      // First hand every new shader to the GPU, a few objects per compile call...
-      const issued = [];
-      for (let i = 0; i < pending.length; i += CHUNK) {
-        const before = new Set(renderer.info.programs), chunk = pending.slice(i, i + CHUNK).filter(attached);
-        if (!chunk.length) continue;
-        view.enter(() => renderer.compile(new ObjectList(chunk), camera, scene));
-        stats.compiled += chunk.length;
-        for (const program of renderer.info.programs) if (!before.has(program)) issued.push(program);
+      // One object per compile call, so at most one new shader is ever waiting on the GPU: a GPU
+      // that compiles in order (without KHR_parallel_shader_compile, or one process for all drawing)
+      // would otherwise hold the user's next frames behind a whole batch of compiles.
+      for (const object of pending) {
+        if (!attached(object)) continue;
+        const before = new Set(renderer.info.programs);
+        view.enter(() => renderer.compile(new ObjectList([object]), camera, scene));
+        stats.compiled++;
         // The view's lighting binds textures of its own (the area lights' lookup tables).
-        for (const object of chunk) for (const material of materialsOf(object)) {
+        for (const material of materialsOf(object)) {
           const uniforms = renderer.properties.get(material).uniforms ?? {};
           for (const name in uniforms) { const value = uniforms[name]?.value; if (value?.isTexture && !value.isRenderTargetTexture) lightTextures.add(value); }
         }
-        yield;
-      }
-      if (!issued.length) continue;
-      gl.flush();
-      // ...then finish them one per step (the first use reads the linked program). With
-      // KHR_parallel_shader_compile a shader is finished once the GPU reports it compiled. Without
-      // it (the first use then waits for the GPU), each waits about as long as the last one took,
-      // while the GPU compiles it in its own process.
-      let readyAt = now() + 200;
-      for (const program of issued) {
-        while (parallel ? !program.isReady() : now() < readyAt) yield WAIT;
-        const start = now();
-        program.getUniforms();
-        readyAt = now() + Math.min(1000, now() - start);
-        stats.programs++;
+        const fresh = renderer.info.programs.filter((program) => !before.has(program));
+        if (fresh.length) gl.flush();
+        for (const program of fresh) {
+          // Finish it (its first use reads the linked program) once the GPU reports it compiled
+          // (KHR_parallel_shader_compile). Without that the first use waits for the GPU, so first
+          // wait about as long as the last shader took, while the GPU compiles in its own process.
+          const readyAt = now() + pace;
+          while (parallel ? !program.isReady() : now() < readyAt) yield WAIT;
+          const start = now();
+          program.getUniforms();
+          const blocked = now() - start;
+          pace = blocked > 2 ? Math.min(1000, pace + blocked) : Math.max(16, pace * 0.8);
+          stats.programs++;
+        }
         yield;
       }
     }
