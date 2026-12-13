@@ -65,6 +65,75 @@ test.describe('iPad', () => {
   });
 });
 
+// Overview/edit product tags (src/walkthrough/furniture-hover.js) were mouse-hover only.
+async function tapFurniture(page, kind = 'sofa') {
+  let found = null;
+  await expect.poll(async () => {
+    const item = (await page.evaluate(() => window.__walkthrough.inspectStagedFurniture())).find(item => item.kind === kind);
+    if (!item) return false;
+    const rect = await page.locator('#viewport').boundingBox();
+    for (const point of item.screenPoints) {
+      if (point.x < rect.x + 18 || point.x > rect.x + rect.width - 18 || point.y < rect.y + 18 || point.y > rect.y + rect.height - 18) continue;
+      // Only taps on the 3D view itself (not on a tag another piece already shows).
+      if (!await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName === 'CANVAS', [point.x, point.y])) continue;
+      await page.touchscreen.tap(point.x, point.y);
+      const shown = await page.locator('#furniture-hover-plus').evaluate((button, id) => !button.hidden && button.dataset.itemId === id, item.id);
+      if (shown) { found = item; return true; }
+    }
+    return false;
+  }, { timeout: 20000 }).toBe(true);
+  return found;
+}
+async function touchDrag(page, from, to) {
+  const cdp = await page.context().newCDPSession(page);
+  const send = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+  await send('touchStart', [from]);
+  for (let i = 1; i <= 6; i++) await send('touchMove', [[from[0] + (to[0] - from[0]) * i / 6, from[1] + (to[1] - from[1]) * i / 6]]);
+  await send('touchEnd', []);
+}
+
+test.describe('iPad product tags', () => {
+  test.use(IPAD);
+  test('a tap on furniture in the 3D overview shows its + tag; the card and its shop link open by tap; a drag still orbits', async ({ page }, info) => {
+    const errors = []; page.on('pageerror', error => errors.push(error.message));
+    await page.route('**/furniture-products.yaml', route => route.fulfill({ contentType: 'text/yaml', body: 'version: 1\ndefaults:\n  name: "테스트 상품"\n  price: 123456\n  seller: "테스트 판매처"\n  url: "https://example.org/product"\n  placeholder: false\nproducts: {}\n' }));
+    await page.goto('/?studio=1&variant=112a-expanded-archisketch&entry=overview&test=1&quality=light');
+    await expect(page.locator('body')).toHaveAttribute('data-load-state', 'ready', { timeout: 90000 });
+    await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'overview');
+    const before = await page.evaluate(() => window.__studio.inspect());
+    const item = await tapFurniture(page);
+    await expect(page.locator('#furniture-hover-card')).toBeHidden();
+    await page.locator('#furniture-hover-plus').tap();
+    await expect(page.locator('#furniture-hover-card')).toBeVisible();
+    await expect(page.locator('#furniture-hover-card')).toHaveAttribute('data-item-id', item.id);
+    await expect(page.locator('#furniture-hover-link')).toBeVisible();
+    await expect(page.locator('#furniture-hover-link')).toHaveAttribute('href', 'https://example.org/product');
+    expect((await page.evaluate(() => window.__studio.inspect())).items).toEqual(before.items);
+    await page.screenshot({ path: info.outputPath('ipad-overview-product-card.png') });
+    await page.locator('#furniture-hover-close').tap();
+    await expect(page.locator('#furniture-hover-card')).toBeHidden();
+    // A one-finger drag orbits the view and never leaves a tag behind.
+    const rect = await page.locator('#viewport').boundingBox(), camera = (await page.evaluate(() => window.__studio.inspect())).contextCamera;
+    await touchDrag(page, [rect.x + 60, rect.y + 120], [rect.x + 220, rect.y + 170]);
+    await expect.poll(() => page.evaluate(() => window.__studio.inspect().contextCamera)).not.toEqual(camera);
+    await expect(page.locator('#furniture-hover-plus')).toBeHidden();
+    expect((await page.evaluate(() => window.__studio.inspect())).items).toEqual(before.items);
+    expect(errors).toEqual([]);
+  });
+
+  test('edit view: a tap shows the tag without moving or deleting anything; the 2D plan still selects and drags', async ({ page }) => {
+    await page.goto('/?studio=1&variant=112a-expanded-archisketch&entry=edit&test=1&quality=light');
+    await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'edit', { timeout: 90000 });
+    const before = await page.evaluate(() => window.__studio.inspect());
+    await tapFurniture(page);
+    expect((await page.evaluate(() => window.__studio.inspect())).items).toEqual(before.items);
+    // Selecting and dragging a piece on the 2D plan by touch works as before.
+    const piece = page.locator('#layout-plan [data-item]').first(), box = await piece.boundingBox();
+    await touchDrag(page, [box.x + box.width / 2, box.y + box.height / 2], [box.x + box.width / 2 + 40, box.y + box.height / 2]);
+    await expect.poll(async () => JSON.stringify((await page.evaluate(() => window.__studio.inspect())).items)).not.toBe(JSON.stringify(before.items));
+  });
+});
+
 test.describe('laptop', () => {
   test('keyboard hints stay as they were', async ({ page }) => {
     await page.goto('/?studio=0&variant=112a-expanded-archisketch&entry=overview&test=1&quality=light');

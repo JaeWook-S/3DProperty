@@ -3,9 +3,11 @@ import { CATALOG_FURNITURE } from './catalog-furniture.js';
 import { EXAMPLE_PRODUCTS, parseFurnitureProducts, resolveFurnitureProduct } from './furniture-products.js';
 import { pickFurniture } from './furniture-picker.js';
 import { createFurnitureThumbnail } from './furniture-thumbnail.js';
+import { isTap } from '../mobile/touch-input.js';
 import './furniture-hover.css';
 
-// Mouse-only product tags in the split view. No listeners are installed on the 2D plan.
+// Product tags in the split view: a mouse shows them on hover, touch (no hover) on a tap.
+// No listeners are installed on the 2D plan.
 export function createFurnitureHover({ viewport, renderer, camera, getActive, eligible }) {
   const layer = document.createElement('div');
   layer.id = 'furniture-hover-layer'; layer.hidden = true;
@@ -110,24 +112,51 @@ export function createFurnitureHover({ viewport, renderer, camera, getActive, el
     clearTimeout(hideTimer);
     hideTimer = setTimeout(() => { hover = null; if (selection) position(); else { plus.hidden = true; layer.hidden = true; } }, 180);
   }
+  function furnitureAt(event) {
+    const rect = renderer.domElement.getBoundingClientRect();
+    const pointer = new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2);
+    return pickFurniture(getActive(), camera, { pointer, clippingPlanes: renderer.clippingPlanes });
+  }
+  function show(hit) {
+    clearTimeout(hideTimer); activeModel = getActive().model;
+    // One tag per furniture group, always anchored to its center rather than the hit surface.
+    if (hover?.item !== hit.item) hover = hit;
+    position();
+  }
   viewport.addEventListener('pointermove', event => {
     if (!eligible()) { clear(); return; }
     if (event.pointerType === 'touch' || dragging || event.buttons) return;
     if (layer.contains(event.target)) { clearTimeout(hideTimer); return; }
     if (event.target !== renderer.domElement) { leave(); return; }
-    const rect = renderer.domElement.getBoundingClientRect();
-    const pointer = new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2);
-    const hit = pickFurniture(getActive(), camera, { pointer, clippingPlanes: renderer.clippingPlanes });
+    const hit = furnitureAt(event);
     if (!hit) { leave(); return; }
-    clearTimeout(hideTimer); activeModel = getActive().model;
-    // One tag per furniture group, always anchored to its center rather than the hit surface.
-    if (hover?.item !== hit.item) hover = hit;
-    position();
+    show(hit);
   });
+  // Touch and pen: a short, still, one-finger tap shows the tag (it stays until the next touch).
+  // A drag orbits and a second finger pinches, so neither is a tap.
+  const touches = new Set(); let tap = null, ignoreClickUntil = 0;
+  renderer.domElement.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'mouse') return;
+    touches.add(event.pointerId);
+    tap = touches.size === 1 ? { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp } : null;
+  });
+  document.addEventListener('pointerup', event => {
+    if (!touches.delete(event.pointerId)) return;
+    const start = tap; tap = null;
+    if (start?.id !== event.pointerId || !isTap(Math.hypot(event.clientX - start.x, event.clientY - start.y), event.timeStamp - start.time)) return;
+    if (!eligible() || event.target !== renderer.domElement) return;
+    const hit = furnitureAt(event);
+    if (!hit) return;
+    show(hit);
+    // The tag now sits under the finger; the tap's own click must not open the card at once.
+    ignoreClickUntil = performance.now() + 600;
+  });
+  document.addEventListener('pointercancel', event => { touches.delete(event.pointerId); tap = null; });
   viewport.addEventListener('pointerleave', leave);
   plus.addEventListener('pointerenter', () => clearTimeout(hideTimer));
   plus.addEventListener('click', event => {
     event.preventDefault(); event.stopPropagation();
+    if (performance.now() < ignoreClickUntil) { ignoreClickUntil = 0; return; }
     if (!eligible()) { clear(); return; }
     const target = hover ?? selection;
     if (!current(target)) { clear(); return; }
