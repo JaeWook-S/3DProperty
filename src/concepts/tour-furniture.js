@@ -113,6 +113,18 @@ export function tourCatalogKind(kind) {
   }
   return listedKinds.get(modelKey(TOUR_MODELS[kind]));
 }
+// 인테리어 → 가구 shows each listed piece by a thumbnail rendered ahead (2026-12-13, iPad:
+// tools/house-tours/render-furniture-thumbnails.mjs) instead of downloading every GLB to render it.
+const THUMBNAILS = (() => { try { return import.meta.glob('../../assets/house-tours/thumbnails/*.webp', { eager: true, query: '?url', import: 'default' }); } catch { return null; } })();
+/** The list thumbnail of a listed set kind (see tourCatalogKind), or null. */
+export function tourThumbnailUrl(kind) {
+  if (!TOUR_MODELS[kind]) return null;
+  const key = `../../assets/house-tours/thumbnails/${kind}.webp`;
+  if (THUMBNAILS && !THUMBNAILS[key]) return null;
+  return new URL(THUMBNAILS ? THUMBNAILS[key] : key, import.meta.url).href;
+}
+/** True once a set model is loaded and can be placed without a download. */
+export const tourModelLoaded = (kind) => templates.has(kind);
 // Parts that only appear as a styling prop (see `props` in the spec). `keepHeight` keeps a
 // hanging piece at its modeled height instead of standing it on the floor. `title` names the
 // prop on its product card (P); its product is looked up by the part name.

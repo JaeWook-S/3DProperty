@@ -478,7 +478,10 @@ export function createInteriorStudio(hooks) {
     const room = picked ?? (focusedPlace?.source_room_id && focusedPlace.source_room_id === finishRoom ? focusedPlace : null) ?? living ?? base;
     const def = api.kinds().find(k => k.kind === kind);
     fnBusy = true; panel.querySelector('#ix-fn-grid').setAttribute('aria-busy', 'true');
-    if (def?.catalog) status(`${def.title} 불러오는 중…`);
+    // A model that downloads first (a CC0 piece, a 집들이 piece not loaded yet): its card says so.
+    const download = Boolean(def?.catalog || def?.download);
+    const card = download ? panel.querySelector(`#ix-fn-grid [data-kind="${CSS.escape(kind)}"]`) : null;
+    if (download) { status(`${def.title} 불러오는 중…`); card?.setAttribute('aria-busy', 'true'); }
     record();
     try {
       const result = await api.add(kind, room);
@@ -487,7 +490,7 @@ export function createInteriorStudio(hooks) {
       fnSelected = result.item.id; finishRoom = room.source_room_id ?? room.id; $('#ix-room').value = finishRoom; $('#ix-fn-room').value = finishRoom;
       status(`${room.name_ko ?? room.name}에 ${eul(def?.title ?? '가구')} 놓았어요.`);
       afterFurniture();
-    } finally { fnBusy = false; panel.querySelector('#ix-fn-grid').removeAttribute('aria-busy'); }
+    } finally { fnBusy = false; panel.querySelector('#ix-fn-grid').removeAttribute('aria-busy'); card?.removeAttribute('aria-busy'); }
   }
   function rotateFurniture(id = fnSelected) { const item = fnItem(id); if (!item) return; record(); fnApi().move(id, { angle: (item.angle + Math.PI / 2) % (Math.PI * 2) }); afterFurniture({ estimate: false }); }
   function removeFurniture(id = fnSelected) { const item = fnItem(id); if (!item) return; record(); fnApi().remove(id); if (fnSelected === id) fnSelected = null; status(`${eul(item.title)} 뺐어요.`); afterFurniture(); }
@@ -502,20 +505,12 @@ export function createInteriorStudio(hooks) {
       el('button', { type: 'button', id: 'ix-nudge-fine', 'aria-pressed': String(nudgeFine), text: '1cm', title: '1cm씩 옮기기 (키보드: Shift+방향키)', onclick: () => { nudgeFine = !nudgeFine; renderFurniturePanel(); } }));
   }
   function nudgeFurniture(dx, dz) { const item = fnItem(fnSelected); if (!item) return; record(); fnApi().move(item.id, { x: +(item.x + dx).toFixed(3), z: +(item.z + dz).toFixed(3) }); afterFurniture(); }
-  // 집들이 가구는 처음부터 받지 않으므로(12/6) 가구 목록을 처음 열 때 받고, 끝나면 목록을 다시 그린다.
-  let catalogPrepared = null;
-  function prepareCatalog(api) {
-    if (catalogPrepared || !api.prepareCatalog) return;
-    status('집들이 가구를 목록에 불러오는 중이에요.');
-    catalogPrepared = api.prepareCatalog()
-      .then(() => { status('집들이 가구를 목록에 넣었어요.'); if (tab === 'furniture') renderFurniturePanel(); })
-      .catch((error) => { catalogPrepared = null; console.error('house tour furniture:', error); status(`집들이 가구를 불러오지 못했어요. ${error.message}`); });
-  }
+  // 집들이 가구는 처음부터 받지 않는다(12/6). 목록은 받지 않은 가구도 미리 만든 썸네일로 보여 주고,
+  // 그 가구의 GLB는 놓을 때 받는다(12/13, iPad: 목록을 열 때 전부 받던 92 MB와 썸네일 렌더가 멈춤이었다).
   function renderFurniturePanel() {
     if (!bound) return;
     const api = fnApi(), grid = $('#ix-fn-grid'); grid.replaceChildren(); thumbQueue.length = 0;
     if (!api) { grid.append(el('p', { class: 'ix-empty', text: '가구를 불러올 수 없어요.' })); return; }
-    prepareCatalog(api);
     const kinds = api.kinds();
     $('#ix-fn-cats').replaceChildren(...FN_CATEGORIES.filter(([id]) => id === 'all' || kinds.some(d => fnCategoryOf(d) === id)).map(([id, label]) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(id === fnCategory), text: label, onclick: () => { fnCategory = id; renderFurniturePanel(); } })));
     for (const def of kinds.filter(d => fnCategory === 'all' || fnCategoryOf(d) === fnCategory)) {

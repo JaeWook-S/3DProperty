@@ -457,3 +457,21 @@ test('every 집들이 kind of a layout saved before the layout rework still rest
     if (was.file) assert.ok(TOUR_MODELS[kind]?.url.endsWith(`/assets/${was.file}`), `${kind} loads ${was.file}`);
   }
 });
+
+// 2026-12-13 (iPad): 인테리어 → 가구 shows each listed piece by a thumbnail rendered ahead
+// (tools/house-tours/render-furniture-thumbnails.mjs) and downloads its GLB only when it is placed.
+test('every listed 집들이 piece has a small list thumbnail', async () => {
+  const fs = await import('node:fs');
+  const { tourThumbnailUrl } = await import('../src/concepts/tour-furniture.js');
+  const listed = Object.keys(TOUR_MODELS).filter(kind => tourCatalogKind(kind) === kind);
+  let total = 0;
+  for (const kind of listed) {
+    const url = tourThumbnailUrl(kind);
+    assert.ok(url?.endsWith(`/assets/house-tours/thumbnails/${kind}.webp`), `${kind}: ${url}`);
+    const bytes = fs.statSync(new URL(url)).size;
+    assert.ok(bytes > 500 && bytes < 20000, `${kind}: ${bytes} bytes`);
+    total += bytes;
+  }
+  assert.ok(total < 300000, `${total} bytes in all`);
+  assert.equal(tourThumbnailUrl('sofa3'), null, 'kit and catalog kinds have none');
+});

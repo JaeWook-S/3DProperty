@@ -2,12 +2,14 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 // Render the selected model itself; geometry, materials and the walking renderer stay unchanged.
-export function createFurnitureThumbnail() {
+// The 집들이 pieces' list thumbnails are rendered ahead with this (tools/house-tours/
+// render-furniture-thumbnails.mjs: a smaller WebP); in the page it renders the rest (480×320 PNG).
+export function createFurnitureThumbnail({ width = 480, height = 320, type = 'image/png', quality } = {}) {
   let renderer, environment;
   return group => {
     if (!renderer) {
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
-      renderer.setSize(480, 320);
+      renderer.setSize(width, height);
       renderer.setPixelRatio(1);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       const room = new RoomEnvironment();
@@ -27,7 +29,7 @@ export function createFurnitureThumbnail() {
     if (bounds.isEmpty()) throw new Error('가구 모델의 경계가 없습니다.');
     const size = bounds.getSize(new THREE.Vector3()), center = bounds.getCenter(new THREE.Vector3());
     const span = Math.max(size.x, size.y, size.z, .1);
-    const camera = new THREE.PerspectiveCamera(35, 1.5, span / 100, span * 20);
+    const camera = new THREE.PerspectiveCamera(35, width / height, span / 100, span * 20);
     const radius = size.length() / 2;
     const distance = radius / Math.sin(THREE.MathUtils.degToRad(35 / 2)) * 1.12;
     camera.position.copy(center).add(new THREE.Vector3(1, .72, 1.2).normalize().multiplyScalar(distance));
@@ -37,7 +39,7 @@ export function createFurnitureThumbnail() {
     light.position.copy(center).add(new THREE.Vector3(span, span * 2, span));
     light.target.position.copy(center); scene.add(light, light.target);
     renderer.render(scene, camera);
-    const image = renderer.domElement.toDataURL('image/png');
+    const image = renderer.domElement.toDataURL(type, quality);
     scene.remove(model);
     return image;
   };

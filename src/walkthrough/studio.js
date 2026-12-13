@@ -32,7 +32,8 @@ import { planSegments, planWindows } from '../natural-language/command-format.js
 import { FINISHES } from '../interior/finish-catalog.js';
 import { KIT_KINDS, buildFurniture } from '../concepts/kit.js';
 import { FURNITURE, expandSaved } from '../concepts/furniture-spec.js';
-import { installTourTemplates, tourCatalogKind, loadTourFurniture, tourFurnitureNames } from '../concepts/tour-furniture.js';
+import { installTourTemplates, tourCatalogKind, loadTourFurniture, tourFurnitureNames, TOUR_MODELS, tourThumbnailUrl, tourModelLoaded } from '../concepts/tour-furniture.js';
+import { TOUR_FURNITURE_SPECS } from '../concepts/tour-furniture-spec.js';
 import { themeFinishes168c } from '../interior/theme-finishes.js';
 
 const catalogByKind=new Map(CATALOG_FURNITURE.map(asset=>[asset.kind,asset]));
@@ -745,15 +746,23 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   async function addFurniture(kind,targetRoom){
     if(furniturePending)return {error:'가구를 불러오는 중이에요.'};
     const target=current(),token=operationToken(),asset=catalogByKind.get(kind);
+    // A 집들이 piece listed but not loaded yet (12/13): its GLB downloads now.
+    const tour=Boolean(TOUR_MODELS[kind])&&!target.staging.templates.has(kind);
     const zone=targetRoom?.source_room_id?targetRoom:null;
     const physical=zone?rooms().find(r=>r.id===zone.source_room_id)??targetRoom:targetRoom;
     try{
       if(asset){setFurniturePending('add');await installCatalogTemplate(target.staging,kind);if(!operationCurrent(token)||current()!==target)return {error:'평면이 바뀌어 추가하지 않았어요.'};}
+      if(tour){
+        setFurniturePending('add');
+        if(!tourModelLoaded(kind))await loadTourFurniture(undefined,[kind]);
+        installTourTemplates(target.staging);
+        if(!operationCurrent(token)||current()!==target)return {error:'평면이 바뀌어 추가하지 않았어요.'};
+      }
       const result=target.staging.add(kind,physical,true,zone?{near:zone.representative_point_m??null,within:zone.polygon_m??null}:{});
       if(result.error)return result;
       selection=result.item.id;assignments.set(selection,physical.id);dirty(true);return result;
     }catch(error){return {error:`가구를 불러오지 못했어요. ${error.message}`};}
-    finally{if(asset)setFurniturePending(null);}
+    finally{if(asset||tour)setFurniturePending(null);}
   }
   $('add-item').onclick=async()=>{
     if(furniturePending)return;
@@ -891,7 +900,16 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
       // One card per 집들이 GLB: kinds of other 집들이 that load the same model stay out of the catalog.
       // GLB furniture only (2026-12-07): the code-built kit pieces (KIT_KINDS) are not offered here. They
       // stay templates, so layouts and themes saved with them still restore and can be moved.
-      kinds(){ensureKitTemplates(current().staging);return [...[...current().staging.templates].filter(([kind])=>!catalogByKind.has(kind)&&!KIT_KINDS.includes(kind)&&tourCatalogKind(kind)===kind).map(([kind,source])=>({kind,title:source.title.replace(/^(안방|서쪽|가운데|동쪽|작은 방 \d) /,''),group:source.group,width:source.width,depth:source.depth,catalog:false})),
+      // 12/13 (iPad): every 집들이 piece is listed whether or not its GLB is loaded, from its spec and a
+      // thumbnail rendered ahead (`preview`); `download` marks a piece whose GLB loads when it is placed.
+      kinds(){
+        const staging=current().staging;ensureKitTemplates(staging);
+        const card=(kind,source)=>({kind,title:source.title.replace(/^(안방|서쪽|가운데|동쪽|작은 방 \d) /,''),group:source.group,width:source.width,depth:source.depth,catalog:false});
+        return [...[...staging.templates].filter(([kind])=>!catalogByKind.has(kind)&&!KIT_KINDS.includes(kind)&&!TOUR_MODELS[kind]).map(([kind,source])=>card(kind,source)),
+        ...Object.keys(TOUR_MODELS).filter(kind=>tourCatalogKind(kind)===kind).map(kind=>{
+          const source=staging.templates.get(kind),spec=TOUR_FURNITURE_SPECS[kind];
+          return {...card(kind,source??{title:spec.title,width:spec.w,depth:spec.d}),preview:tourThumbnailUrl(kind)??undefined,download:!source};
+        }),
         ...CATALOG_FURNITURE.map(asset=>({kind:asset.kind,catalogId:asset.id,title:asset.title,preview:asset.previewUrl,width:asset.dimensions_m.width,depth:asset.dimensions_m.depth,catalog:true}))];},
       roomOf:i=>placementRoom(i).id,
       warnings:id=>{const i=current().staging.items.find(x=>x.id===id);return i?warnings(i):[];},
@@ -904,8 +922,6 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
       },
       remove(id){current().staging.remove(id);if(selection===id)selection=null;dirty(true);},
       snapshot:()=>current().staging.snapshot(),
-      // 인테리어 가구 목록을 열 때 집들이 가구 전체를 받는다(12/6). 끝나면 목록에 들어간다.
-      prepareCatalog(){return loadTourFurniture().then(()=>{ensureKitTemplates(current().staging);});},
       restore(saved){ensureKitTemplates(current().staging);current().staging.restore(saved,rooms());for(const i of current().staging.items)if(!i.deleted)assignments.set(i.id,placementRoom(i).id);dirty(true);},
       // The saved interior reopens with its furniture, unless furniture was already moved this session.
       async restoreSaved(){

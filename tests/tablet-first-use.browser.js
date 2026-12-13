@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { TOUR_MODELS, tourCatalogKind } from '../src/concepts/tour-furniture.js';
 
 // iPad first use (2026-12-13): right after a 집들이 the first orbit, the first walk and the first
 // furniture list stalled, and were smooth on a second visit. Shaders are compiled and textures
@@ -58,5 +59,41 @@ test('after a 집들이 and its warm-up, the first orbit and the first walk comp
   await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'interior');
   await page.waitForTimeout(1000);
   expect(await gpu(page), 'opening 인테리어').toEqual(warm);
+  expect(errors).toEqual([]);
+});
+
+// 인테리어 → 가구 used to download every 집들이 GLB (50 files, 92 MB on an iPad) and render each
+// thumbnail in a second WebGL context (7 s of PNG encoding). The list is now built from the specs
+// with thumbnails rendered ahead (tools/house-tours/render-furniture-thumbnails.mjs); a piece's GLB
+// downloads when it is placed, while its card shows that it is loading.
+test('the furniture list shows every piece at once from thumbnails and downloads a piece only when it is placed', async ({ page }) => {
+  test.setTimeout(300000);
+  const errors = []; page.on('pageerror', (error) => errors.push(error.message));
+  const glbs = [];
+  page.on('request', (request) => { const path = new URL(request.url()).pathname; if (request.resourceType() === 'fetch' && path.includes('/assets/house-tours/') && path.endsWith('.glb')) glbs.push(path.split('/house-tours/')[1]); });
+  await openHome(page);
+  await page.locator('#mode-interior').tap();
+  await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'interior');
+  await page.locator('[data-tab="furniture"]').tap();
+  const listed = Object.keys(TOUR_MODELS).filter((kind) => tourCatalogKind(kind) === kind);
+  await expect(page.locator('#ix-fn-grid .ix-card-furniture[data-kind="cmTeepee"]')).toHaveCount(1, { timeout: 10000 });
+  const cards = await page.$$eval('#ix-fn-grid .ix-card-furniture', (nodes) => nodes.map((card) => ({ kind: card.dataset.kind, thumb: card.querySelector('.ix-thumb').style.backgroundImage })));
+  for (const kind of listed) expect(cards.map((card) => card.kind), kind).toContain(kind);
+  for (const card of cards.filter((card) => listed.includes(card.kind))) expect(card.thumb, card.kind).toMatch(new RegExp(`thumbnails/${card.kind}\\.webp`));
+  await page.waitForTimeout(1500);
+  expect(glbs, 'opening the list downloads no GLB').toEqual([]);
+
+  // Placing a piece downloads its own file only; its card says it is loading meanwhile.
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  await page.route('**/common/teepee*.glb', async (route) => { await held; await route.continue(); });
+  const card = page.locator('#ix-fn-grid .ix-card-furniture[data-kind="cmTeepee"]');
+  await card.tap();
+  await expect(card).toHaveAttribute('aria-busy', 'true');
+  await expect(page.locator('#interior-panel')).toContainText('불러오는 중');
+  release();
+  await expect.poll(() => page.evaluate(() => window.__studio.inspect().items.some((item) => !item.deleted && item.kind === 'cmTeepee')), { timeout: 60000 }).toBe(true);
+  expect(glbs).toEqual(['common/teepee.mobile.glb']);
+  await expect(page.locator('#ix-fn-grid .ix-card-furniture[data-kind="cmTeepee"]')).not.toHaveAttribute('aria-busy', 'true');
   expect(errors).toEqual([]);
 });
