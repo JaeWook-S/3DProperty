@@ -284,6 +284,52 @@ test.describe('iPad interior checks', () => {
   });
 });
 
+// Portrait iPad (820 px): the 3D pane was ~314 px wide beside a 250 px sidebar and the plan.
+const overlap = (a, b) => Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > 1 && Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > 1;
+async function splitBoxes(page) {
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  return { view: await page.locator('#viewport').boundingBox(), canvas: await page.locator('#viewport canvas').first().boundingBox(), plan: await page.locator('#plan-pane').boundingBox() };
+}
+function usable({ view, canvas, plan }, size) {
+  for (const box of [view, plan]) {
+    expect(box.x).toBeGreaterThanOrEqual(0); expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(size.width + 1); expect(box.y + box.height).toBeLessThanOrEqual(size.height + 1);
+  }
+  expect(view.width).toBeGreaterThanOrEqual(520);
+  expect(view.height).toBeGreaterThanOrEqual(380);
+  expect(plan.width).toBeGreaterThanOrEqual(520);
+  expect(plan.height).toBeGreaterThanOrEqual(300);
+  expect(overlap(view, plan)).toBe(false);
+  // The renderer follows its pane.
+  expect(Math.abs(canvas.width - view.width)).toBeLessThan(2); expect(Math.abs(canvas.height - view.height)).toBeLessThan(2);
+}
+test.describe('iPad portrait', () => {
+  const PORTRAIT = { width: 820, height: 1180 };
+  test.use({ ...IPAD, viewport: PORTRAIT });
+  test('overview, edit and interior keep a wide 3D view with the plan below it', async ({ page }, info) => {
+    test.setTimeout(240000);
+    await page.goto('/?studio=1&variant=112a-expanded-archisketch&entry=overview&test=1&quality=light');
+    await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'overview', { timeout: 90000 });
+    usable(await splitBoxes(page), PORTRAIT);
+    await page.screenshot({ path: info.outputPath('portrait-overview.png') });
+    await page.evaluate(() => window.__studio.setMode('edit'));
+    await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'edit');
+    const edit = await splitBoxes(page);
+    usable(edit, PORTRAIT);
+    const dock = await page.locator('#editor-dock').boundingBox();
+    expect(overlap(dock, edit.view) || overlap(dock, edit.plan)).toBe(false);
+    await page.screenshot({ path: info.outputPath('portrait-edit.png') });
+    await page.locator('#mode-interior').tap();
+    await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'interior', { timeout: 60000 });
+    const interior = await splitBoxes(page);
+    usable(interior, PORTRAIT);
+    const bar = await page.locator('#ix-viewbar').boundingBox();
+    expect(bar.x).toBeGreaterThanOrEqual(interior.view.x); expect(bar.x + bar.width).toBeLessThanOrEqual(interior.view.x + interior.view.width + 1);
+    expect(bar.y).toBeGreaterThanOrEqual(interior.view.y); expect(bar.y + bar.height).toBeLessThanOrEqual(interior.view.y + interior.view.height);
+    await page.screenshot({ path: info.outputPath('portrait-interior.png') });
+  });
+});
+
 test.describe('laptop interior', () => {
   test('a mouse still drags furniture in the 3D view without turning the view', async ({ page }) => {
     test.setTimeout(240000);
@@ -305,5 +351,14 @@ test.describe('laptop', () => {
     expect(await page.locator('#furniture-info-close').evaluate(node => node.textContent.replace(/\s+/g, ' ').trim())).toBe('P 닫고 둘러보기 계속');
     expect(await shown(page, '#minimap-toggle kbd')).toBe(await page.locator('#minimap-toggle kbd').count());
     await expect(page.locator('#touch-walk .touch-info')).toBeHidden();
+  });
+  test('a landscape iPad-sized window keeps the side-by-side split (the portrait layout is portrait only)', async ({ page }) => {
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await page.goto('/?studio=1&variant=112a-expanded-archisketch&entry=overview&test=1&quality=light');
+    await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'overview', { timeout: 90000 });
+    const { view, plan } = await splitBoxes(page);
+    // studio.css: sidebar 330 px, plan (100vw - 330px) × .43 beside the 3D view.
+    expect(plan.x).toBeCloseTo(330, 0); expect(plan.width).toBeCloseTo((1180 - 330) * .43, 0);
+    expect(view.x).toBeCloseTo(330 + (1180 - 330) * .43, 0); expect(view.y).toBeCloseTo(72, 0); expect(view.height).toBeCloseTo(820 - 72, 0);
   });
 });

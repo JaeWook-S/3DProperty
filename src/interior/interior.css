@@ -237,6 +237,11 @@ body.studio[data-studio-mode=interior] #plan-pane .pane-label{display:flex;justi
   .ix-grid{grid-template-columns:repeat(2,1fr)}
   .ix-tools{grid-template-columns:repeat(2,1fr)}
 }
+/* Portrait tablet: the 3D view on top, the plan under it (src/walkthrough/studio.css). */
+@media (min-width:651px) and (max-width:900px) and (orientation:portrait){
+  #ix-viewbar{left:260px;top:82px;max-width:calc(100vw - 270px)}
+  #ix-paint-chip{left:calc(250px + (100vw - 250px)/2);bottom:calc((100% - 72px)*.42 + 16px)}
+}
 @media(max-width:650px){
   body.studio[data-studio-mode=interior] #viewport{left:48%;top:297px}
   #ix-viewbar{left:calc(48% + 6px);top:303px;max-width:calc(52% - 12px);padding:3px}
