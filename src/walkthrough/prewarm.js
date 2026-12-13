@@ -18,6 +18,8 @@ class ObjectList extends Object3D {
   traverse(callback) { for (const object of this.objects) callback(object); }
   traverseVisible() {}
 }
+const CHUNK = 4;
+const now = () => performance.now();
 const drawable = (object) => object.isMesh || object.isPoints || object.isLine || object.isSprite;
 const materialsOf = (object) => (Array.isArray(object.material) ? object.material : object.material ? [object.material] : []);
 // Program variants depend on the object as well as the material (instancing, skinning, attributes).
@@ -33,6 +35,7 @@ const signature = (object, material) => {
  */
 export function createPrewarm({ renderer, scene, camera, views, busy = userBusy, slice = 5 }) {
   const compiled = new Map(); // view id → Set of signatures compiled for it
+  const gl = renderer.getContext(), parallel = renderer.extensions.has('KHR_parallel_shader_compile');
   let running = null, again = false, stats = { compiled: 0, programs: 0, textures: 0, runs: 0 };
 
   function* visibleDrawables(roots) {
@@ -47,38 +50,59 @@ export function createPrewarm({ renderer, scene, camera, views, busy = userBusy,
     }
     return found;
   }
+  // Work spans many slices: anything removed from the scene meanwhile (and maybe disposed) is
+  // skipped, so a warm-up never brings a disposed material or texture back to the GPU.
+  const attached = (object) => { let top = object; while (top.parent) top = top.parent; return top === scene; };
   function* work() {
-    const textures = new Set();
+    const drawn = [], lightTextures = new Set();
     for (const view of views()) {
       const done = compiled.get(view.id) ?? new Set();
       compiled.set(view.id, done);
       const objects = yield* visibleDrawables(view.roots);
+      drawn.push(objects);
       const pending = [];
       for (const object of objects) for (const material of materialsOf(object)) {
-        for (const key in material) { const value = material[key]; if (value?.isTexture && !value.isRenderTargetTexture) textures.add(value); }
         const key = signature(object, material);
         if (!done.has(key)) { done.add(key); pending.push(object); }
       }
-      // A few objects per compile call; each new shader is then finished on its own step.
-      for (let i = 0; i < pending.length; i += 8) {
-        const before = new Set(renderer.info.programs), chunk = pending.slice(i, i + 8);
+      // First hand every new shader to the GPU, a few objects per compile call...
+      const issued = [];
+      for (let i = 0; i < pending.length; i += CHUNK) {
+        const before = new Set(renderer.info.programs), chunk = pending.slice(i, i + CHUNK).filter(attached);
+        if (!chunk.length) continue;
         view.enter(() => renderer.compile(new ObjectList(chunk), camera, scene));
         stats.compiled += chunk.length;
+        for (const program of renderer.info.programs) if (!before.has(program)) issued.push(program);
         // The view's lighting binds textures of its own (the area lights' lookup tables).
         for (const object of chunk) for (const material of materialsOf(object)) {
           const uniforms = renderer.properties.get(material).uniforms ?? {};
-          for (const name in uniforms) { const value = uniforms[name]?.value; if (value?.isTexture && !value.isRenderTargetTexture) textures.add(value); }
+          for (const name in uniforms) { const value = uniforms[name]?.value; if (value?.isTexture && !value.isRenderTargetTexture) lightTextures.add(value); }
         }
         yield;
-        for (const program of renderer.info.programs) {
-          if (before.has(program)) continue;
-          while (!program.isReady()) yield WAIT;
-          program.getUniforms(); // the first use: waits for the link if the browser compiles synchronously
-          stats.programs++;
-          yield;
-        }
+      }
+      if (!issued.length) continue;
+      gl.flush();
+      // ...then finish them one per step (the first use reads the linked program). With
+      // KHR_parallel_shader_compile a shader is finished once the GPU reports it compiled. Without
+      // it (the first use then waits for the GPU), each waits about as long as the last one took,
+      // while the GPU compiles it in its own process.
+      let readyAt = now() + 200;
+      for (const program of issued) {
+        while (parallel ? !program.isReady() : now() < readyAt) yield WAIT;
+        const start = now();
+        program.getUniforms();
+        readyAt = now() + Math.min(1000, now() - start);
+        stats.programs++;
+        yield;
       }
     }
+    // Textures last, from what is still in the scene now.
+    const textures = new Set(lightTextures);
+    for (const objects of drawn) for (const object of objects) {
+      if (!attached(object)) continue;
+      for (const material of materialsOf(object)) for (const key in material) { const value = material[key]; if (value?.isTexture && !value.isRenderTargetTexture) textures.add(value); }
+    }
+    yield;
     for (const texture of textures) {
       if (!(texture.version > 0) || !texture.image) continue;
       if (renderer.properties.get(texture).__version === texture.version) continue;

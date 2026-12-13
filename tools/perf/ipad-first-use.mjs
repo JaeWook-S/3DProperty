@@ -105,7 +105,23 @@ function summarize(profile) {
     for (let n = id; n !== undefined; n = parent.get(n)) { const key = label(nodes.get(n)); if (seen.has(key)) continue; seen.add(key); total.set(key, (total.get(key) ?? 0) + ms); }
   });
   const top = (map) => [...map].filter(([key]) => !/^\((idle|program|root)\)/.test(key)).sort((a, b) => b[1] - a[1]).slice(0, 25).map(([key, ms]) => `${Math.round(ms)} ${key}`);
-  return { self: top(self), total: top(total) };
+  // The longest busy stretches (no idle sample in between), each with the entry points (the
+  // outermost function of each sample) and the functions that took its time.
+  const entry = (id) => { let last = null; for (let n = id; n !== undefined; n = parent.get(n)) { const name = nodes.get(n).callFrame.functionName; if (name && name !== '(root)') last = n; } return last === null ? '(none)' : label(nodes.get(last)); };
+  const stretches = [];
+  let current = null, time = profile.startTime;
+  profile.samples.forEach((id, i) => {
+    time += profile.timeDeltas[i] ?? 0;
+    const ms = (deltas[i + 1] ?? 0) / 1000, leaf = label(nodes.get(id));
+    if (/^\(idle\)/.test(leaf)) { current = null; return; }
+    if (!current) stretches.push(current = { start: time, ms: 0, entries: new Map(), leaves: new Map() });
+    current.ms += ms;
+    const e = entry(id); current.entries.set(e, (current.entries.get(e) ?? 0) + ms);
+    current.leaves.set(leaf, (current.leaves.get(leaf) ?? 0) + ms);
+  });
+  const brief = (map) => [...map].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([key, ms]) => `${Math.round(ms)} ${key}`);
+  const longest = stretches.sort((a, b) => b.ms - a.ms).slice(0, 5).map((s) => ({ ms: Math.round(s.ms), entries: brief(s.entries), leaves: brief(s.leaves) }));
+  return { self: top(self), total: top(total), longest };
 }
 async function orbit(ms = 3000) {
   const touch = await fingers();
