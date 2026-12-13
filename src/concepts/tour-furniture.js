@@ -2,8 +2,28 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { TOUR_FURNITURE_SPECS, tourPropModel, tourPropModels, tourLabel } from './tour-furniture-spec.js';
 import { buildDressing, buildTelevision } from './kit.js';
+import { tourAssetSet } from '../mobile/device-profile.js';
 
-const glb = (tour, file) => new URL(`../../assets/house-tours/${tour}/${file}`, import.meta.url).href;
+// Each GLB also has a lighter copy for touch tablets and phones, <name>.mobile.glb next to it
+// (textures ≤512 px, JPEG; the same meshes: tools/house-tours/optimize-glb.mjs --mobile-set).
+// Vite resolves the URLs from these lists: the full files at once (a piece is named by its URL),
+// the mobile copies only when a touch device loads one, so the dev server's first page load and
+// a laptop fetch nothing extra. Node (tests, tools) has no import.meta.glob: files beside this module.
+const FULL_GLBS = (() => { try { return import.meta.glob(['../../assets/house-tours/*/*.glb', '!../../assets/house-tours/*/*.mobile.glb'], { eager: true, query: '?url', import: 'default' }); } catch { return null; } })();
+const MOBILE_GLBS = (() => { try { return import.meta.glob('../../assets/house-tours/*/*.mobile.glb', { query: '?url', import: 'default' }); } catch { return null; } })();
+const mobileKeys = new Map();
+const glb = (tour, file) => {
+  const key = `../../assets/house-tours/${tour}/${file}`;
+  const url = new URL(FULL_GLBS ? FULL_GLBS[key] : key, import.meta.url).href;
+  mobileKeys.set(url, key.replace(/\.glb$/, '.mobile.glb'));
+  return url;
+};
+/** Where a set model or part loads from: its own file, or (assets 'mobile') its <name>.mobile.glb copy. */
+export async function tourModelUrl(definition, assets = tourAssetSet()) {
+  const key = assets === 'mobile' && mobileKeys.get(definition.url);
+  if (!key) return definition.url;
+  return new URL(MOBILE_GLBS ? await MOBILE_GLBS[key]() : key, import.meta.url).href;
+}
 
 // Placeable set pieces. `root` names the assembly node of older exports; `prefix` selects the
 // parts of baked exports that flattened the assembly. Without either, the whole file is the piece.
@@ -192,12 +212,13 @@ const pending = new Map();
 const ALL_NAMES = [...Object.keys(TOUR_PARTS), ...Object.keys(TOUR_MODELS)];
 const loadedName = (name) => parts.has(name) || templates.has(name);
 
-function loadName(loader, name) {
+function loadName(loader, name, assets) {
   if (loadedName(name)) return Promise.resolve();
   if (!pending.has(name)) {
     const part = TOUR_PARTS[name], definition = part ?? TOUR_MODELS[name];
-    if (!files.has(definition.url)) files.set(definition.url, loadScene(loader, definition.url).catch((error) => { files.delete(definition.url); throw error; }));
-    pending.set(name, files.get(definition.url).then((scene) => {
+    const file = `${assets}|${definition.url}`;
+    if (!files.has(file)) files.set(file, tourModelUrl(definition, assets).then((url) => loadScene(loader, url)).catch((error) => { files.delete(file); throw error; }));
+    pending.set(name, files.get(file).then((scene) => {
       if (part) parts.set(name, extract(part, scene, name));
       else templates.set(name, prepareTourModel(name, scene));
     }).finally(() => pending.delete(name)));
@@ -217,10 +238,13 @@ export function tourFurnitureNames(kinds = [], tour = null) {
 /** True once every named model is loaded (names outside the sets count as loaded). */
 export const tourFurnitureLoaded = (names = ALL_NAMES) => names.every((name) => !(TOUR_MODELS[name] || TOUR_PARTS[name]) || loadedName(name));
 
-/** Loads the named set models and parts (all of them by default); a failure names the file and the next call retries. */
-export function loadTourFurniture(loader = new GLTFLoader(), names = ALL_NAMES) {
+/**
+ * Loads the named set models and parts (all of them by default); a failure names the file and the
+ * next call retries. `assets`: 'mobile' loads the <name>.mobile.glb copies (touch devices, ?assets=).
+ */
+export function loadTourFurniture(loader = new GLTFLoader(), names = ALL_NAMES, { assets = tourAssetSet() } = {}) {
   const wanted = names.filter((name) => TOUR_MODELS[name] || TOUR_PARTS[name]);
-  return Promise.all(wanted.map((name) => loadName(loader, name)))
+  return Promise.all(wanted.map((name) => loadName(loader, name, assets)))
     .then(() => { loadError = null; })
     .catch((error) => { loadError = error; throw error; });
 }

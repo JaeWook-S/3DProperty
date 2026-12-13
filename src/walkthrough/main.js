@@ -32,6 +32,7 @@ import { createFurnitureHover } from './furniture-hover.js';
 import {pointInRoom,roomAt,navigationPlaces} from './minimap-geometry.js';
 // Phone/tablet walking (src/mobile). Imported last so its overrides follow the viewer styles.
 import { TouchWalkControls } from '../mobile/touch-walk-controls.js';
+import { initialQuality } from '../mobile/device-profile.js';
 
 const $ = (id) => document.getElementById(id);
 populateVariantSelect($('variant'));
@@ -57,7 +58,8 @@ const selected = {
   variant: resolveVariant(initialVariant),
   lighting: Object.hasOwn(LIGHTING, params.get('lighting')) ? params.get('lighting') : 'day',
   finish: Object.hasOwn(FINISHES, params.get('finish')) ? params.get('finish') : 'original',
-  quality: ['light', 'balanced', 'high', 'ultra'].includes(params.get('quality')) ? params.get('quality') : 'balanced',
+  // A touch tablet or phone starts at light (pixel ratio 1, no AO) unless the URL or the user chose.
+  quality: initialQuality(params),
 };
 let eyeHeight = DEFAULT_EYE_HEIGHT, active = null, ready = false, busy = false, toastTimer;
 let bodyRadius=BODY_RADIUS,horizontalFov=85;
