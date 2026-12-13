@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { SphereGeometry, Box3, Mesh, Texture } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { optimizeGlb, readGlb, writeGlb } from '../tools/house-tours/optimize-glb.mjs';
+import { optimizeGlb, pillowMobileEncoder, readGlb, writeGlb } from '../tools/house-tours/optimize-glb.mjs';
 
 // A dense sphere as a GLB, the way a generated furniture file stores it: positions, normals,
 // UVs and indices in one BIN, and a material with an extension.
@@ -114,3 +116,97 @@ test('meshes that share one index list are both simplified, and the old list lea
   assert.equal(triangles(parsed.scene), report.trianglesAfter);
 });
 
+
+// --- Mobile textures (2026-12-13): the iPad set, `--mobile` ---
+// A GLB with one plain mesh and the material setups the 집들이 files use: an opaque colour map
+// with normal and roughness maps, and a colour map whose alpha cuts out a shape (MASK).
+function texturedGlb() {
+  const g = new SphereGeometry(0.5, 8, 4);
+  const parts = [g.attributes.position.array, g.attributes.normal.array, g.attributes.uv.array, Uint32Array.from(g.index.array)];
+  const images = [0, 1, 2, 3].map((i) => Uint8Array.from([0x89, 0x50, 0x4e, 0x47, i]));
+  const chunks = [...parts.map((p) => new Uint8Array(p.buffer, p.byteOffset, p.byteLength)), ...images];
+  const views = []; let offset = 0;
+  for (const c of chunks) { views.push({ buffer: 0, byteOffset: offset, byteLength: c.length }); offset += (c.length + 3) & ~3; }
+  const bin = new Uint8Array(offset); chunks.forEach((c, i) => bin.set(c, views[i].byteOffset));
+  const count = g.attributes.position.count, primitive = { attributes: { POSITION: 0, NORMAL: 1, TEXCOORD_0: 2 }, indices: 3 };
+  const json = {
+    asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0, 1] }], nodes: [{ mesh: 0 }, { mesh: 1, translation: [2, 0, 0] }],
+    meshes: [{ primitives: [{ ...primitive, material: 0 }] }, { primitives: [{ ...primitive, material: 1 }] }],
+    materials: [
+      { name: 'Oak', pbrMetallicRoughness: { baseColorTexture: { index: 0 }, metallicRoughnessTexture: { index: 2 } }, normalTexture: { index: 1 } },
+      { name: 'Leaf', alphaMode: 'MASK', pbrMetallicRoughness: { baseColorTexture: { index: 3 } } },
+    ],
+    textures: [0, 1, 2, 3].map((source) => ({ source })),
+    images: [0, 1, 2, 3].map((i) => ({ bufferView: 4 + i, mimeType: 'image/png' })),
+    accessors: [
+      { bufferView: 0, componentType: 5126, count, type: 'VEC3', min: [-0.5, -0.5, -0.5], max: [0.5, 0.5, 0.5] },
+      { bufferView: 1, componentType: 5126, count, type: 'VEC3' },
+      { bufferView: 2, componentType: 5126, count, type: 'VEC2' },
+      { bufferView: 3, componentType: 5125, count: g.index.count, type: 'SCALAR' }],
+    bufferViews: views, buffers: [{ byteLength: bin.length }],
+  };
+  return writeGlb(json, bin);
+}
+const accessorBytes = ({ json, bin }) => json.accessors.map((a) => { const v = json.bufferViews[a.bufferView]; return [...bin.subarray(v.byteOffset, v.byteOffset + v.byteLength)].join(','); });
+
+test('mobile textures: each image goes to the encoder with how the materials use it, and its new format is written back', async () => {
+  const bytes = texturedGlb(), uses = [];
+  const resizeImage = (data, mimeType, max, use) => {
+    uses.push({ tag: data[4], mimeType, max, use });
+    // The encoder decides: here an opaque colour map becomes a JPEG, the rest stay as they are.
+    return use.color && !use.alpha ? { bytes: Uint8Array.from([0xff, 0xd8, 0xff, data[4]]), mimeType: 'image/jpeg' } : null;
+  };
+  const { bytes: out } = await optimizeGlb(bytes, { triangles: Infinity, texture: 512, resizeImage });
+  assert.deepEqual(uses, [
+    { tag: 0, mimeType: 'image/png', max: 512, use: { color: true, alpha: false, data: false } },
+    { tag: 1, mimeType: 'image/png', max: 512, use: { color: false, alpha: false, data: true } },
+    { tag: 2, mimeType: 'image/png', max: 512, use: { color: false, alpha: false, data: true } },
+    { tag: 3, mimeType: 'image/png', max: 512, use: { color: true, alpha: true, data: false } },
+  ]);
+  const before = readGlb(bytes), after = readGlb(out);
+  assert.deepEqual(after.json.images.map((im) => im.mimeType), ['image/jpeg', 'image/png', 'image/png', 'image/png']);
+  const image0 = after.json.bufferViews[after.json.images[0].bufferView];
+  assert.deepEqual([...after.bin.subarray(image0.byteOffset, image0.byteOffset + image0.byteLength)], [0xff, 0xd8, 0xff, 0]);
+  // Geometry and materials are untouched: the piece keeps its exact size.
+  assert.deepEqual(after.json.materials, before.json.materials);
+  assert.deepEqual(after.json.accessors, before.json.accessors);
+  assert.deepEqual(accessorBytes(after), accessorBytes(before));
+});
+
+// The Pillow encoder needs Python with Pillow (`--python`, the repo .venv, or $PYTHON); skipped without it.
+const python = [process.env.PYTHON, fileURLToPath(new URL('../.venv/bin/python', import.meta.url)), 'python3']
+  .find((candidate) => candidate && spawnSync(candidate, ['-I', '-c', 'import PIL'], { encoding: 'utf8' }).status === 0);
+const pillowImage = (spec) => {
+  // spec: [mode, width, height, alphaValue|null]; a gradient so JPEG has detail to keep.
+  const script = 'import sys,io\nfrom PIL import Image\nm,w,h,a=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),sys.argv[4]\nim=Image.new(m,(w,h))\nim.putdata([((x*255)//w,(y*255)//h,128)+((int(a) if x<w//2 else 255,) if m=="RGBA" else ()) for y in range(h) for x in range(w)])\nb=io.BytesIO();im.save(b,"PNG");sys.stdout.buffer.write(b.getvalue())';
+  return new Uint8Array(spawnSync(python, ['-I', '-c', script, ...spec.map(String)]).stdout);
+};
+const imageInfo = (bytes) => {
+  const script = 'import sys,io\nfrom PIL import Image\nim=Image.open(io.BytesIO(sys.stdin.buffer.read()))\nprint(im.format,im.width,im.height,im.mode,(im.getchannel("A").getextrema()[0] if "A" in im.mode else 255),getattr(im,"layer",None) and "".join(str(l[1])+str(l[2]) for l in im.layer))';
+  return spawnSync(python, ['-I', '-c', script], { input: bytes, encoding: 'utf8' }).stdout.trim().split(' ');
+};
+
+test('Pillow mobile encoder: at most 512 px; opaque colour and data maps become JPEG, cut-out alpha stays PNG', { skip: !python && 'no Python with Pillow' }, () => {
+  const encode = pillowMobileEncoder(python);
+  try {
+    const opaque = encode(pillowImage(['RGB', 1024, 1024, 0]), 'image/png', 512, { color: true, alpha: false, data: false });
+    assert.equal(opaque.mimeType, 'image/jpeg');
+    assert.deepEqual(imageInfo(opaque.bytes).slice(0, 3), ['JPEG', '512', '512']);
+    // Normal and roughness/metal maps keep every channel at full resolution (JPEG 4:4:4):
+    // their channels are separate data, not colour, so chroma subsampling would blur them.
+    const normal = encode(pillowImage(['RGB', 1024, 512, 0]), 'image/png', 512, { color: false, alpha: false, data: true });
+    assert.equal(normal.mimeType, 'image/jpeg');
+    assert.deepEqual(imageInfo(normal.bytes).slice(0, 3), ['JPEG', '512', '256']);
+    assert.equal(imageInfo(normal.bytes)[5], '111111', 'no chroma subsampling for data maps');
+    // An alpha channel the material does not use (OPAQUE) is dropped; a used one with real cut-outs stays.
+    const ignored = encode(pillowImage(['RGBA', 256, 256, 0]), 'image/png', 512, { color: true, alpha: false, data: false });
+    assert.equal(ignored.mimeType, 'image/jpeg');
+    const cutout = encode(pillowImage(['RGBA', 1024, 1024, 0]), 'image/png', 512, { color: true, alpha: true, data: false });
+    assert.equal(cutout.mimeType, 'image/png');
+    assert.deepEqual(imageInfo(cutout.bytes).slice(0, 5), ['PNG', '512', '512', 'RGBA', '0']);
+    // A small PNG that must keep its alpha is left exactly as it was.
+    assert.equal(encode(pillowImage(['RGBA', 128, 128, 0]), 'image/png', 512, { color: true, alpha: true, data: false }), null);
+    // Alpha the material uses, but every pixel opaque: nothing to cut out, so JPEG.
+    assert.equal(encode(pillowImage(['RGBA', 256, 256, 255]), 'image/png', 512, { color: true, alpha: true, data: false }).mimeType, 'image/jpeg');
+  } finally { encode.dispose(); }
+});
