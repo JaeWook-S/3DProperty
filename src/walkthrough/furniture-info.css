@@ -1,6 +1,10 @@
 #furniture-info-hint{position:absolute;z-index:40;left:50%;top:calc(50% + 72px);transform:translateX(-50%);padding:9px 14px;border:1px solid #ffffff70;border-radius:8px;background:#292826eb;color:#fff;font-size:12px;pointer-events:none;white-space:nowrap}
 #furniture-info-layer{position:fixed;inset:0;z-index:1000;background:#102b2414;cursor:default;isolation:isolate}
 #furniture-info-layer[hidden],#furniture-info-hint[hidden],#furniture-info-layer [hidden]{display:none!important}
+/* The P key reads as plain text, as before; touch devices hide it (src/concepts/concepts.css). */
+#furniture-info-hint kbd,#furniture-info-close kbd{font:inherit}
+/* Walking by touch: the touch layer's info button (src/mobile) replaces the keyboard hint. */
+body.touch-walking #furniture-info-hint{display:none}
 #furniture-info-card{position:absolute;width:min(620px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid #e0dedb;border-radius:22px;background:#ffffff;color:#292826;box-shadow:0 18px 70px #29282640;outline:none}
 #furniture-info-card::before{content:'';position:fixed;width:16px;height:16px;background:#ffffff;transform:translate(-6px,var(--pointer-top)) rotate(45deg);border-left:1px solid #e0dedb;border-bottom:1px solid #e0dedb}
 #furniture-info-card[data-side=left]::before{margin-left:calc(min(620px,100vw - 32px) - 1px);transform:translate(-8px,var(--pointer-top)) rotate(225deg)}

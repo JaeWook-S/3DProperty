@@ -165,6 +165,8 @@ async function boot() {
   const touch = new TouchWalkControls(camera, {
     surface: renderer.domElement, minPolarAngle: controls.minPolarAngle, maxPolarAngle: controls.maxPolarAngle,
     onTap: ({ x, y }) => interact(new THREE.Vector2(x, y)), onAction: () => interact(),
+    // Touch has no P key: a button opens the product card of the furniture in view.
+    onInfo: () => furnitureInfo?.openTarget(),
   });
   touch.addEventListener('change', () => { needsRender = true; });
   const walking = () => !furnitureInfo?.isOpen && (controls.isLocked || touch.isLocked);
@@ -196,6 +198,7 @@ async function boot() {
     pause: () => { keys.clear(); controls.enabled = false; release(); needsRender = true; },
     resume: () => { controls.enabled = true; onUnlock(); startWalking(); },
     paused: () => { controls.enabled = true; onUnlock(); },
+    onHint: (shown) => touch.setInfo(shown ? '가구 정보 보기' : null),
   });
   furnitureHover = createFurnitureHover({
     viewport: $('viewport'), renderer, camera, getActive: () => active,

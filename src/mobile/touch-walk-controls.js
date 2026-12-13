@@ -24,9 +24,9 @@ export function isTouchFirst() {
 }
 
 export class TouchWalkControls extends EventDispatcher {
-  constructor(camera, { surface = null, onTap = () => {}, onAction = () => {}, minPolarAngle = 0, maxPolarAngle = Math.PI } = {}) {
+  constructor(camera, { surface = null, onTap = () => {}, onAction = () => {}, onInfo = () => {}, minPolarAngle = 0, maxPolarAngle = Math.PI } = {}) {
     super();
-    Object.assign(this, { camera, surface, onTap, onAction, minPolarAngle, maxPolarAngle });
+    Object.assign(this, { camera, surface, onTap, onAction, onInfo, minPolarAngle, maxPolarAngle });
     this.isLocked = false;
     this.forward = 0;
     this.right = 0;
@@ -34,6 +34,7 @@ export class TouchWalkControls extends EventDispatcher {
     this.look = null;
     this.lastPointerType = null;
     this.actionText = '';
+    this.infoText = '';
     const input = new URLSearchParams(location.search).get('input');
     this.forced = ['touch', 'mouse'].includes(input) ? input : null;
     this.listeners = new AbortController();
@@ -62,6 +63,7 @@ export class TouchWalkControls extends EventDispatcher {
     if (!this.isLocked) return;
     this.releaseGestures();
     this.setAction(null);
+    this.setInfo(null);
     this.isLocked = false;
     this.element.hidden = true;
     document.body.classList.remove('touch-walking');
@@ -75,6 +77,15 @@ export class TouchWalkControls extends EventDispatcher {
     this.actionText = text;
     this.actionButton.textContent = text;
     this.actionButton.hidden = !text;
+  }
+
+  /** Shows the furniture info button (the P key's card) with `label`, or hides it for null. */
+  setInfo(label) {
+    const text = this.isLocked && label ? label : '';
+    if (text === this.infoText) return;
+    this.infoText = text;
+    this.infoButton.textContent = text;
+    this.infoButton.hidden = !text;
   }
 
   dispose() {
@@ -100,14 +111,17 @@ export class TouchWalkControls extends EventDispatcher {
           <span class="touch-knob"></span>
         </div>
       </div>
+      <button type="button" class="touch-info" hidden></button>
       <button type="button" class="touch-action" hidden></button>`;
     this.stickZone = root.querySelector('.touch-stick-zone');
     this.stickBase = root.querySelector('.touch-stick');
     this.knob = root.querySelector('.touch-knob');
     this.actionButton = root.querySelector('.touch-action');
     this.fullscreenButton = root.querySelector('.touch-fullscreen');
+    this.infoButton = root.querySelector('.touch-info');
     root.querySelector('.touch-exit').addEventListener('click', () => this.unlock());
     this.actionButton.addEventListener('click', () => this.onAction());
+    this.infoButton.addEventListener('click', () => this.onInfo());
     this.fullscreenButton.addEventListener('click', () => this.toggleFullscreen());
     return root;
   }

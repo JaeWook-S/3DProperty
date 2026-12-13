@@ -32,6 +32,9 @@ body.touch-walking{--touch-top:max(14px,env(safe-area-inset-top));--touch-right:
 .touch-action{position:absolute;right:var(--touch-right);bottom:calc(var(--touch-bottom) + 18px);min-width:116px;max-width:min(46vw,250px);min-height:56px;padding:10px 18px;border:1px solid #ffffff59;border-radius:16px;background:#292826eb;color:#fff;font-size:14px;font-weight:650;line-height:1.4;box-shadow:0 8px 26px #0d1f1a4d;animation:touch-fade-in .18s ease}
 .touch-action:active{background:#2b5d4e;transform:scale(.97)}
 @keyframes touch-fade-in{from{opacity:0}}
+/* Furniture info (the P card): just under the crosshair, where the keyboard hint sits on a laptop. */
+.touch-info{position:absolute;left:50%;top:calc(50% + 64px);transform:translateX(-50%);min-height:48px;padding:10px 20px;border:1px solid #ffffff8c;border-radius:24px;background:#292826e0;color:#fff;font-size:14px;font-weight:650;white-space:nowrap;box-shadow:0 8px 26px #0d1f1a4d;animation:touch-fade-in .18s ease}
+.touch-info:active{background:#2b5d4e}
 
 /* Viewer chrome while walking by touch: full view, room name top-left, no keyboard prompts. */
 body.touch-walking .topbar,body.touch-walking #pause,body.touch-walking #interaction{display:none}
