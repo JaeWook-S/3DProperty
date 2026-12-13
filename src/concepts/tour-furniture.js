@@ -115,7 +115,7 @@ export function tourCatalogKind(kind) {
 }
 // 인테리어 → 가구 shows each listed piece by a thumbnail rendered ahead (2026-12-13, iPad:
 // tools/house-tours/render-furniture-thumbnails.mjs) instead of downloading every GLB to render it.
-const THUMBNAILS = (() => { try { return import.meta.glob('../../assets/house-tours/thumbnails/*.webp', { eager: true, query: '?url', import: 'default' }); } catch { return null; } })();
+const THUMBNAILS = (() => { try { return import.meta.glob('../../assets/house-tours/thumbnails/*.webp', { eager: true, query: '?no-inline', import: 'default' }); } catch { return null; } })();
 /** The list thumbnail of a listed set kind (see tourCatalogKind), or null. */
 export function tourThumbnailUrl(kind) {
   if (!TOUR_MODELS[kind]) return null;

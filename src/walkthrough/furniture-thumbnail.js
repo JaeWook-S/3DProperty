@@ -3,7 +3,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 // The furniture of a plan's own model (112A, 168C: sofa, coffee table, ...) as rendered ahead for
 // 인테리어 → 가구 (tools/house-tours/render-furniture-thumbnails.mjs), by plan (variant key) and kind.
-const PLAN_THUMBNAILS = (() => { try { return import.meta.glob('../../assets/furniture/plan-thumbnails/*/*.webp', { eager: true, query: '?url', import: 'default' }); } catch { return null; } })();
+const PLAN_THUMBNAILS = (() => { try { return import.meta.glob('../../assets/furniture/plan-thumbnails/*/*.webp', { eager: true, query: '?no-inline', import: 'default' }); } catch { return null; } })();
 /** A plan's own piece's list thumbnail, or null when there is none (the list then renders it). */
 export function planThumbnailUrl(variant, kind) {
   const url = PLAN_THUMBNAILS?.[`../../assets/furniture/plan-thumbnails/${variant}/${kind}.webp`];
