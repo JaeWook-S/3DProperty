@@ -134,6 +134,74 @@ test.describe('iPad product tags', () => {
   });
 });
 
+// 인테리어 (interior studio): what needed Shift or the arrow keys.
+async function openInterior(page, tab) {
+  await page.goto('/?studio=1&test=1&quality=light&home=mine&entry=overview');
+  await page.waitForFunction(() => window.__studio && window.__interior && document.body.dataset.loadState === 'ready', null, { timeout: 120000 });
+  await page.locator('#mode-interior').tap();
+  await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'interior', { timeout: 60000 });
+  await page.locator(`[data-tab="${tab}"]`).tap();
+}
+// Plan metres → screen pixels through the plan's own transform.
+const toScreen = (page, x, z) => page.locator('#layout-plan').evaluate((svg, [x, z]) => { const p = svg.createSVGPoint(); p.x = x; p.y = z; const s = p.matrixTransform(svg.getScreenCTM()); return [s.x, s.y]; }, [x, z]);
+const partitionAngles = page => page.evaluate(() => window.__interior.structure().partitions.map(p => Math.round(Math.atan2(p.b[1] - p.a[1], p.b[0] - p.a[0]) * 180 / Math.PI)));
+
+test.describe('iPad interior', () => {
+  test.use(IPAD);
+  test('the wall tool has an on-screen free-angle switch (Shift on a keyboard): partitions snap to 15° with it, 90° without', async ({ page }, info) => {
+    test.setTimeout(240000);
+    await openInterior(page, 'structure');
+    await page.locator('[data-tool="build"]').tap();
+    const toggle = page.locator('#ix-free-angle');
+    await expect(toggle).toBeVisible();
+    await expect(toggle).not.toBeChecked();
+    // The largest room's middle, 30° from the x axis.
+    const room = await page.locator('#layout-plan [data-room]').evaluateAll(nodes => {
+      const boxes = nodes.map(node => node.getBBox()).sort((a, b) => b.width * b.height - a.width * a.height);
+      return { x: boxes[0].x + boxes[0].width / 2, z: boxes[0].y + boxes[0].height / 2 };
+    });
+    const draw = async (dz) => {
+      const from = await toScreen(page, room.x - 0.5, room.z + dz), to = await toScreen(page, room.x + 0.5, room.z + dz + 0.58);
+      await touchDrag(page, from, to);
+    };
+    await draw(-0.6);
+    await expect.poll(() => partitionAngles(page)).toHaveLength(1);
+    expect(Math.abs((await partitionAngles(page))[0]) % 90).toBe(0);
+    await toggle.tap();
+    await expect(toggle).toBeChecked();
+    await draw(0.2);
+    await expect.poll(() => partitionAngles(page)).toHaveLength(2);
+    expect((await partitionAngles(page))[1]).toBe(30);
+    await page.screenshot({ path: info.outputPath('ipad-free-angle-partition.png') });
+  });
+
+  test('a selected piece of furniture moves 5 cm (or 1 cm) per tap of the on-screen arrows', async ({ page }) => {
+    test.setTimeout(240000);
+    await openInterior(page, 'furniture');
+    await expect.poll(() => page.evaluate(() => window.__interior.furniture().length), { timeout: 60000 }).toBeGreaterThan(0);
+    await page.locator('#ix-fn-list .ix-item-main').first().tap();
+    const id = await page.evaluate(() => window.__interior.furniture().find(f => document.querySelector('#ix-fn-selection strong')?.textContent === f.title)?.id);
+    expect(id).toBeTruthy();
+    const at = () => page.evaluate(id => { const f = window.__interior.furniture().find(f => f.id === id); return [f.x, f.z]; }, id);
+    const start = await at();
+    const nudge = direction => page.locator(`#ix-fn-selection [data-nudge="${direction}"]`).tap();
+    await nudge('right');
+    await expect.poll(at).toEqual([+(start[0] + 0.05).toFixed(3), start[1]]);
+    await nudge('left');
+    await expect.poll(at).toEqual(start);
+    const fine = page.locator('#ix-fn-selection #ix-nudge-fine');
+    await expect(fine).toHaveAttribute('aria-pressed', 'false');
+    await fine.tap();
+    await expect(fine).toHaveAttribute('aria-pressed', 'true');
+    await nudge('down');
+    await expect.poll(at).toEqual([start[0], +(start[1] + 0.01).toFixed(3)]);
+    await nudge('up');
+    await expect.poll(at).toEqual(start);
+    // Still selected after nudging, and the 1 cm choice stays on for the next taps.
+    await expect(page.locator('#ix-fn-selection #ix-nudge-fine')).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
 test.describe('laptop', () => {
   test('keyboard hints stay as they were', async ({ page }) => {
     await page.goto('/?studio=0&variant=112a-expanded-archisketch&entry=overview&test=1&quality=light');

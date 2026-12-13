@@ -48,6 +48,11 @@
 #studio-sidebar .ix-row button{flex:1 1 auto;padding:8px 10px;font-size:11.5px}
 #studio-sidebar button.ix-danger{background:#fbece6;border-color:#e7b9a8;color:#8c351c}
 #studio-sidebar button.ix-danger:hover{background:#f6ddd2}
+/* Furniture nudge (arrow keys on a keyboard): four arrows and the 1 cm switch, finger-sized. */
+.ix-nudge{display:grid;grid-template-columns:repeat(4,1fr) 1.3fr;gap:6px;margin-top:8px}
+#studio-sidebar .ix-nudge button{min-height:38px;padding:6px 0;font-size:15px;line-height:1}
+#studio-sidebar .ix-nudge #ix-nudge-fine{font-size:11.5px}
+#studio-sidebar .ix-nudge #ix-nudge-fine[aria-pressed=true]{background:var(--ix-accent, #262626);border-color:var(--ix-accent, #262626);color:#fff}
 .ix-mini-types{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0 2px}
 #studio-sidebar .ix-mini-types button{padding:5px 8px;font-size:10.5px;border-radius:14px;background:#fff}
 #studio-sidebar .ix-mini-types button[aria-pressed=true]{background:var(--ix-accent);border-color:var(--ix-accent);color:#fff}
