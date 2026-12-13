@@ -34,6 +34,7 @@ stop_servers() {
 if [[ "${1:-}" == --help ]]; then
   echo '사용법: bash start.sh [--stop]'
   echo 'GPU 서버 API를 확인해 SSH 터널(선택) + 3D(5173) + 웹(5185)을 실행합니다.'
+  echo 'runyour.env에 RUNYOUR_LLM_HOST가 있으면 LLM 서버도 연결해 Cortex AI가 실제 모델로 답합니다.'
   echo '서버 API가 없으면 이미지 미리보기·JSON·3D는 유지하고 모델 측정만 건너뜁니다.'
   echo '설정: services/furniture_pipeline/runyour.env / 종료: Ctrl+C 또는 bash start.sh --stop'
   exit 0
@@ -85,6 +86,7 @@ done
 set -m
 TASK_OWNED_PIDS=''
 TASK_TUNNEL_PID=''
+TASK_LLM_TUNNEL_PID=''
 TASK_VIEWER_PID=''
 TASK_WEB_PID=''
 
@@ -117,6 +119,8 @@ mkdir -p "$TASK_ROOT/runtime/dev"
 TASK_LOG_DIR="$(mktemp -d "$TASK_ROOT/runtime/dev/run.XXXXXX")"
 TASK_MEASUREMENT_ENABLED=0
 TASK_LOCAL_API_PORT=8000
+TASK_LLM_ENABLED=0
+TASK_LOCAL_LLM_PORT=8001
 
 listening() {
   lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1
@@ -136,21 +140,32 @@ valid_port() {
   [[ "$1" =~ ^[0-9]{1,5}$ ]] && (( 10#$1 > 0 && 10#$1 <= 65535 ))
 }
 
-retire_tunnel() {
+retire_pid() {
   # Do not retain an exited PID for hours: the OS could reuse its process group.
-  kill -TERM -- "-$TASK_TUNNEL_PID" 2>/dev/null || true
+  kill -TERM -- "-$1" 2>/dev/null || true
   for TASK_ATTEMPT in {1..20}; do
-    kill -0 -- "-$TASK_TUNNEL_PID" 2>/dev/null || break
+    kill -0 -- "-$1" 2>/dev/null || break
     sleep 0.1
   done
-  kill -KILL -- "-$TASK_TUNNEL_PID" 2>/dev/null || true
-  wait "$TASK_TUNNEL_PID" 2>/dev/null || true
+  kill -KILL -- "-$1" 2>/dev/null || true
+  wait "$1" 2>/dev/null || true
   TASK_RETAINED_PIDS=''
   for TASK_PID in $TASK_OWNED_PIDS; do
-    if [[ "$TASK_PID" != "$TASK_TUNNEL_PID" ]]; then TASK_RETAINED_PIDS="$TASK_RETAINED_PIDS $TASK_PID"; fi
+    if [[ "$TASK_PID" != "$1" ]]; then TASK_RETAINED_PIDS="$TASK_RETAINED_PIDS $TASK_PID"; fi
   done
   TASK_OWNED_PIDS="$TASK_RETAINED_PIDS"
-  TASK_TUNNEL_PID=''
+}
+retire_tunnel() { retire_pid "$TASK_TUNNEL_PID"; TASK_TUNNEL_PID=''; }
+retire_llm_tunnel() { retire_pid "$TASK_LLM_TUNNEL_PID"; TASK_LLM_TUNNEL_PID=''; }
+
+# BatchMode never asks about host keys, so a newly rented server is refused until its key is accepted once.
+host_key_hint() {
+  if grep -q 'REMOTE HOST IDENTIFICATION HAS CHANGED' "$1" 2>/dev/null; then
+    echo "  이 주소의 서버 키가 바뀌었습니다(서버를 새로 빌린 경우). 먼저 ssh-keygen -R $5 를 실행하세요."
+  fi
+  if grep -q 'Host key verification failed' "$1" 2>/dev/null; then
+    echo "  처음 접속하는 서버면 터미널에서 한 번 접속해 yes를 입력한 뒤 다시 실행하세요: ssh -i \"$2\" -p $3 $4"
+  fi
 }
 
 connect_measurement() {
@@ -192,6 +207,7 @@ connect_measurement() {
     "curl --fail --silent --show-error --noproxy '*' --max-time 5 http://127.0.0.1:$TASK_REMOTE_API_PORT/health" \
     2>"$TASK_LOG_DIR/gpu-check.log")"; then
     echo '[웹 전용] GPU 서버에 접속할 수 없거나 API가 응답하지 않습니다. 터널을 켜지 않습니다.'
+    host_key_hint "$TASK_LOG_DIR/gpu-check.log" "$RUNYOUR_PEM" "$TASK_SSH_PORT" "$TASK_SSH_TARGET" "$RUNYOUR_HOST"
     return
   fi
   if ! health_ready "$TASK_REMOTE_HEALTH"; then
@@ -225,6 +241,84 @@ connect_measurement() {
   done
   retire_tunnel
   echo '[웹 전용] 터널 연결에 실패했습니다. 웹과 3D만 실행합니다.'
+}
+
+llm_ready() {
+  TASK_MODELS="$(curl --fail --silent --show-error --noproxy '*' --max-time 3 \
+    "http://127.0.0.1:$TASK_LOCAL_LLM_PORT/v1/models" 2>/dev/null)" || return 1
+  [[ "$TASK_MODELS" == *'"object":"list"'* ]]
+}
+
+# Optional Cortex AI server (vLLM on port 8001). Without RUNYOUR_LLM_HOST the chat keeps its fake model.
+connect_llm() {
+  TASK_CONFIG="$TASK_ROOT/services/furniture_pipeline/runyour.env"
+  [[ -f "$TASK_CONFIG" ]] && command -v ssh >/dev/null || return 0
+  source "$TASK_CONFIG"
+  [[ -n "${RUNYOUR_LLM_HOST:-}" ]] || return 0
+  TASK_LLM_PEM="${RUNYOUR_LLM_PEM:-${RUNYOUR_PEM:-}}"
+  if [[ -z "${RUNYOUR_USER:-}" || ! -f "$TASK_LLM_PEM" ]]; then
+    echo '[Cortex AI] runyour.env의 사용자와 LLM PEM 경로를 확인하세요. 가짜 모델로 실행합니다.'
+    return
+  fi
+  for TASK_PORT in "${RUNYOUR_SSH_PORT:-22}" "${RUNYOUR_LLM_LOCAL_PORT:-8001}" "${RUNYOUR_LLM_REMOTE_PORT:-8001}"; do
+    if ! valid_port "$TASK_PORT"; then
+      echo '[Cortex AI] runyour.env의 LLM 포트는 1~65535여야 합니다. 가짜 모델로 실행합니다.'
+      return
+    fi
+  done
+  TASK_LOCAL_LLM_PORT="$((10#${RUNYOUR_LLM_LOCAL_PORT:-8001}))"
+  TASK_REMOTE_LLM_PORT="$((10#${RUNYOUR_LLM_REMOTE_PORT:-8001}))"
+  TASK_LLM_SSH_PORT="$((10#${RUNYOUR_SSH_PORT:-22}))"
+  if [[ "$TASK_LOCAL_LLM_PORT" == 5173 || "$TASK_LOCAL_LLM_PORT" == 5185 || "$TASK_LOCAL_LLM_PORT" == "$TASK_LOCAL_API_PORT" ]]; then
+    echo '[Cortex AI] LLM 터널 포트는 웹 포트(5173, 5185)나 가구 API 포트와 달라야 합니다. 가짜 모델로 실행합니다.'
+    return
+  fi
+  chmod 400 "$TASK_LLM_PEM"
+  TASK_LLM_SSH_OPTIONS=(-i "$TASK_LLM_PEM" -p "$TASK_LLM_SSH_PORT"
+    -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes
+    -o ConnectTimeout=4 -o ConnectionAttempts=1
+    -o ServerAliveInterval=3 -o ServerAliveCountMax=2)
+  TASK_LLM_SSH_TARGET="$RUNYOUR_USER@$RUNYOUR_LLM_HOST"
+
+  echo '[확인] Cortex AI(LLM) 서버를 확인합니다…'
+  if ! TASK_REMOTE_MODELS="$(ssh "${TASK_LLM_SSH_OPTIONS[@]}" "$TASK_LLM_SSH_TARGET" \
+    "curl --fail --silent --show-error --noproxy '*' --max-time 5 http://127.0.0.1:$TASK_REMOTE_LLM_PORT/v1/models" \
+    2>"$TASK_LOG_DIR/llm-check.log")"; then
+    echo '[Cortex AI] LLM 서버에 접속할 수 없거나 모델이 응답하지 않습니다. 가짜 모델로 실행합니다.'
+    host_key_hint "$TASK_LOG_DIR/llm-check.log" "$TASK_LLM_PEM" "$TASK_LLM_SSH_PORT" "$TASK_LLM_SSH_TARGET" "$RUNYOUR_LLM_HOST"
+    return
+  fi
+  if [[ "$TASK_REMOTE_MODELS" != *'"object":"list"'* ]]; then
+    echo '[Cortex AI] LLM 서버의 모델이 아직 준비되지 않았습니다. 가짜 모델로 실행합니다.'
+    return
+  fi
+
+  if listening "$TASK_LOCAL_LLM_PORT"; then
+    if llm_ready; then
+      echo "[Cortex AI] 기존 LLM 터널(포트 $TASK_LOCAL_LLM_PORT)을 재사용합니다."
+      TASK_LLM_ENABLED=1
+    else
+      echo "[Cortex AI] 포트 $TASK_LOCAL_LLM_PORT 를 다른 프로세스가 사용 중입니다. 기존 프로세스는 종료하지 않고 가짜 모델로 실행합니다."
+    fi
+    return
+  fi
+
+  ssh -N "${TASK_LLM_SSH_OPTIONS[@]}" -o ExitOnForwardFailure=yes \
+    -L "127.0.0.1:$TASK_LOCAL_LLM_PORT:127.0.0.1:$TASK_REMOTE_LLM_PORT" \
+    "$TASK_LLM_SSH_TARGET" >"$TASK_LOG_DIR/llm-tunnel.log" 2>&1 &
+  TASK_LLM_TUNNEL_PID=$!
+  TASK_OWNED_PIDS="$TASK_OWNED_PIDS $TASK_LLM_TUNNEL_PID"
+  for TASK_ATTEMPT in {1..20}; do
+    if llm_ready; then
+      TASK_LLM_ENABLED=1
+      echo '[Cortex AI] LLM 서버에 연결됐습니다. 대화창이 실제 모델로 답합니다.'
+      return
+    fi
+    kill -0 "$TASK_LLM_TUNNEL_PID" 2>/dev/null || break
+    sleep 0.25
+  done
+  retire_llm_tunnel
+  echo '[Cortex AI] LLM 터널 연결에 실패했습니다. 가짜 모델로 실행합니다.'
 }
 
 web_ready() {
@@ -268,8 +362,13 @@ start_web() {
 }
 
 connect_measurement
+connect_llm
 export FURNITURE_API_TARGET="http://127.0.0.1:$TASK_LOCAL_API_PORT"
 export VITE_FURNITURE_MEASUREMENT_ENABLED="$TASK_MEASUREMENT_ENABLED"
+if [[ "$TASK_LLM_ENABLED" == 1 ]]; then
+  export VITE_NL_PROVIDER=local
+  export VITE_NL_PROXY_TARGET="http://127.0.0.1:$TASK_LOCAL_LLM_PORT"
+fi
 start_web '3D 뷰어' 5173 "$TASK_ROOT" 'id="viewport"' viewer
 TASK_VIEWER_PID="$TASK_LATEST_PID"
 start_web '기존 웹' 5185 "$TASK_ROOT/apps/web" 'id="map-service"' web
@@ -280,6 +379,11 @@ echo '시작 완료: http://127.0.0.1:5185/'
 [[ -z "$TASK_VERSION" ]] || echo "버전: $TASK_VERSION"
 if [[ "$TASK_MEASUREMENT_ENABLED" == 0 ]]; then
   echo '웹 전용 모드: 공간·3D·JSON·이미지 미리보기 사용 가능 / 모델 측정 불가'
+fi
+if [[ "$TASK_LLM_ENABLED" == 1 ]]; then
+  echo "Cortex AI: LLM 서버 연결됨 (${RUNYOUR_LLM_HOST:-기존 터널})"
+elif [[ -n "${RUNYOUR_LLM_HOST:-}" ]]; then
+  echo 'Cortex AI: LLM 서버 연결 실패, 가짜 모델로 동작합니다. 위의 [Cortex AI] 안내를 확인하세요.'
 fi
 echo "로그: $TASK_LOG_DIR"
 echo '이 터미널을 켜두세요. Ctrl+C로 이번에 실행한 웹·3D·터널만 종료합니다.'
@@ -295,6 +399,10 @@ while true; do
   if [[ -n "$TASK_TUNNEL_PID" ]] && ! kill -0 "$TASK_TUNNEL_PID" 2>/dev/null; then
     echo '[연결 해제] SSH 터널이 종료됐습니다. 웹은 유지하지만 모델 측정은 불가능합니다.'
     retire_tunnel
+  fi
+  if [[ -n "$TASK_LLM_TUNNEL_PID" ]] && ! kill -0 "$TASK_LLM_TUNNEL_PID" 2>/dev/null; then
+    echo '[연결 해제] LLM 터널이 종료됐습니다. 웹은 유지하지만 Cortex AI가 답하지 못합니다. Ctrl+C 후 다시 실행하세요.'
+    retire_llm_tunnel
   fi
   sleep 1
 done

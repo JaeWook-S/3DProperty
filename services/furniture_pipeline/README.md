@@ -74,6 +74,10 @@ cp -n services/furniture_pipeline/runyour.env.example services/furniture_pipelin
 
 `runyour.env`에 서버의 `RUNYOUR_HOST`(SSH 호스트)와 `RUNYOUR_PEM`(PEM 파일 전체 경로)을 넣습니다. 사용자나 SSH 포트가 다르면 `RUNYOUR_USER`·`RUNYOUR_SSH_PORT`도 맞춥니다.
 
+Cortex AI(LLM)도 서버 모델로 쓰려면 `RUNYOUR_LLM_HOST`에 LLM 서버 주소를 넣습니다. 서버 1대에 가구와 LLM을 같이 올렸으면 `RUNYOUR_HOST`와 같은 값을 넣고, LLM 서버의 PEM이 다르면 `RUNYOUR_LLM_PEM`도 넣습니다. 비워 두면 대화창은 가짜 모델로 동작합니다.
+
+서버를 새로 빌리면 서버 키가 바뀌어 `start.sh`가 접속을 거부합니다. 처음 한 번은 터미널에서 `ssh -i <PEM 경로> <사용자>@<서버 주소>`로 접속해 yes를 입력합니다. 같은 주소의 키가 바뀌었다는 경고가 나오면 `ssh-keygen -R <서버 주소>`를 먼저 실행합니다.
+
 ### 서비스 시작
 
 ```bash

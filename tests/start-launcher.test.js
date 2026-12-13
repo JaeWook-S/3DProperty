@@ -8,7 +8,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 
 const root = new URL('../', import.meta.url);
 
-async function fixture(t, { mode = 'healthy', config = true, localPort = 8000, remotePort = 8000, occupied = {} } = {}) {
+async function fixture(t, { mode = 'healthy', config = true, localPort = 8000, remotePort = 8000, llmHost = '', occupied = {} } = {}) {
   const directory = await mkdtemp(join(tmpdir(), '3dproperty-launcher-'));
   const bin = join(directory, 'bin');
   const state = join(directory, 'state');
@@ -29,7 +29,7 @@ async function fixture(t, { mode = 'healthy', config = true, localPort = 8000, r
     await mkdir(service, { recursive: true });
     const pem = join(directory, 'test.pem');
     await writeFile(pem, 'fake test key (never used by SSH)');
-    await writeFile(join(service, 'runyour.env'), `RUNYOUR_HOST=test.invalid\nRUNYOUR_USER=ubuntu\nRUNYOUR_PEM="${pem}"\nRUNYOUR_LOCAL_API_PORT=${localPort}\nRUNYOUR_REMOTE_API_PORT=${remotePort}\n`);
+    await writeFile(join(service, 'runyour.env'), `RUNYOUR_HOST=test.invalid\nRUNYOUR_USER=ubuntu\nRUNYOUR_PEM="${pem}"\nRUNYOUR_LOCAL_API_PORT=${localPort}\nRUNYOUR_REMOTE_API_PORT=${remotePort}\nRUNYOUR_LLM_HOST=${llmHost}\n`);
   }
   for (const [port, body] of Object.entries(occupied)) {
     await writeFile(join(state, `port-${port}.json`), JSON.stringify({ pid: 2147483000, body }));
@@ -121,6 +121,65 @@ test('a lost tunnel is retired while both local webs stay running', async t => {
   assert.match(f.output(), /\[연결 해제\]/);
   assert.equal(f.child.exitCode, null);
   for (const port of [5173, 5185]) await access(join(f.state, `port-${port}.json`));
+});
+
+test('launcher connects the Cortex AI server when RUNYOUR_LLM_HOST is set', async t => {
+  const f = await fixture(t, { llmHost: 'llm.invalid' });
+  await f.started();
+  const trace = await f.trace();
+  const probes = trace.filter(entry => entry.command === 'ssh' && !entry.args.includes('-N'));
+  const tunnels = trace.filter(entry => entry.command === 'ssh' && entry.args.includes('-N'));
+  assert.equal(probes.length, 2);
+  assert.match(probes[1].args.at(-1), /127\.0\.0\.1:8001\/v1\/models/);
+  assert.equal(probes[1].args.at(-2), 'ubuntu@llm.invalid');
+  assert.equal(tunnels.length, 2);
+  assert.ok(tunnels[1].args.includes('127.0.0.1:8001:127.0.0.1:8001'));
+  assert.equal(tunnels[1].args.at(-1), 'ubuntu@llm.invalid');
+  assert.deepEqual(trace.filter(entry => entry.service).map(({ measurement, nl, nlTarget }) => ({ measurement, nl, nlTarget })), [
+    { measurement: '1', nl: 'local', nlTarget: 'http://127.0.0.1:8001' },
+    { measurement: '1', nl: 'local', nlTarget: 'http://127.0.0.1:8001' },
+  ]);
+  assert.match(f.output(), /Cortex AI: LLM 서버 연결됨/);
+  assert.equal((await f.stop('SIGINT')).code, 130);
+  for (const port of [8000, 8001, 5173, 5185]) await assert.rejects(access(join(f.state, `port-${port}.json`)));
+});
+
+test('without RUNYOUR_LLM_HOST the chat keeps its fake model and no LLM tunnel opens', async t => {
+  const f = await fixture(t);
+  await f.started();
+  const trace = await f.trace();
+  assert.equal(trace.filter(entry => entry.command === 'ssh' && entry.args.at(-1).includes('/v1/models')).length, 0);
+  assert.ok(trace.filter(entry => entry.service).every(entry => entry.nl === null));
+  assert.doesNotMatch(f.output(), /Cortex AI/);
+});
+
+test('an unreachable Cortex AI server keeps the fake model and the furniture tunnel', async t => {
+  const f = await fixture(t, { llmHost: 'llm.invalid', mode: 'llm-unreachable' });
+  await f.started();
+  const trace = await f.trace();
+  assert.equal(trace.filter(entry => entry.command === 'ssh' && entry.args.includes('-N')).length, 1);
+  assert.ok(trace.filter(entry => entry.service).every(entry => entry.measurement === '1' && entry.nl === null));
+  assert.match(f.output(), /LLM 서버 연결 실패, 가짜 모델/);
+});
+
+test('a lost Cortex AI tunnel is retired while the webs and furniture tunnel stay running', async t => {
+  const f = await fixture(t, { llmHost: 'llm.invalid' });
+  await f.started();
+  const tunnel = (await f.trace()).find(entry => entry.command === 'ssh' && entry.args.includes('127.0.0.1:8001:127.0.0.1:8001'));
+  process.kill(tunnel.pid, 'SIGTERM');
+  const deadline = Date.now() + 5000;
+  while (!f.output().includes('[연결 해제] LLM') && Date.now() < deadline) await pause(40);
+  assert.match(f.output(), /\[연결 해제\] LLM/);
+  assert.equal(f.child.exitCode, null);
+  for (const port of [8000, 5173, 5185]) await access(join(f.state, `port-${port}.json`));
+});
+
+test('a newly rented server whose host key is unknown gets a one-time SSH hint', async t => {
+  const f = await fixture(t, { mode: 'unknown-host' });
+  await f.started();
+  assert.match(f.output(), /처음 접속하는 서버면/);
+  assert.match(f.output(), /ssh -i ".*test\.pem" -p 22 ubuntu@test\.invalid/);
+  assert.match(f.output(), /웹 전용 모드/);
 });
 
 test('launcher reuses healthy existing services and does not remove them on shutdown', async t => {

@@ -4,8 +4,8 @@
 //
 // 환경변수(.env 또는 빌드 설정):
 //   VITE_NL_PROVIDER = mock | local   (기본 mock)
-//   VITE_NL_BASE_URL = http://127.0.0.1:8000/v1   (local일 때)
-//   VITE_NL_MODEL    = Qwen/Qwen2.5-7B-Instruct
+//   VITE_NL_BASE_URL = /nl-llm/v1   (local일 때 기본. Vite 프록시가 127.0.0.1:8001로 넘긴다. 서버 절대주소도 가능)
+//   VITE_NL_MODEL    = Qwen/Qwen3-4B-Instruct-2507   (기본)
 //
 // hooks로 받는 것:
 //   hooks.ui         : 패널을 붙일 DOM 요소 (없으면 document.body)
