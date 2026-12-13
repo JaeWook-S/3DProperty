@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { BoundedOctree } from './bounded-octree.js';
 import { placementError } from './layout.js';
 import { pointInRoom } from './minimap-geometry.js';
+import { userBusy, whenIdle } from './background-work.js';
 
 // Walking collisions with furniture (2026-12-08). Each shape's triangles are kept in its own
 // frame, built the first time a walk touches it and shared by every copy (copies are clones
@@ -11,18 +12,37 @@ import { pointInRoom } from './minimap-geometry.js';
 // A shape with more triangles than this (a woven cat tower, a beaded pendant) collides by each
 // part's box: its exact tree took over a second to build, and a 22 cm wide body cannot slip into
 // the weave anyway.
+// 2026-12-13 (iPad): a tree is built a few milliseconds at a time (BoundedOctree.buildSteps), and
+// a walk step builds only the trees of pieces within the walker's reach, found by each shape's
+// bounds; one piece's whole tree in one idle callback was up to 1.9 s on an iPad-speed CPU.
 const EXACT_TRIANGLES=100000;
-const shapeTrees=new WeakMap();
+const shapeTrees=new WeakMap();  // shape → its finished tree, or null when it has nothing to collide with
+const shapeBuilds=new WeakMap(); // shape → {tree, steps} while its tree is being built
+const shapeBoxes=new WeakMap();  // shape → bounds of its colliding meshes in its own frame, or null
 const triangleCount=g=>(g.index?g.index.count:g.attributes.position.count)/3;
-function shapeTree(shape){
-  if(shapeTrees.has(shape))return shapeTrees.get(shape);
-  shape.updateWorldMatrix(true,true);
-  const inverse=shape.matrixWorld.clone().invert(),meshes=[];
+function collisionMeshes(shape){
+  const meshes=[];
   shape.traverse(o=>{
     if(!o.isMesh||o.userData.renderBatch)return;
     for(let p=o;p&&p!==shape.parent;p=p.parent)if(p.userData.collisionDisabled)return;
     meshes.push(o);
   });
+  return meshes;
+}
+function shapeBounds(shape){
+  if(shapeBoxes.has(shape))return shapeBoxes.get(shape);
+  shape.updateWorldMatrix(true,true);
+  const inverse=shape.matrixWorld.clone().invert(),box=new THREE.Box3(),part=new THREE.Box3(),relative=new THREE.Matrix4();
+  for(const o of collisionMeshes(shape)){
+    if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
+    box.union(part.copy(o.geometry.boundingBox).applyMatrix4(relative.multiplyMatrices(inverse,o.matrixWorld)));
+  }
+  const bounds=box.isEmpty()?null:box;shapeBoxes.set(shape,bounds);return bounds;
+}
+function startBuild(shape){
+  shape.updateWorldMatrix(true,true);
+  const inverse=shape.matrixWorld.clone().invert(),meshes=collisionMeshes(shape);
+  if(!meshes.length){shapeTrees.set(shape,null);return null;}
   const boxes=meshes.reduce((n,o)=>n+triangleCount(o.geometry),0)>EXACT_TRIANGLES,graph=new THREE.Group();
   for(const o of meshes){
     let geometry=o.geometry;
@@ -33,12 +53,21 @@ function shapeTree(shape){
     }
     const copy=new THREE.Mesh(geometry);copy.matrixAutoUpdate=false;copy.matrix.multiplyMatrices(inverse,o.matrixWorld);graph.add(copy);
   }
-  const tree=graph.children.length?new BoundedOctree().fromGraphNode(graph):null;
-  shapeTrees.set(shape,tree);return tree;
+  const tree=new BoundedOctree(),build={tree,steps:tree.buildSteps(graph)};
+  shapeBuilds.set(shape,build);return build;
 }
+/** Builds `shape`'s tree until `deadline` (performance.now()); true once it is ready. */
+function stepShape(shape,deadline=Infinity){
+  if(shapeTrees.has(shape))return true;
+  const build=shapeBuilds.get(shape)??startBuild(shape);
+  if(!build)return true;
+  do{if(build.steps.next().done){shapeTrees.set(shape,build.tree);shapeBuilds.delete(shape);return true;}}while(performance.now()<deadline);
+  return false;
+}
+function shapeTree(shape){stepShape(shape);return shapeTrees.get(shape);}
 const _inverse=new THREE.Matrix4(),_scale=new THREE.Vector3(),_bounds=new THREE.Box3(),_reach=new THREE.Box3(),_center=new THREE.Vector3();
 
-export function stagingAssets(model,info) {
+export function stagingAssets(model,info,{busy=userBusy}={}) {
   const items=[],templates=new Map(),obstacles=[];
   let serial=0;
   function register(objects,id,title,kind) {
@@ -74,25 +103,54 @@ export function stagingAssets(model,info) {
   });
   function apply(item) {item.group.position.set(item.x,0,item.z);item.group.rotation.y=item.angle;item.group.visible=!item.deleted;item.group.updateWorldMatrix(true,true);}
   // Collisions read each piece's current transform, so nothing is rebuilt; callers call this after
-  // placing, and the new pieces' shapes are prepared one at a time while the page is idle, so the
-  // first step of a walk does not build them all at once (12/8).
-  let preparing=false;
-  const whenIdle=globalThis.requestIdleCallback?(f=>globalThis.requestIdleCallback(f,{timeout:2000})):(f=>setTimeout(f,30));
-  function prepare(){
-    const next=items.find(i=>!i.deleted&&i.group.visible&&!shapeTrees.has(i.shape??i.group));
-    if(!next){preparing=false;return;}
-    shapeTree(next.shape??next.group);whenIdle(prepare);
+  // placing, and the new pieces' shapes are prepared while the page is idle, so the first step of
+  // a walk does not build them all at once (12/8). 12/13: a few milliseconds at a time, nearest
+  // the walker first, and not while the user is touching the screen (src/walkthrough/background-work.js).
+  let preparing=false,current=null,last=null;const waiters=[];
+  function pending(){
+    const shapes=new Map();
+    for(const i of items){if(i.deleted||!i.group.visible)continue;const shape=i.shape??i.group;if(!shapeTrees.has(shape)&&!shapes.has(shape))shapes.set(shape,i);}
+    return shapes;
+  }
+  function nextShape(){
+    let best=null,distance=Infinity;
+    for(const [shape,item] of pending()){
+      if(!last)return shape;
+      const d=Math.hypot(item.x-last.x,item.z-last.z);if(d<distance){best=shape;distance=d;}
+    }
+    return best;
+  }
+  function prepare(deadline){
+    if(busy()){setTimeout(()=>whenIdle(prepare),150);return;}
+    for(;;){
+      if(!current||shapeTrees.has(current))current=nextShape();
+      if(!current){preparing=false;for(const resolve of waiters.splice(0))resolve();return;}
+      if(stepShape(current,deadline))current=null;
+      if(performance.now()>=deadline)break;
+    }
+    whenIdle(prepare);
   }
   function rebuild(){if(!preparing){preparing=true;whenIdle(prepare);}}
+  /** Resolves once every visible piece's collision shape is ready. */
+  function whenPrepared(){if(!pending().size)return Promise.resolve();rebuild();return new Promise(resolve=>waiters.push(resolve));}
+  function inspectCollision(){
+    const shapes=new Set();for(const i of items)if(!i.deleted&&i.group.visible)shapes.add(i.shape??i.group);
+    let ready=0;for(const shape of shapes)if(shapeTrees.has(shape))ready++;
+    return {ready,waiting:shapes.size-ready};
+  }
   // Pushes the walker out of every visible piece it overlaps, one piece after another, as
   // Octree.capsuleIntersect does triangle by triangle; returns the total push or false.
   function capsuleIntersect(body){
     const moved=body.clone();let hit=false;
+    last=body.start;
     for(const item of items){
       if(item.deleted||!item.group.visible)continue;
-      const tree=shapeTree(item.shape??item.group);if(!tree)continue;
+      const shape=item.shape??item.group,reach=shapeBounds(shape);if(!reach)continue;
       const world=item.group.matrixWorld;
       _reach.makeEmpty().expandByPoint(moved.start).expandByPoint(moved.end).expandByScalar(moved.radius);
+      // Only pieces within reach need their exact tree now (built at once if not prepared yet).
+      if(!_bounds.copy(reach).applyMatrix4(world).intersectsBox(_reach))continue;
+      const tree=shapeTree(shape);if(!tree)continue;
       if(!_bounds.copy(tree.bounds).applyMatrix4(world).intersectsBox(_reach))continue;
       const scale=_scale.setFromMatrixScale(world).x,local=moved.clone();
       _inverse.copy(world).invert();local.start.applyMatrix4(_inverse);local.end.applyMatrix4(_inverse);local.radius=moved.radius/scale;
@@ -148,7 +206,7 @@ export function stagingAssets(model,info) {
     model.add(item.group);item.initial={x,z,angle};items.push(item);apply(item);return {item};
   }
   rebuild();
-  return {items,obstacles,templates,snapshot,rebuild,move,add,reset,addTemplate,place,
+  return {items,obstacles,templates,snapshot,rebuild,whenPrepared,inspectCollision,move,add,reset,addTemplate,place,
     remove(id){const i=items.find(i=>i.id===id);if(i){i.deleted=true;apply(i);rebuild();}},
     restore(saved,rooms){
       // Replay finite transforms directly so intentional overlaps and swaps survive.

@@ -111,3 +111,71 @@ test('a very heavy piece blocks walking by its boxes and is ready at once', () =
   assert.equal(staging.capsuleIntersect(body(0, 0.8)), false, 'clear of the box');
   assert.ok(elapsed < 100, `building its collision took ${elapsed.toFixed(0)} ms`);
 });
+
+// 2026-12-13 (iPad): a piece's whole collision tree was built in one idle callback — up to 1.9 s
+// of main thread on an iPad-speed CPU while the user's first orbit or walk began. The build is now
+// done a few milliseconds at a time; no single timer callback may hold the thread for long.
+function timeCallbacks() {
+  const durations = [], original = globalThis.setTimeout, originalIdle = globalThis.requestIdleCallback;
+  const timed = (callback) => (...args) => { const start = performance.now(); try { return callback(...args); } finally { durations.push(performance.now() - start); } };
+  globalThis.setTimeout = (callback, ms, ...rest) => original(timed(callback), ms, ...rest);
+  if (originalIdle) globalThis.requestIdleCallback = (callback, options) => originalIdle(timed(callback), options);
+  return { durations, restore() { globalThis.setTimeout = original; if (originalIdle) globalThis.requestIdleCallback = originalIdle; } };
+}
+const sculpture = () => piece(new SphereGeometry(0.5, 256, 128), 1); // 65,280 triangles: an exact tree
+
+test('collision shapes are prepared in short slices, and the first walk step then finds them ready', async () => {
+  const { model, staging } = setup();
+  staging.addTemplate('sculpture', { title: '조형물', group: sculpture(), width: 1, depth: 1, height: 1 });
+  staging.addTemplate('urn', { title: '항아리', group: piece(new SphereGeometry(0.4, 200, 120), 0.8), width: 0.8, depth: 0.8, height: 0.8 });
+  staging.place('sculpture', { id: 'added-1', x: 0, z: 0 });
+  staging.place('urn', { id: 'added-2', x: 3, z: 0 });
+  model.updateMatrixWorld(true);
+  const timer = timeCallbacks();
+  try {
+    staging.rebuild();
+    await staging.whenPrepared();
+  } finally { timer.restore(); }
+  // A slice works ~5 ms; 50 ms leaves room for other test files running at the same time (one
+  // piece built in one go took ~450 ms here).
+  const longest = Math.max(...timer.durations);
+  assert.ok(longest < 50, `the longest slice took ${longest.toFixed(0)} ms`);
+  assert.ok(timer.durations.length > 20, `the work was split into ${timer.durations.length} slices`);
+  assert.deepEqual(staging.inspectCollision(), { ready: 2, waiting: 0 });
+  const start = performance.now();
+  assert.ok(staging.capsuleIntersect(body(0, 0.6)), 'the sculpture blocks');
+  assert.ok(staging.capsuleIntersect(body(3, 0.55)), 'the urn blocks');
+  assert.equal(staging.capsuleIntersect(body(1.5, 0)), false, 'between them is free');
+  assert.ok(performance.now() - start < 50);
+});
+
+// While a finger or the mouse is down (an orbit, a walk), preparation waits; it goes on after.
+test('collision preparation pauses while the user is touching the screen', async () => {
+  let touching = true;
+  const model = new Group();
+  const staging = stagingAssets(model, { objects: {} }, { busy: () => touching });
+  staging.addTemplate('sculpture', { title: '조형물', group: sculpture(), width: 1, depth: 1, height: 1 });
+  staging.place('sculpture', { id: 'added-1', x: 0, z: 0 });
+  model.updateMatrixWorld(true); staging.rebuild();
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  assert.deepEqual(staging.inspectCollision(), { ready: 0, waiting: 1 }, 'nothing is built while touching');
+  touching = false;
+  await staging.whenPrepared();
+  assert.deepEqual(staging.inspectCollision(), { ready: 1, waiting: 0 });
+});
+
+// The first walk step only needs the pieces the walker can reach: a far piece's tree is not built
+// then (every visible piece's tree used to be built in that one step).
+test('a walk step builds collision only for pieces within reach', () => {
+  const { model, staging } = setup();
+  staging.addTemplate('sculpture', { title: '조형물', group: sculpture(), width: 1, depth: 1, height: 1 });
+  staging.place('cabinet', { id: 'added-1', x: 0, z: 0 });
+  staging.place('sculpture', { id: 'added-2', x: 8, z: 0 });
+  model.updateMatrixWorld(true);
+  const start = performance.now();
+  const hit = staging.capsuleIntersect(body(0, 0.3));
+  assert.ok(hit && hit.normal.z > 0.9, JSON.stringify(hit));
+  assert.ok(performance.now() - start < 50, 'the far sculpture is not built for this step');
+  assert.deepEqual(staging.inspectCollision(), { ready: 1, waiting: 1 });
+  assert.ok(staging.capsuleIntersect(body(8, 0.6)), 'walking up to it still collides');
+});

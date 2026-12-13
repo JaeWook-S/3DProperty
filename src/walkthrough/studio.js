@@ -32,7 +32,9 @@ import { planSegments, planWindows } from '../natural-language/command-format.js
 import { FINISHES } from '../interior/finish-catalog.js';
 import { KIT_KINDS, buildFurniture } from '../concepts/kit.js';
 import { FURNITURE, expandSaved } from '../concepts/furniture-spec.js';
-import { installTourTemplates, tourCatalogKind, loadTourFurniture, tourFurnitureNames } from '../concepts/tour-furniture.js';
+import { installTourTemplates, tourCatalogKind, loadTourFurniture, tourFurnitureNames, TOUR_MODELS, tourThumbnailUrl, tourModelLoaded, tourModelReady } from '../concepts/tour-furniture.js';
+import { TOUR_FURNITURE_SPECS } from '../concepts/tour-furniture-spec.js';
+import { planThumbnailUrl } from './furniture-thumbnail.js';
 import { themeFinishes168c } from '../interior/theme-finishes.js';
 
 const catalogByKind=new Map(CATALOG_FURNITURE.map(asset=>[asset.kind,asset]));
@@ -745,15 +747,23 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   async function addFurniture(kind,targetRoom){
     if(furniturePending)return {error:'가구를 불러오는 중이에요.'};
     const target=current(),token=operationToken(),asset=catalogByKind.get(kind);
+    // A 집들이 piece listed but not loaded yet (12/13): its GLB downloads now.
+    const tour=Boolean(TOUR_MODELS[kind])&&!target.staging.templates.has(kind);
     const zone=targetRoom?.source_room_id?targetRoom:null;
     const physical=zone?rooms().find(r=>r.id===zone.source_room_id)??targetRoom:targetRoom;
     try{
       if(asset){setFurniturePending('add');await installCatalogTemplate(target.staging,kind);if(!operationCurrent(token)||current()!==target)return {error:'평면이 바뀌어 추가하지 않았어요.'};}
+      if(tour){
+        setFurniturePending('add');
+        if(!tourModelLoaded(kind))await loadTourFurniture(undefined,[kind]);
+        installTourTemplates(target.staging);
+        if(!operationCurrent(token)||current()!==target)return {error:'평면이 바뀌어 추가하지 않았어요.'};
+      }
       const result=target.staging.add(kind,physical,true,zone?{near:zone.representative_point_m??null,within:zone.polygon_m??null}:{});
       if(result.error)return result;
       selection=result.item.id;assignments.set(selection,physical.id);dirty(true);return result;
     }catch(error){return {error:`가구를 불러오지 못했어요. ${error.message}`};}
-    finally{if(asset)setFurniturePending(null);}
+    finally{if(asset||tour)setFurniturePending(null);}
   }
   $('add-item').onclick=async()=>{
     if(furniturePending)return;
@@ -891,7 +901,17 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
       // One card per 집들이 GLB: kinds of other 집들이 that load the same model stay out of the catalog.
       // GLB furniture only (2026-12-07): the code-built kit pieces (KIT_KINDS) are not offered here. They
       // stay templates, so layouts and themes saved with them still restore and can be moved.
-      kinds(){ensureKitTemplates(current().staging);return [...[...current().staging.templates].filter(([kind])=>!catalogByKind.has(kind)&&!KIT_KINDS.includes(kind)&&tourCatalogKind(kind)===kind).map(([kind,source])=>({kind,title:source.title.replace(/^(안방|서쪽|가운데|동쪽|작은 방 \d) /,''),group:source.group,width:source.width,depth:source.depth,catalog:false})),
+      // 12/13 (iPad): every 집들이 piece is listed whether or not its GLB is loaded, from its spec and a
+      // thumbnail rendered ahead (`preview`); `download` marks a piece whose GLB loads when it is placed.
+      kinds(){
+        const staging=current().staging;ensureKitTemplates(staging);
+        const card=(kind,source)=>({kind,title:source.title.replace(/^(안방|서쪽|가운데|동쪽|작은 방 \d) /,''),group:source.group,width:source.width,depth:source.depth,catalog:false});
+        // The plan's own pieces (and generated ones) are loaded already; a plan's have a thumbnail rendered ahead too.
+        return [...[...staging.templates].filter(([kind])=>!catalogByKind.has(kind)&&!KIT_KINDS.includes(kind)&&!TOUR_MODELS[kind]).map(([kind,source])=>({...card(kind,source),preview:planThumbnailUrl(current().key,kind)??undefined})),
+        ...Object.keys(TOUR_MODELS).filter(kind=>tourCatalogKind(kind)===kind).map(kind=>{
+          const source=staging.templates.get(kind),spec=TOUR_FURNITURE_SPECS[kind];
+          return {...card(kind,source??{title:spec.title,width:spec.w,depth:spec.d}),preview:tourThumbnailUrl(kind)??undefined,download:!source&&!tourModelReady(kind)};
+        }),
         ...CATALOG_FURNITURE.map(asset=>({kind:asset.kind,catalogId:asset.id,title:asset.title,preview:asset.previewUrl,width:asset.dimensions_m.width,depth:asset.dimensions_m.depth,catalog:true}))];},
       roomOf:i=>placementRoom(i).id,
       warnings:id=>{const i=current().staging.items.find(x=>x.id===id);return i?warnings(i):[];},
@@ -904,8 +924,6 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
       },
       remove(id){current().staging.remove(id);if(selection===id)selection=null;dirty(true);},
       snapshot:()=>current().staging.snapshot(),
-      // 인테리어 가구 목록을 열 때 집들이 가구 전체를 받는다(12/6). 끝나면 목록에 들어간다.
-      prepareCatalog(){return loadTourFurniture().then(()=>{ensureKitTemplates(current().staging);});},
       restore(saved){ensureKitTemplates(current().staging);current().staging.restore(saved,rooms());for(const i of current().staging.items)if(!i.deleted)assignments.set(i.id,placementRoom(i).id);dirty(true);},
       // The saved interior reopens with its furniture, unless furniture was already moved this session.
       async restoreSaved(){
@@ -961,7 +979,9 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     return {id:r.id,name:r.name_ko||r.name||r.id,kind:r.kind??null,center,bounds:r.bounds_m??null,polygon:r.polygon_m??null,
       source:r.source_room_id??null,sourceName:src?(src.name_ko||src.name||src.id):null};
   });
-  const cortexKinds=()=>(hooks.furniture?.kinds?.()??[]).map(k=>({kind:k.kind,title:k.title,width:k.width??null,depth:k.depth??null}));
+  // Pieces placed without a download first (12/13): "의자 놔줘" takes a loaded 집들이 chair, as before
+  // the furniture list showed pieces that are not loaded yet.
+  const cortexKinds=()=>(hooks.furniture?.kinds?.()??[]).sort((a,b)=>Number(Boolean(a.download))-Number(Boolean(b.download))).map(k=>({kind:k.kind,title:k.title,width:k.width??null,depth:k.depth??null}));
   const cortexFinishes=()=>FINISHES.map(f=>({id:f.id,label:f.name,surfaces:f.surfaces}));
   const cortexModes=['overview','interior'];
   // Whether the customer keeps Cortex AI on (the button turns it on, × off; 12/8). Screens that
@@ -1068,6 +1088,24 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     inspect:()=>({layoutScope:layoutState.current,layoutEpoch:layoutState.epoch,storageKey:key(),siteBuilt:tower.built,serviceSelection,mode,roomId,placeId,selection,floor,contextView,cutaway:tower.inspectCutaway(),rendererLocalClipping:renderer.localClippingEnabled,contextCamera:{position_m:camera.position.toArray(),target_m:orbit.target.toArray()},visibleBuildings:tower.buildings.filter(b=>b.tower.visible).map(b=>b.id),buildingPresentation:tower.buildings.map(b=>({id:b.id,opacity:b.material.opacity,depthWrite:b.material.depthWrite})),buildingId:tower.selected.id,buildingCount:tower.buildings.length,siteAppearance:{environment:tower.appearance.state,facadeWindows:tower.buildings.reduce((sum,b)=>sum+b.facade.userData.windowCount,0)},building:{id:tower.selected.id,floors:tower.selected.floors,height_m:tower.selected.height_m,floorHeight_m:tower.floorHeight(tower.selected,floor)},allowOverlap,exteriorVisible:exterior.group.visible,warnings:current().staging.items.filter(i=>!i.deleted).map(i=>({id:i.id,messages:warnings(i)})),items:current().staging.snapshot(),positions:current().staging.items.map(i=>({id:i.id,position:i.group.position.toArray(),rotation:i.group.rotation.y,visible:i.group.visible}))}),
     selectRoom:chooseRoom,setMode,moveSelected,setLighting:exterior.setLighting,
     get appearanceMode(){return mode==='interior'?interior.appearanceMode:mode;},
+    // The views the user can open next from here, the current one first, for the shader warm-up
+    // (src/walkthrough/prewarm.js), by what decides their shaders: the lighting (둘러보기's, or the
+    // plan's), the clipping plane (plan, 꾸미기 and 인테리어 cut the walls; 둘러보기 and 인테리어's inside
+    // view do not) and the window views. 인테리어 sets its own plane (interior-studio.js setClip).
+    prewarmViews(){
+      if(!current()||mode==='complex')return [];
+      const views=[mode,'tour','interior'].map(view=>{
+        const inside=view==='tour'||(view==='interior'&&interior.appearanceMode==='tour');
+        const look=inside?'tour':view==='edit'?'edit':'overview';
+        return {id:`${look}:${inside?'open':'clipped'}`,appearance:look,roots:inside?[current().model,exterior.group]:[current().model],
+          enter(fn){
+            const planes=renderer.clippingPlanes,outside=exterior.group.visible;
+            renderer.clippingPlanes=inside?[]:[clipping];exterior.group.visible=inside;
+            try{return fn();}finally{renderer.clippingPlanes=planes;exterior.group.visible=outside;}
+          }};
+      });
+      return views.filter((view,i)=>views.findIndex(other=>other.id===view.id)===i);
+    },
     get qualityMode(){return mode==='interior'?interior.qualityMode:'off';},
     get interiorEdited(){return Boolean(interior?.edited);},
     refreshInterior(){interior?.refreshLighting();},interior:interior.api};

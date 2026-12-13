@@ -113,6 +113,20 @@ export function tourCatalogKind(kind) {
   }
   return listedKinds.get(modelKey(TOUR_MODELS[kind]));
 }
+// 인테리어 → 가구 shows each listed piece by a thumbnail rendered ahead (2026-12-13, iPad:
+// tools/house-tours/render-furniture-thumbnails.mjs) instead of downloading every GLB to render it.
+const THUMBNAILS = (() => { try { return import.meta.glob('../../assets/house-tours/thumbnails/*.webp', { eager: true, query: '?no-inline', import: 'default' }); } catch { return null; } })();
+/** The list thumbnail of a listed set kind (see tourCatalogKind), or null. */
+export function tourThumbnailUrl(kind) {
+  if (!TOUR_MODELS[kind]) return null;
+  const key = `../../assets/house-tours/thumbnails/${kind}.webp`;
+  if (THUMBNAILS && !THUMBNAILS[key]) return null;
+  return new URL(THUMBNAILS ? THUMBNAILS[key] : key, import.meta.url).href;
+}
+/** True once a set model is loaded (as itself). */
+export const tourModelLoaded = (kind) => templates.has(kind);
+/** True when a set model can be placed without a download: its file is loaded (it may be shared). */
+export const tourModelReady = (kind, assets = tourAssetSet()) => templates.has(kind) || Boolean(TOUR_MODELS[kind] && loadedFiles.has(`${assets}|${TOUR_MODELS[kind].url}`));
 // Parts that only appear as a styling prop (see `props` in the spec). `keepHeight` keeps a
 // hanging piece at its modeled height instead of standing it on the floor. `title` names the
 // prop on its product card (P); its product is looked up by the part name.
@@ -208,6 +222,7 @@ async function loadScene(loader, url) {
 // caller loads only what it is about to show (a 집들이's pieces and props, the furniture catalog,
 // saved furniture). Each file loads once, even when two pieces share it.
 const files = new Map();
+const loadedFiles = new Set();
 const pending = new Map();
 const ALL_NAMES = [...Object.keys(TOUR_PARTS), ...Object.keys(TOUR_MODELS)];
 const loadedName = (name) => parts.has(name) || templates.has(name);
@@ -217,7 +232,7 @@ function loadName(loader, name, assets) {
   if (!pending.has(name)) {
     const part = TOUR_PARTS[name], definition = part ?? TOUR_MODELS[name];
     const file = `${assets}|${definition.url}`;
-    if (!files.has(file)) files.set(file, tourModelUrl(definition, assets).then((url) => loadScene(loader, url)).catch((error) => { files.delete(file); throw error; }));
+    if (!files.has(file)) files.set(file, tourModelUrl(definition, assets).then((url) => loadScene(loader, url)).then((scene) => { loadedFiles.add(file); return scene; }).catch((error) => { files.delete(file); throw error; }));
     pending.set(name, files.get(file).then((scene) => {
       if (part) parts.set(name, extract(part, scene, name));
       else templates.set(name, prepareTourModel(name, scene));

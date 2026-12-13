@@ -25,6 +25,7 @@ import { verticalFromHorizontal, horizontalFromVertical, screenHorizontalFov } f
 import './style.css';
 import { stagingAssets } from './staging-assets.js';
 import { createStudio } from './studio.js';
+import { createPrewarm } from './prewarm.js';
 import { createMinimap } from './minimap.js';
 import { studioPageOpen } from '../house-tours/page-route.js';
 import { createFurnitureInfo } from './furniture-info.js';
@@ -117,7 +118,7 @@ async function boot() {
   // iPhone Safari has no Pointer Lock API. unlock() runs before every load and on blur,
   // so make it a no-op there instead of throwing; walking then uses the touch controls.
   if (!document.exitPointerLock) controls.unlock = () => {};
-  let needsRender = true, studio = null, commonArea = null, commonWorld = null, furnitureInfo=null, furnitureHover=null, qualityReview=null;
+  let needsRender = true, studio = null, prewarm = null, commonArea = null, commonWorld = null, furnitureInfo=null, furnitureHover=null, qualityReview=null;
   // The original world is returned unchanged until the explicit outside tour.
   const walkingWorld = () => commonWorld ?? active?.world;
   const walkingDoors = () => [...(active?.doors ?? []), ...(commonArea?.doors ?? [])];
@@ -448,6 +449,7 @@ async function boot() {
       $('status').textContent = '';
       document.body.dataset.loadState = 'ready'; document.body.dataset.finishState = 'ready';
       loadingStage = 'idle'; updateRoom(); updateURL(); studio?.onVariant(); if(studio||params.get('studio')==='0')updateBakedLighting();
+      prewarm?.request();
       return true;
     } catch (error) {
       if (sequence !== loadSequence) return;
@@ -586,7 +588,7 @@ async function boot() {
   }
   let serviceVisible=true;
   window.addEventListener('message',event=>{if(parent===window||event.source!==parent||event.origin!==new URL(document.referrer||location.href).origin||event.data?.type!=='cortex:visibility')return;serviceVisible=event.data.visible===true;document.body.dataset.serviceVisible=String(serviceVisible);if(!serviceVisible){keys.clear();release();}else{resizeViewport();needsRender=true;}});
-  let previous = performance.now(), lastHUD = 0;
+  let previous = performance.now(), lastHUD = 0, knownPrograms = 0;
   renderer.setAnimationLoop((now) => {
     const elapsed = Math.max((now - previous) / 1000, 0), dt = Math.min(elapsed, 0.05); previous = now;
     if (document.hidden || !serviceVisible) return;
@@ -618,6 +620,8 @@ async function boot() {
       // The path tracer runs only for the interior inside view; it falls back to raster on any change.
       const traced=qualityReview?.renderFrame({dirty:needsRender,activeMode:studio?.qualityMode??'off',busy,editing:surfaceEditor.editing,dt})??false;
       if(needsRender&&!traced){active.bakedLighting.sync();appearance.render(dt);}needsRender=false;
+      // A frame that compiled a shader drew something new (a finish, a piece): warm up its other views too.
+      if(renderer.info.programs.length!==knownPrograms){knownPrograms=renderer.info.programs.length;prewarm?.request();}
     }
   });
   if (import.meta.env.DEV && params.has('test')) {
@@ -632,7 +636,9 @@ async function boot() {
         quality: appearance.quality, resolution: appearance.resolution,
         renderStats: appearance.stats, interiorLighting:appearance.interiorLighting, batching: active && {sourceMeshes:active.batching.sourceMeshes,drawMeshes:active.batching.drawMeshes,savedDraws:active.batching.savedDraws},
         doors: walkingDoors().map((d) => d.getState()), commonArea:commonArea?.inspect()??null, triangles: renderer.info.render.triangles,
-        visibleVariants: scene.children.filter((o) => o.userData.variant).length }),
+        visibleVariants: scene.children.filter((o) => o.userData.variant).length, prewarm: prewarm?.inspect() ?? null }),
+      // Resolves once the shader and texture warm-up has nothing left to do.
+      whenWarm: () => prewarm?.whenWarm(),
       inspectInterior: () => {
         const materials=new Set(),textures=new Set(),handles=[];
         active.model.traverse(o=>{
@@ -730,8 +736,13 @@ async function boot() {
       },
     };
     studio=createStudio({scene,camera,renderer,surfaceEditor,interiorHooks,initialMode:params.get('entry'),lighting:selected.lighting,getActive:()=>active,loadVariant,resize:resizeViewport,
-      invalidate:(shadows=false)=>{if(shadows){appearance.invalidateShadows();}needsRender=true;},enterRoom,unlock:()=>{keys.clear();release();},
+      // A change that moves shadows (a home, a 집들이, furniture, a mode) also asks for a shader warm-up.
+      invalidate:(shadows=false)=>{if(shadows){appearance.invalidateShadows();prewarm?.request();}needsRender=true;},enterRoom,unlock:()=>{keys.clear();release();},
       settle,standAt,openCommonArea,closeCommonArea:clearCommonArea,onModeChange:mode=>{furnitureHover.clear();if(mode!=='tour'){furnitureInfo.close();clearCommonArea();}updateBakedLighting(mode);},resume:()=>{if(ready&&!busy&&!walking())startWalking();}});
+    // iPad (2026-12-13): compile shaders and upload textures for the views the user can open next
+    // while the page is idle, so a first walk or orbit after a 집들이 does not stall.
+    prewarm=createPrewarm({renderer,scene,camera,views:()=>studio.prewarmViews().map(view=>({id:view.id,roots:view.roots,enter:fn=>view.enter(()=>appearance.compileWith(view.appearance,fn))}))});
+    prewarm.request();
     // Finishes are edited in the interior mode (procedural PBR library); the
     // former image-based dock depended on texture files that are not shipped.
     if(import.meta.env.DEV&&params.has('test'))window.__surfaceMaterials={editor:surfaceEditor,camera,renderer,getActive:()=>active};
