@@ -6,7 +6,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 // render-furniture-thumbnails.mjs: a smaller WebP); in the page it renders the rest (480×320 PNG).
 export function createFurnitureThumbnail({ width = 480, height = 320, type = 'image/png', quality } = {}) {
   let renderer, environment;
-  return group => {
+  function draw(group) {
     if (!renderer) {
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
       renderer.setSize(width, height);
@@ -39,8 +39,18 @@ export function createFurnitureThumbnail({ width = 480, height = 320, type = 'im
     light.position.copy(center).add(new THREE.Vector3(span, span * 2, span));
     light.target.position.copy(center); scene.add(light, light.target);
     renderer.render(scene, camera);
-    const image = renderer.domElement.toDataURL(type, quality);
     scene.remove(model);
-    return image;
+  }
+  /** The picture as a data URL, encoded now. */
+  const render = group => { draw(group); return renderer.domElement.toDataURL(type, quality); };
+  /**
+   * The same picture as an object URL, encoded off the main thread (2026-12-13, iPad: a PNG encode
+   * held the page for ~0.5 s). canvas.toBlob copies the frame at once, so the next draw cannot
+   * change it.
+   */
+  render.blobURL = group => {
+    draw(group);
+    return new Promise((resolve, reject) => renderer.domElement.toBlob(blob => (blob ? resolve(URL.createObjectURL(blob)) : reject(new Error('가구 썸네일을 만들지 못했습니다.'))), type, quality));
   };
+  return render;
 }

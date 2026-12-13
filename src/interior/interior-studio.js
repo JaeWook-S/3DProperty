@@ -441,12 +441,14 @@ export function createInteriorStudio(hooks) {
   const FN_CATEGORIES = [['all', '전체'], ['mine', '내 가구'], ['seat', '소파, 의자'], ['table', '테이블'], ['bed', '침대'], ['storage', '수납'], ['desk', '책상'], ['decor', '러그, 소품']];
   const fnCategoryOf = def => { const k = `${def.kind} ${def.title}`; if (String(def.kind).startsWith('generated:')) return 'mine'; return /bed|crib|king|single|침대/i.test(k) ? 'bed' : /desk|책상/i.test(k) && !/kids/i.test(k) ? 'desk' : /coffee|dining|table|테이블|식탁/i.test(k) ? 'table' : /sofa|loveseat|armchair|chair|stool|소파|의자|체어/i.test(k) ? 'seat' : /shelf|wardrobe|console|sideboard|dresser|cabinet|책장|옷장|수납/i.test(k) ? 'storage' : 'decor'; };
   let fnCategory = 'all';
-  // Kit thumbnails render one per frame so the tab opens instantly.
+  // Pieces without a ready-made picture (the plan's own, generated ones) render one per frame so the
+  // tab opens instantly; the image is encoded off the main thread (12/13). fnThumbs: kind → Promise<url|null>.
   const fnThumbs = new Map(), thumbQueue = [];
   let thumbRenderer = null, thumbTimer = 0;
+  const showThumb = (img, pending) => pending.then(url => { if (url && img.isConnected) img.style.backgroundImage = `url(${url})`; });
   function fnThumb(def, img) {
     if (def.preview) { img.style.backgroundImage = `url(${def.preview})`; return; }
-    const cached = fnThumbs.get(def.kind); if (cached) { img.style.backgroundImage = `url(${cached})`; return; }
+    const cached = fnThumbs.get(def.kind); if (cached) { showThumb(img, cached); return; }
     if (!def.group) return;
     thumbQueue.push([def, img]); if (!thumbTimer) thumbTimer = setTimeout(drainThumbs, 30);
   }
@@ -454,8 +456,8 @@ export function createInteriorStudio(hooks) {
     thumbTimer = 0; const started = performance.now();
     while (thumbQueue.length && performance.now() - started < 14) {
       const [def, img] = thumbQueue.shift();
-      if (!fnThumbs.has(def.kind)) { try { thumbRenderer ??= createFurnitureThumbnail(); fnThumbs.set(def.kind, thumbRenderer(def.group)); } catch { fnThumbs.set(def.kind, null); } }
-      const url = fnThumbs.get(def.kind); if (url && img.isConnected) img.style.backgroundImage = `url(${url})`;
+      if (!fnThumbs.has(def.kind)) { try { thumbRenderer ??= createFurnitureThumbnail(); fnThumbs.set(def.kind, thumbRenderer.blobURL(def.group).catch(() => null)); } catch { fnThumbs.set(def.kind, Promise.resolve(null)); } }
+      showThumb(img, fnThumbs.get(def.kind));
     }
     if (thumbQueue.length) thumbTimer = setTimeout(drainThumbs, 16);
   }

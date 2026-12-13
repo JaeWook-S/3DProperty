@@ -74,12 +74,18 @@ test('the furniture list shows every piece at once from thumbnails and downloads
   await openHome(page);
   await page.locator('#mode-interior').tap();
   await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'interior');
+  // The plan's own pieces (168C's sofa and table) are still drawn in the page (480×320), but their
+  // image is encoded off the main thread (canvas.toBlob), not with a synchronous toDataURL. (The
+  // finish swatches, 132 px, are not counted.)
+  await page.evaluate(() => { window.__encodes = 0; const encode = HTMLCanvasElement.prototype.toDataURL; HTMLCanvasElement.prototype.toDataURL = function (...args) { if (this.width >= 300) window.__encodes++; return encode.apply(this, args); }; });
   await page.locator('[data-tab="furniture"]').tap();
   const listed = Object.keys(TOUR_MODELS).filter((kind) => tourCatalogKind(kind) === kind);
   await expect(page.locator('#ix-fn-grid .ix-card-furniture[data-kind="cmTeepee"]')).toHaveCount(1, { timeout: 10000 });
   const cards = await page.$$eval('#ix-fn-grid .ix-card-furniture', (nodes) => nodes.map((card) => ({ kind: card.dataset.kind, thumb: card.querySelector('.ix-thumb').style.backgroundImage })));
   for (const kind of listed) expect(cards.map((card) => card.kind), kind).toContain(kind);
   for (const card of cards.filter((card) => listed.includes(card.kind))) expect(card.thumb, card.kind).toMatch(new RegExp(`thumbnails/${card.kind}\\.webp`));
+  await expect.poll(() => page.$$eval('#ix-fn-grid .ix-card-furniture .ix-thumb', (thumbs) => thumbs.every((thumb) => thumb.style.backgroundImage)), { timeout: 30000 }).toBe(true);
+  expect(await page.evaluate(() => window.__encodes), 'furniture thumbnails encoded on the main thread').toBe(0);
   await page.waitForTimeout(1500);
   expect(glbs, 'opening the list downloads no GLB').toEqual([]);
 
