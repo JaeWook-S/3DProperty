@@ -53,13 +53,31 @@ export function createPrewarm({ renderer, scene, camera, views, busy = userBusy,
   // Work spans many slices: anything removed from the scene meanwhile (and maybe disposed) is
   // skipped, so a warm-up never brings a disposed material or texture back to the GPU.
   const attached = (object) => { let top = object; while (top.parent) top = top.parent; return top === scene; };
+  // Uploads the textures the given objects' materials use (and `extra`), one per step.
+  function* upload(objects, extra = []) {
+    const textures = new Set(extra);
+    for (const object of objects) {
+      if (!attached(object)) continue;
+      for (const material of materialsOf(object)) for (const key in material) { const value = material[key]; if (value?.isTexture && !value.isRenderTargetTexture) textures.add(value); }
+    }
+    yield;
+    for (const texture of textures) {
+      if (!(texture.version > 0) || !texture.image) continue;
+      if (renderer.properties.get(texture).__version === texture.version) continue;
+      renderer.initTexture(texture);
+      stats.textures++;
+      yield;
+    }
+  }
+  // The current view first, its shaders and then its textures (pieces off screen come into view
+  // with the first orbit), then the views the user can open next, then their textures.
   function* work() {
     const drawn = [], lightTextures = new Set();
-    for (const view of views()) {
+    for (const [index, view] of views().entries()) {
       const done = compiled.get(view.id) ?? new Set();
       compiled.set(view.id, done);
       const objects = yield* visibleDrawables(view.roots);
-      drawn.push(objects);
+      drawn.push(...objects);
       const pending = [];
       for (const object of objects) for (const material of materialsOf(object)) {
         const key = signature(object, material);
@@ -94,21 +112,10 @@ export function createPrewarm({ renderer, scene, camera, views, busy = userBusy,
         }
         yield;
       }
+      if (index === 0) yield* upload(objects);
     }
-    // Textures last, from what is still in the scene now.
-    const textures = new Set(lightTextures);
-    for (const objects of drawn) for (const object of objects) {
-      if (!attached(object)) continue;
-      for (const material of materialsOf(object)) for (const key in material) { const value = material[key]; if (value?.isTexture && !value.isRenderTargetTexture) textures.add(value); }
-    }
-    yield;
-    for (const texture of textures) {
-      if (!(texture.version > 0) || !texture.image) continue;
-      if (renderer.properties.get(texture).__version === texture.version) continue;
-      renderer.initTexture(texture);
-      stats.textures++;
-      yield;
-    }
+    // The other views' textures, from what is still in the scene now.
+    yield* upload(drawn, lightTextures);
   }
   function start() {
     again = false; stats.runs++;

@@ -100,3 +100,15 @@ test('at most one new shader is waiting on the GPU at a time', async () => {
   assert.equal(renderer.info.programs.length, 6);
   assert.equal(most, 1);
 });
+
+// Pieces off screen when a 집들이 is applied come into view with the first orbit: the current
+// view's textures go up before the shaders of the views the user may open later.
+test("the current view's textures are uploaded before the next view's shaders", async () => {
+  const { scene, model } = home(), renderer = fakeRenderer(), events = [];
+  const compile = renderer.compile.bind(renderer), upload = renderer.initTexture.bind(renderer);
+  renderer.compile = (list, camera, target) => { events.push(`compile ${target.userData.view}`); compile(list, camera, target); };
+  renderer.initTexture = (texture) => { events.push(`upload ${texture.name}`); upload(texture); };
+  const prewarm = createPrewarm({ renderer, scene, camera: null, views: views(scene, model), busy: () => false });
+  prewarm.request(); await prewarm.whenWarm();
+  assert.ok(events.indexOf('upload oak') >= 0 && events.indexOf('upload oak') < events.indexOf('compile walk'), events.join(', '));
+});
