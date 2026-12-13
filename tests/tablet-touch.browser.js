@@ -135,12 +135,12 @@ test.describe('iPad product tags', () => {
 });
 
 // 인테리어 (interior studio): what needed Shift or the arrow keys.
-async function openInterior(page, tab) {
+async function openInterior(page, tab, press = 'tap') {
   await page.goto('/?studio=1&test=1&quality=light&home=mine&entry=overview');
   await page.waitForFunction(() => window.__studio && window.__interior && document.body.dataset.loadState === 'ready', null, { timeout: 120000 });
-  await page.locator('#mode-interior').tap();
+  await page.locator('#mode-interior')[press]();
   await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'interior', { timeout: 60000 });
-  await page.locator(`[data-tab="${tab}"]`).tap();
+  await page.locator(`[data-tab="${tab}"]`)[press]();
 }
 // Plan metres → screen pixels through the plan's own transform.
 const toScreen = (page, x, z) => page.locator('#layout-plan').evaluate((svg, [x, z]) => { const p = svg.createSVGPoint(); p.x = x; p.y = z; const s = p.matrixTransform(svg.getScreenCTM()); return [s.x, s.y]; }, [x, z]);
@@ -199,6 +199,101 @@ test.describe('iPad interior', () => {
     await expect.poll(at).toEqual(start);
     // Still selected after nudging, and the 1 cm choice stays on for the next taps.
     await expect(page.locator('#ix-fn-selection #ix-nudge-fine')).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
+// Drags the first piece found under its own screen point by 60 px; it moves, the camera does not.
+async function dragFurniture(page, view, drag) {
+  const cameraState = () => page.evaluate(() => JSON.stringify(window.__studio.inspect().contextCamera));
+  for (const item of await page.evaluate(() => window.__walkthrough.inspectStagedFurniture())) {
+    for (const point of item.screenPoints) {
+      if (point.x < view.x + 90 || point.x > view.x + view.width - 90 || point.y < view.y + 90 || point.y > view.y + view.height - 30) continue;
+      if (!await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName === 'CANVAS', [point.x, point.y])) continue;
+      const before = await page.evaluate(() => window.__interior.furniture().map(f => [f.id, f.x, f.z])), camera = await cameraState();
+      await drag([point.x, point.y], [point.x + 60, point.y]);
+      const after = await page.evaluate(() => window.__interior.furniture().map(f => [f.id, f.x, f.z]));
+      const moved = after.filter((f, i) => f[1] !== before[i][1] || f[2] !== before[i][2]);
+      if (!moved.length) { expect(await cameraState()).not.toBeNull(); continue; } // missed: that drag orbited
+      expect(moved).toHaveLength(1);
+      expect(await cameraState()).toBe(camera);
+      return;
+    }
+  }
+  throw new Error('no furniture could be dragged in the 3D view');
+}
+
+// B8: pinch, quote print and CSV in the interior studio, by touch.
+test.describe('iPad interior checks', () => {
+  test.use(IPAD);
+  test('a pinch that starts with a finger on furniture zooms the 3D view and leaves the furniture where it was', async ({ page }) => {
+    test.setTimeout(240000);
+    await openInterior(page, 'furniture');
+    await expect.poll(() => page.evaluate(() => window.__interior.furniture().length), { timeout: 60000 }).toBeGreaterThan(0);
+    // Frame the living room so its furniture is large enough to land a finger on.
+    const room = await page.evaluate(() => window.__interior.furniture()[0].room);
+    await page.locator('#ix-fn-room').selectOption(room);
+    await page.waitForTimeout(1500);
+    const view = await page.locator('#viewport').boundingBox();
+    // One finger on furniture still drags it, and the view holds still meanwhile.
+    await dragFurniture(page, view, (from, to) => touchDrag(page, from, to));
+    // A furniture point inside the 3D view, confirmed by tapping it (the interior selects it).
+    const start = await page.evaluate(() => window.__interior.furniture().map(f => [f.id, f.x, f.z]));
+    let finger = null;
+    for (const item of await page.evaluate(() => window.__walkthrough.inspectStagedFurniture())) {
+      for (const point of item.screenPoints) {
+        if (point.x < view.x + 30 || point.x > view.x + view.width - 30 || point.y < view.y + 90 || point.y > view.y + view.height - 30) continue;
+        if (!await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName === 'CANVAS', [point.x, point.y])) continue;
+        await page.touchscreen.tap(point.x, point.y);
+        const selected = await page.locator('#ix-fn-selection').isVisible();
+        if (selected) { finger = point; break; }
+      }
+      if (finger) break;
+    }
+    expect(finger, 'a furniture piece visible in the 3D view').not.toBeNull();
+    const camera = () => page.evaluate(() => { const c = window.__studio.inspect().contextCamera; return Math.hypot(...c.position_m.map((v, i) => v - c.target_m[i])); });
+    const before = await camera();
+    const cdp = await page.context().newCDPSession(page);
+    const send = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+    // The second finger lands on the side of the view with more room, then both spread apart.
+    const side = finger.x - view.x > view.x + view.width - finger.x ? -1 : 1, second = [finger.x + side * 100, finger.y];
+    await send('touchStart', [[finger.x, finger.y]]);
+    await send('touchStart', [[finger.x, finger.y], second]);
+    for (let i = 1; i <= 8; i++) await send('touchMove', [[finger.x - side * i * 8, finger.y], [second[0] + side * i * 8, second[1]]]);
+    await send('touchEnd', []);
+    await expect.poll(camera).toBeLessThan(before - 0.05);
+    expect(await page.evaluate(() => window.__interior.furniture().map(f => [f.id, f.x, f.z]))).toEqual(start);
+  });
+
+  test('the quote prints from its preview and the CSV downloads, by tap', async ({ page }) => {
+    test.setTimeout(240000);
+    await openInterior(page, 'estimate');
+    await page.locator('#ix-quote-open').tap();
+    await expect(page.locator('#ix-quote-dialog')).toBeVisible();
+    await expect.poll(() => page.locator('#ix-quote-frame').evaluate(frame => frame.contentDocument?.body?.innerText.length ?? 0)).toBeGreaterThan(20);
+    await page.locator('#ix-quote-frame').evaluate(frame => { frame.contentWindow.__printed = 0; frame.contentWindow.print = () => { frame.contentWindow.__printed++; }; });
+    await page.locator('#ix-print').tap();
+    expect(await page.locator('#ix-quote-frame').evaluate(frame => frame.contentWindow.__printed)).toBe(1);
+    await page.locator('#ix-quote-close').tap();
+    await expect(page.locator('#ix-quote-dialog')).toBeHidden();
+    const download = page.waitForEvent('download');
+    await page.locator('#ix-quote-csv').tap();
+    const file = await download;
+    expect(file.suggestedFilename()).toMatch(/\.csv$/);
+    const text = await (await file.createReadStream()).toArray().then(chunks => Buffer.concat(chunks).toString('utf8'));
+    expect(text.split('\n').length).toBeGreaterThan(1);
+  });
+});
+
+test.describe('laptop interior', () => {
+  test('a mouse still drags furniture in the 3D view without turning the view', async ({ page }) => {
+    test.setTimeout(240000);
+    await openInterior(page, 'furniture', 'click');
+    await expect.poll(() => page.evaluate(() => window.__interior.furniture().length), { timeout: 60000 }).toBeGreaterThan(0);
+    const room = await page.evaluate(() => window.__interior.furniture()[0].room);
+    await page.locator('#ix-fn-room').selectOption(room);
+    await page.waitForTimeout(1500);
+    const view = await page.locator('#viewport').boundingBox();
+    await dragFurniture(page, view, async (from, to) => { await page.mouse.move(...from); await page.mouse.down(); await page.mouse.move(...to, { steps: 6 }); await page.mouse.up(); });
   });
 });
 

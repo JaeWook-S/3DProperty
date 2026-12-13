@@ -1005,19 +1005,35 @@ export function createInteriorStudio(hooks) {
   }
   const floorPoint = event => { const ray = new THREE.Raycaster(); ray.setFromCamera(ndc(event), camera); return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3()); };
   let fn3d = null;
+  const pointers = new Set(); // fingers (or the mouse) down on the 3D view
+  // A furniture drag holds the view still by turning off orbit rotation and panning, not the whole
+  // OrbitControls: it still counts the finger, so a second finger makes a pinch zoom (iPad).
+  // drop: commit a moved piece where it is (finger lifted, or a second finger started a pinch).
+  function endFurnitureDrag({ drop = true } = {}) {
+    const d = fn3d; if (!d) return;
+    fn3d = null; orbit.enableRotate = d.orbit.rotate; orbit.enablePan = d.orbit.pan;
+    if (!drop) { afterFurniture(); return; }
+    if (d.moved) { const item = fnItem(d.id); if (item) fnApi().move(d.id, { x: item.x, z: item.z }, true); status(`${eul(item?.title ?? '가구')} 옮겼어요.`); afterFurniture(); }
+  }
   // Capture phase: claim the drag before OrbitControls starts rotating.
   renderer.domElement.addEventListener('pointerdown', event => {
-    if (!active || tab !== 'furniture' || event.button !== 0) return;
+    pointers.add(event.pointerId);
+    // A second finger: the gesture is a pinch, not a drag. Restored before OrbitControls sees it.
+    if (fn3d && event.pointerId !== fn3d.pointerId) { endFurnitureDrag(); return; }
+    if (!active || tab !== 'furniture' || event.button !== 0 || pointers.size > 1) return;
     const id = pickFurniture(event), point = id && floorPoint(event);
     if (!id || !point) return;
     const item = fnItem(id);
-    orbit.enabled = false; fn3d = { id, dx: item.x - point.x, dz: item.z - point.z, start: [event.clientX, event.clientY], moved: false };
+    fn3d = { id, pointerId: event.pointerId, dx: item.x - point.x, dz: item.z - point.z, start: [event.clientX, event.clientY], moved: false, orbit: { rotate: orbit.enableRotate, pan: orbit.enablePan } };
+    orbit.enableRotate = false; orbit.enablePan = false;
     renderer.domElement.setPointerCapture(event.pointerId); selectFurniture(id);
   }, { capture: true });
   let downAt = null, moveFrame = 0, lastMove = null;
-  renderer.domElement.addEventListener('pointerdown', event => { if (active && event.button === 0) downAt = [event.clientX, event.clientY]; });
+  // A tap is one finger; the fingers of a pinch never select or paint anything.
+  renderer.domElement.addEventListener('pointerdown', event => { if (active && event.button === 0) downAt = pointers.size > 1 ? null : [event.clientX, event.clientY]; });
   renderer.domElement.addEventListener('pointermove', event => {
     if (!active) return;
+    if (fn3d && event.pointerId !== fn3d.pointerId) return;
     if (fn3d) {
       if (!fn3d.moved && Math.hypot(event.clientX - fn3d.start[0], event.clientY - fn3d.start[1]) < 4) return;
       const point = floorPoint(event); if (!point) return;
@@ -1052,13 +1068,17 @@ export function createInteriorStudio(hooks) {
     });
   });
   renderer.domElement.addEventListener('pointerleave', () => { showTooltip(''); if (armed) finishes.clearPreview(); if (hover) { hover = null; syncGhosts(); renderPlan(); } if (fnHover && !fn3d) { fnHover = null; syncFurnitureGhost(); renderPlan(); } });
-  renderer.domElement.addEventListener('pointercancel', () => { if (fn3d) { fn3d = null; orbit.enabled = true; afterFurniture(); } });
+  renderer.domElement.addEventListener('pointercancel', event => { pointers.delete(event.pointerId); downAt = null; if (fn3d) endFurnitureDrag({ drop: false }); });
+  // A finger lifted off the view (no pointer capture) still stops counting.
+  for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, event => pointers.delete(event.pointerId));
   renderer.domElement.addEventListener('pointerup', event => {
+    const fingers = pointers.size; pointers.delete(event.pointerId);
     if (fn3d) {
-      const d = fn3d; fn3d = null; orbit.enabled = true; downAt = null;
-      if (d.moved) { const item = fnItem(d.id); if (item) fnApi().move(d.id, { x: item.x, z: item.z }, true); status(`${eul(item?.title ?? '가구')} 옮겼어요.`); afterFurniture(); }
+      if (event.pointerId !== fn3d.pointerId) return;
+      endFurnitureDrag(); downAt = null;
       return;
     }
+    if (fingers > 1) { downAt = null; return; }
     if (!active || !downAt || Math.hypot(event.clientX - downAt[0], event.clientY - downAt[1]) > 5) { downAt = null; return; }
     downAt = null;
     if (tab === 'furniture') { const id = pickFurniture(event); fnSelected = id; afterFurniture({ estimate: false }); return; }
