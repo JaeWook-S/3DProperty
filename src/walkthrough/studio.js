@@ -199,7 +199,9 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   $('room-picker').append($('view-settings'));
   const warningControl=document.createElement('div');warningControl.innerHTML='<label class="placement-toggle"><input id="allow-overlap" type="checkbox" checked> 겹침 허용 경고로 확인</label><div id="placement-warnings" role="status" aria-live="polite"></div>';$('editor-tools').append(warningControl);
   const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=false;orbit.maxPolarAngle=Math.PI*.48;orbit.minDistance=2;orbit.maxDistance=90;
-  orbit.addEventListener('change',()=>invalidate());
+  // 단지 보기는 550m까지 멀어져 near 0.04로는 깊이 해상도가 모자라 바닥과 벽이 깜빡인다(S11 12/7). 궤도 거리에 맞춰 near를 올리고, 다른 화면은 0.04.
+  function syncNear(){const near=mode==='complex'?THREE.MathUtils.clamp(camera.position.distanceTo(orbit.target)*.01,.1,8):.04;if(Math.abs(near-camera.near)>near*.05){camera.near=near;camera.updateProjectionMatrix();}}
+  orbit.addEventListener('change',()=>{syncNear();invalidate();});
   installTrackpadOrbit(orbit);
   const clipping=new THREE.Plane(new THREE.Vector3(0,-1,0),1.35);
   const tower=createFloorTower(scene,()=>dirty(true),{lazy:true});let complex=tower.group;
@@ -355,7 +357,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     commonStart.hidden=mode!=='tour';
     if(mode!=='tour'){commonBadge.hidden=true;commonStart.textContent='현관 밖 둘러보기 예시 공용부';}orbit.enabled=mode!=='tour';
     if(mode==='overview')whole=true;$('studio-room').value=mode==='overview'?WHOLE:placeId;roomActions();
-    camera.far=mode==='complex'?1200:mode==='tour'?350:80;camera.updateProjectionMatrix();
+    camera.far=mode==='complex'?1200:mode==='tour'?350:80;camera.updateProjectionMatrix();syncNear();
     if(mode==='complex'&&buildingSelected){tower.ensure();complex=tower.group;}
     complex.visible=mode==='complex'&&buildingSelected;current().model.visible=mode!=='complex';
     hero.hidden=mode!=='complex'||buildingSelected;rail.hidden=mode!=='complex'||!buildingSelected;
