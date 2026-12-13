@@ -70,12 +70,12 @@ test('site render restores interior clipping, lighting and pixels',async({page},
  await fs.writeFile(info.outputPath('verification.json'),JSON.stringify({passed:true,pixelsEqual:true,rendererBefore:beforeState.studio.rendererLocalClipping,rendererAfter:afterState.studio.rendererLocalClipping,errors},null,2));
 });
 
-test('actual service preserves household and basic variant through cutaway to 2D',async({page},info)=>{
+test('actual service preserves household and basic variant through cutaway to the interior button',async({page},info)=>{
  await mockMap(page);const glbs=[],api=[],errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/\.glb(?:\?(?!import)|$)/.test(r.url()))glbs.push(r.url());if(/\/api\//.test(r.url()))api.push(r.url());});
  await page.goto('http://127.0.0.1:5185/?locationId=acro-river-park&building=100&floor=3&unit=305&serviceView=site');
  const site=page.frameLocator('#site-tour-frame');await expect(site.locator('body')).toHaveAttribute('data-load-state','ready',{timeout:90000});await expect(site.locator('#tour-unit-list [data-unit="305"]')).toHaveAttribute('aria-selected','true');
  await expect(site.locator('#tour-cutaway')).toHaveAttribute('aria-pressed','true');await site.locator('#tour-cutaway').click();await site.locator('#tour-cutaway').click();
- await site.locator('#tour-variant [data-variant="168c-basic-archisketch"]').click();await site.locator('#tour-plan').click();await expect(page.locator('#plan-stage')).toBeVisible();await expect(page.locator('#plan-name')).toHaveText('168C 기본형 100동 305호');
+ await site.locator('#tour-variant [data-variant="168c-basic-archisketch"]').click();await expect(site.locator('#tour-interior')).toBeEnabled();
  expect(glbs).toEqual([]);expect(api).toEqual([]);expect(errors).toEqual([]);await page.screenshot({path:info.outputPath('service-2d-return.png')});
  await fs.writeFile(info.outputPath('verification.json'),JSON.stringify({passed:true,glbs,api,errors,url:page.url()},null,2));
 });

@@ -33,7 +33,7 @@ for(const width of [1440,390])test(`floor unit previews, state and on-demand nav
   await expect(site.locator('#tour-unit')).toContainText('305호');await expect(site.locator('#tour-unit')).toContainText('129.96㎡ 전용 / 168.95㎡ 공급');
   await planImage.scrollIntoViewIfNeeded();await expect.poll(()=>planImage.evaluate(i=>i.complete&&i.naturalWidth>0)).toBe(true);await expect(planImage).toHaveAttribute('alt','168C 기본형 비교 평면 (아키스케치 공개 도면)');
   await page.screenshot({path:info.outputPath('100-305-basic-panel.png')});
-  await site.locator('#tour-plan').click();await expect(page.locator('#plan-name')).toContainText('100동 305호');await expect(page.locator('#service-plan [data-room]')).not.toHaveCount(0);expect(report.glbs).toEqual([]);report.beforeInteriorGLB=0;
+  expect(report.glbs).toEqual([]);report.beforeInteriorGLB=0;
   await page.locator('[data-service-view="site"]').click();await expect(option('305')).toHaveAttribute('aria-selected','true');
   await site.locator('#tour-cutaway').click();await expect(site.locator('#tour-cutaway')).toHaveAttribute('aria-pressed','false');await site.locator('#tour-cutaway').click();
   if(width===1440){
@@ -47,7 +47,7 @@ for(const width of [1440,390])test(`floor unit previews, state and on-demand nav
    await page.locator('[data-service-view="site"]').click();
   }
   await site.locator('#tour-building').selectOption('105');await site.locator('#tour-floor-rail [data-floor="3"]').click();
-  await choose('302','기본형');await site.locator('#tour-plan').click();await expect(page.locator('#plan-name')).toHaveText('112A 기본형 105동 302호');
+  await choose('302','기본형');await expect(pressedVariant()).toHaveAttribute('data-variant','112a-basic-archisketch');
   await page.locator('[data-service-view="site"]').click();await choose('303');await expect(pressedVariant()).toHaveAttribute('data-variant','112a-basic-archisketch');
   await choose('301');await planImage.scrollIntoViewIfNeeded();await expect(planImage).toHaveAttribute('src',/\/previews\/acro-types\/112B_basic\.webp$/);await expect.poll(()=>planImage.evaluate(i=>i.complete&&i.naturalWidth>0)).toBe(true);
   // 12/7: the duplex types (114F, 225B, 269A, 313A) have plans, so every Acro household opens with form tabs and no "준비 중" notice.
@@ -61,13 +61,13 @@ for(const width of [1440,390])test(`floor unit previews, state and on-demand nav
  }finally{await fs.writeFile(info.outputPath('verification.json'),JSON.stringify(report,null,2));}
 });
 
-test('thumbnail failure keeps the actual household and 2D path available',async({page},info)=>{
+test('thumbnail failure keeps the actual household and interior path available',async({page},info)=>{
  await mockMap(page);await page.route('**/previews/acro-types/*.webp',r=>r.fulfill({status:404,body:'test missing preview'}));
  const glbs=[];page.on('request',r=>{if(/\.glb(?:\?(?!import)|$)/.test(r.url()))glbs.push(r.url());});
  await page.goto('http://127.0.0.1:5185/?locationId=acro-river-park&building=104&floor=16&serviceView=site');const site=page.frameLocator('#site-tour-frame');
  await expect(site.locator('body')).toHaveAttribute('data-load-state','ready',{timeout:90000});
  await site.locator('#tour-unit').click();await site.locator('#tour-unit-list [data-unit="1604"]').click();
- await expect(site.locator('#tour-unit-plan .unit-plan-caption')).toHaveText('이미지를 불러오지 못했어요. 2D 평면으로 확인해 주세요.');await expect(site.locator('#tour-unit-plan .floor-plan-placeholder')).toBeVisible();
- await site.locator('#tour-plan').click();await expect(page.locator('#plan-name')).toContainText('104동 1604호');await expect(page.locator('#service-plan [data-room]')).not.toHaveCount(0);expect(glbs).toEqual([]);
+ await expect(site.locator('#tour-unit-plan .unit-plan-caption')).toHaveText('이미지를 불러오지 못했어요. 실내 3D로 확인해 주세요.');await expect(site.locator('#tour-unit-plan .floor-plan-placeholder')).toBeVisible();
+ await expect(site.locator('#tour-interior')).toBeEnabled();expect(glbs).toEqual([]);
  await fs.writeFile(info.outputPath('verification.json'),JSON.stringify({passed:true,expectedPreview404:true,household:'104/16/1604',GLB:0},null,2));
 });

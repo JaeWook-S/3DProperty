@@ -142,7 +142,7 @@ export function installFloorUnitPreview({host, serviceBase, onChooseUnit, exampl
     if (src) {
       const image = document.createElement('img'); image.className = 'unit-plan-image'; image.src = src; image.alt = current.caption(current.variant);
       image.decoding = 'async'; image.width = 300; image.height = 230;
-      image.onerror = () => { image.replaceWith(placeholder()); caption.textContent = '이미지를 불러오지 못했어요. 2D 평면으로 확인해 주세요.'; };
+      image.onerror = () => { image.replaceWith(placeholder()); caption.textContent = '이미지를 불러오지 못했어요. 실내 3D로 확인해 주세요.'; };
       figure.append(image); caption.textContent = current.caption(current.variant);
     } else { figure.append(placeholder()); caption.textContent = current.pending || '평면 그림이 준비 중입니다.'; }
     if (focusedTab) [...tabs.querySelectorAll('button')].find(node => node.dataset.variant === focusedTab)?.focus({preventScroll: true});

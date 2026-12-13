@@ -33,8 +33,7 @@ test('selected address opens the site tour without a second household panel on t
   await site.locator('#tour-building').selectOption('104');
   await site.locator('#tour-floor-rail [data-floor="16"]').click();
   await site.locator('#tour-unit').click(); await site.locator('#tour-unit-list [data-unit="1604"]').click();
-  await site.locator('#tour-plan').click();
-  await expect(page.locator('#plan-name')).toContainText('104동 1604호');
+  await expect(site.locator('#tour-interior')).toBeEnabled();
   await expectNoMiddleDots(page);
   await page.locator('[data-service-view="map"]').click();
   await expect(sidebar).toBeVisible();
@@ -65,4 +64,47 @@ test('home, house tours and my home share a white background', async ({ page }) 
   await page.getByRole('link', { name: '지도에서 위치 찾기' }).click();
   await expect(page.locator('.place-sidebar')).toBeVisible();
   await expect(page.getByRole('button', { name: /가구 등록/ })).toHaveCount(0);
+});
+
+// 12/13 미팅: 링크 복사와 평면 탭을 빼고, 지도에는 Cortex 등록 단지만 띄운다(빈 곳 클릭, 외부 검색, 도면 요청 없음).
+test('the map lists only registered complexes and offers no copy link or plan tab', async ({ page }) => {
+  const errors = [], outside = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('request', request => { if (/photon\.komoot\.io|nominatim/.test(request.url())) outside.push(request.url()); });
+  await page.route('https://cdn.jsdelivr.net/**', route => route.fulfill({contentType:'text/css', body:''}));
+  await page.route('https://tile.openstreetmap.org/**', route => route.fulfill({contentType:'image/svg+xml', body:'<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"></svg>'}));
+  await page.goto('/?test=1&serviceView=map');
+  await page.waitForFunction(() => window.__mapService, null, { timeout: 60000 });
+  await page.evaluate(() => window.__mapService.ready);
+  await expect(page.locator('#copy-location-link')).toHaveCount(0);
+  await expect(page.locator('[data-service-view]')).toHaveText(['지도', '단지투어', '실내 3D']);
+  await expect(page.locator('#plan-request, #place-results, #clear-selected-point')).toHaveCount(0);
+  const registered = await page.locator('#registered-results .place-card').count();
+  expect(registered).toBeGreaterThan(1);
+  // An empty spot on the map selects nothing.
+  const box = await page.locator('#location-map').boundingBox();
+  await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.7);
+  await expect(page.locator('.place-pin')).toHaveCount(registered);
+  expect(await page.evaluate(() => window.__mapService.state().selected)).toBeNull();
+  // A search that matches no registered complex says so and keeps the registered list.
+  await page.locator('#place-query').fill('서울역');
+  await page.locator('#place-search button').click();
+  await expect(page.locator('#search-status')).toHaveText('등록된 단지가 아니에요. 아래 Cortex 등록 단지에서 골라 주세요.');
+  await expect(page.locator('#registered-results .place-card')).toHaveCount(registered);
+  await page.locator('#place-query').fill('아크로');
+  await page.locator('#place-search button').click();
+  await expect(page.locator('#search-status')).toHaveText('');
+  await expect(page.locator('#registered-results .place-card')).toHaveCount(1);
+  expect(outside).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('an old plan address opens the unit interior instead', async ({ page }) => {
+  await page.route('https://tile.openstreetmap.org/**', route => route.fulfill({contentType:'image/svg+xml', body:'<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"></svg>'}));
+  await page.goto('/?test=1&serviceView=plan&locationId=acro-river-park&building=104&floor=16&unit=1604');
+  await page.waitForFunction(() => window.__mapService, null, { timeout: 60000 });
+  await page.evaluate(() => window.__mapService.ready);
+  await expect(page.locator('#plan-stage')).toBeHidden();
+  await expect(page.locator('#viewer-stage')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.__mapService.state().selection.serviceView)).toBe('3d');
 });
