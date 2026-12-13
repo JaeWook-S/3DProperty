@@ -1,6 +1,7 @@
 import {lookupUnit,getUnitModelVariants,variantForUnit,ACRO_STRUCTURE_MODELS} from '../../../src/property/unit-catalog.js';
 import { writeSelection } from '../../../src/property/service-selection.js';
 import { REGIONAL_COMPLEXES } from '../../../src/property/regional-complexes.js';
+import { defaultQuality } from '../../../src/mobile/device-profile.js';
 // The default plan matches 우리 집 in the viewer (168C 확장형, decided 11/16).
 export const DEFAULT_VARIANT = '168c-expanded-archisketch';
 export const VARIANTS = {
@@ -18,7 +19,8 @@ for (const model of ACRO_STRUCTURE_MODELS) {
 for (const complex of REGIONAL_COMPLEXES) for (const unit of complex.units) {
   VARIANTS[unit.variant] = {title:`${complex.name} ${unit.title}`,unitType:unit.label,structureOnly:!unit.finished,coordinateBased:true,regional:complex.id,subtitle:`${complex.region} ${unit.title}`,description:`${complex.name} ${unit.title} 평형입니다. 카탈로그 도면 좌표로 만들었습니다.`};
 }
-export function buildViewerUrl(base, variant, { entry = 'overview', selection = null, embedded = false } = {}) {
+// quality: the device default (light on a touch tablet or phone, balanced on a laptop).
+export function buildViewerUrl(base, variant, { entry = 'overview', selection = null, embedded = false, quality = defaultQuality() } = {}) {
   if (!['overview', 'complex'].includes(entry)) throw new Error('지원하지 않는 시작 화면입니다.');
   variant = ({basic:'112a-basic-archisketch',expanded:'112a-expanded-archisketch','168c-basic':'168c-basic-archisketch','168c-expanded':'168c-expanded-archisketch'})[variant] || variant;
   if (!Object.hasOwn(VARIANTS, variant)) throw new Error('지원하지 않는 평면입니다.');
@@ -30,7 +32,7 @@ export function buildViewerUrl(base, variant, { entry = 'overview', selection = 
     variant=variantForUnit(unit,variant);
   }
   // Explicit preset URL plus the bounded service selection contract.
-  for (const [key, value] of Object.entries({ variant, studio: '1', entry, finish: 'original', lighting: 'day', quality: 'balanced' })) url.searchParams.set(key, value);
+  for (const [key, value] of Object.entries({ variant, studio: '1', entry, finish: 'original', lighting: 'day', quality })) url.searchParams.set(key, value);
   if (embedded) url.searchParams.set('embedded','1');
   url.hash = '';
   return url.href;

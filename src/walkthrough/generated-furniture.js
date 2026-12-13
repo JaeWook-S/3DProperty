@@ -1,6 +1,7 @@
 import { displayText } from '../display-text.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { sha256Hex } from './sha256.js';
 import { validateFurniture } from '../../apps/web/src/furniture.js';
 
 const cache = new Map();
@@ -50,8 +51,7 @@ export async function decodeGeneratedModel(asset, buffer, loader = new GLTFLoade
   if ([...(document.buffers || []), ...(document.images || [])].some(value => 'uri' in value)) {
     throw new Error('외부 파일이 필요한 GLB는 사용할 수 없습니다.');
   }
-  const digest = await crypto.subtle.digest('SHA-256', buffer);
-  const hash = Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, '0')).join('');
+  const hash = await sha256Hex(buffer);
   if (hash !== asset.model_sha256) throw new Error('GLB 해시가 일치하지 않습니다. 파일 전송을 확인하세요.');
   const { scene } = await loader.parseAsync(buffer, '');
   scene.updateMatrixWorld(true);

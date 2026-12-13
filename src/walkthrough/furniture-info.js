@@ -7,9 +7,11 @@ import './furniture-info.css';
 
 const movement = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
 
-export function createFurnitureInfo({ viewport, camera, getActive, eligible, walking, pause, resume, paused, occluders = () => [] }) {
+// onHint(shown): whether the hint shows, so touch walking can offer the same card on a button.
+export function createFurnitureInfo({ viewport, camera, getActive, eligible, walking, pause, resume, paused, occluders = () => [], onHint = () => {} }) {
   const hint = document.createElement('div');
-  hint.id = 'furniture-info-hint'; hint.hidden = true; hint.textContent = 'P 가구 정보 보기';
+  // Key names are <kbd> so a touch-only device can hide them (src/concepts/concepts.css).
+  hint.id = 'furniture-info-hint'; hint.hidden = true; hint.innerHTML = '<kbd>P</kbd> 가구 정보 보기';
   viewport.append(hint);
   const layer = document.createElement('div');
   layer.id = 'furniture-info-layer'; layer.hidden = true;
@@ -20,7 +22,7 @@ export function createFurnitureInfo({ viewport, camera, getActive, eligible, wal
     <a id="furniture-info-link" target="_blank" rel="noopener noreferrer" hidden>판매 사이트에서 보기 <span aria-hidden="true">↗</span></a>
     <p id="furniture-info-owned" hidden>고객 소유 가구이므로 판매하지 않습니다</p>
     <p id="furniture-info-status" role="status" hidden></p>
-    <button id="furniture-info-close" type="button">P 닫고 둘러보기 계속</button>
+    <button id="furniture-info-close" type="button"><kbd>P</kbd> 닫고 둘러보기 계속</button>
     </div></section>`;
   document.body.append(layer);
   const el = id => layer.querySelector(`#furniture-info-${id}`);
@@ -120,14 +122,24 @@ export function createFurnitureInfo({ viewport, camera, getActive, eligible, wal
     if (event.code !== 'KeyP' || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.isComposing ||
         event.target.closest?.('input,textarea,select,[contenteditable="true"]') || !eligible() || !walking()) return;
     event.preventDefault(); event.stopImmediatePropagation();
-    const hit = pick(); if (hit) void open(hit);
+    openTarget();
   }, true);
+  // The furniture in front of the walker, as P opens it (also the touch walking info button).
+  function openTarget() {
+    if (selection || !eligible() || !walking()) return false;
+    const hit = pick(); if (hit) void open(hit);
+    return Boolean(hit);
+  }
+  let hinted = false;
   return {
     get isOpen() { return selection !== null; },
     close,
+    openTarget,
     update() {
-      if (selection) { if (!eligible()) close(); else positionCard(); return; }
-      hint.hidden = !eligible() || !walking() || !pick();
+      if (selection) { if (!eligible()) close(); else positionCard(); }
+      else hint.hidden = !eligible() || !walking() || !pick();
+      const shown = !selection && !hint.hidden;
+      if (shown !== hinted) { hinted = shown; onHint(shown); }
     },
     inspect: () => selection ? { id: selection.item.id, kind: selection.item.kind, productKey: card.dataset.productKey } : null,
     target: () => { const hit = pick(); return hit ? { id: hit.item.id, kind: hit.item.kind } : null; },

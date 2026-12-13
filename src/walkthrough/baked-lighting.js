@@ -1,13 +1,13 @@
 import { BufferAttribute, NearestFilter, NoColorSpace, TextureLoader } from 'three';
 import { applyBakedLightingPolicy, syncBakedLightingPolicy } from './baked-lighting-policy.js';
 import { setBakedRenderData, clearBakedRenderData } from './baked-lighting-geometry.js';
+import { sha256Hex as sha256 } from './sha256.js';
 
 // Vite emits only reviewed lighting artifacts. glob is URL-only: no network work
 // occurs on HOME, map, or a unit that has not been explicitly opened.
 const emitted = (() => { try { return import.meta.glob('../../assets/lighting/indirect-v1/*/*.{png,json,bin}', { query: '?url', import: 'default' }); } catch { return {}; } })();
 const manifestURL = new URL('../../assets/lighting/indirect-v1/manifest.json', import.meta.url).href;
 const pending = new Map(); let manifestPromise;
-const sha256 = async bytes => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(n=>n.toString(16).padStart(2,'0')).join('');
 const url = (id, file) => emitted[`../../assets/lighting/indirect-v1/${id}/${file.split("/").at(-1)}`]?.();
 async function json(resource) { const response=await fetch(resource);if(!response.ok)throw Error(`Lighting data ${response.status}`);return response.json(); }
 async function assets(id) {

@@ -4,6 +4,10 @@
 // the file stay byte for byte. The originals stay in git history.
 //   node tools/house-tours/optimize-glb.mjs <in.glb> <out.glb> [--triangles 40000] [--error 0.01] [--texture 2048]
 // Textures are resized with Pillow (the repo .venv, `--python` to point elsewhere).
+// 2026-12-13: the mobile (iPad/phone) set, next to each original as <name>.mobile.glb:
+//   node tools/house-tours/optimize-glb.mjs --mobile-set [--python .venv/bin/python]
+// keeps every mesh byte for byte and re-encodes textures (pillowMobileEncoder: ≤512 px, JPEG
+// where no alpha is needed).
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -159,11 +163,17 @@ export async function optimizeGlb(bytes, { triangles = 40000, error = 0.01, text
   for (const animation of json.animations ?? []) for (const sampler of animation.samplers) { read.add(sampler.input); read.add(sampler.output); }
   const unknownUse = JSON.stringify(json.extensions ?? {}).includes('accessor') || (json.meshes ?? []).some((m) => m.primitives.some((p) => p.extensions)) || (json.nodes ?? []).some((n) => n.extensions);
   if (!unknownUse) for (const [i, a] of (json.accessors ?? []).entries()) if (!read.has(i) && a.bufferView != null) { delete a.bufferView; delete a.byteOffset; }
-  // Textures larger than `texture` on a side, shrunk in their own format.
+  // Textures larger than `texture` on a side, shrunk in their own format. The encoder also gets
+  // how the materials use each image (imageUses) and may answer { bytes, mimeType } in a new format.
+  const uses = imageUses(json);
   for (const [i, image] of (json.images ?? []).entries()) {
     if (image.bufferView == null || !resizeImage) continue;
-    const resized = resizeImage(chunks[image.bufferView], image.mimeType, texture);
-    if (resized) { report.images.push({ image: i, before: chunks[image.bufferView].length, after: resized.length }); chunks[image.bufferView] = resized; }
+    const result = resizeImage(chunks[image.bufferView], image.mimeType, texture, uses[i]);
+    if (!result) continue;
+    const resized = result instanceof Uint8Array ? result : result.bytes;
+    report.images.push({ image: i, before: chunks[image.bufferView].length, after: resized.length, mimeType: result.mimeType ?? image.mimeType });
+    chunks[image.bufferView] = resized;
+    if (result.mimeType) image.mimeType = result.mimeType;
   }
   // Pack the bufferViews still in use into one new BIN.
   const used = new Set([...(json.accessors ?? []).map((a) => a.bufferView), ...(json.images ?? []).map((im) => im.bufferView)].filter((v) => v != null));
@@ -180,6 +190,72 @@ export async function optimizeGlb(bytes, { triangles = 40000, error = 0.01, text
   for (const im of json.images ?? []) if (im.bufferView != null) im.bufferView = renumber.get(im.bufferView);
   json.buffers = [{ byteLength: out.length }];
   return { bytes: writeGlb(json, out), report };
+}
+
+/**
+ * How the materials use each image: `color` (base colour or emissive, sRGB), `alpha` (the base
+ * colour of a MASK or BLEND material, whose alpha shapes the surface) and `data` (normal,
+ * metallic-roughness, occlusion and extension maps: numbers in channels, not colour).
+ */
+export function imageUses(json) {
+  const uses = (json.images ?? []).map(() => ({ color: false, alpha: false, data: false }));
+  const mark = (info, role) => {
+    const source = info?.index != null ? json.textures?.[info.index]?.source : null;
+    if (source != null && uses[source]) uses[source][role] = true;
+  };
+  for (const material of json.materials ?? []) {
+    const base = material.pbrMetallicRoughness?.baseColorTexture;
+    mark(base, 'color'); mark(material.emissiveTexture, 'color');
+    if ((material.alphaMode ?? 'OPAQUE') !== 'OPAQUE') mark(base, 'alpha');
+    mark(material.pbrMetallicRoughness?.metallicRoughnessTexture, 'data'); mark(material.normalTexture, 'data'); mark(material.occlusionTexture, 'data');
+    // Extension maps (sheen, clearcoat, specular, transmission …): colour maps keep sRGB rules, the rest are data.
+    for (const extension of Object.values(material.extensions ?? {})) {
+      for (const [name, value] of Object.entries(extension ?? {})) if (value?.index != null) mark(value, /colou?rTexture$/i.test(name) ? 'color' : 'data');
+    }
+  }
+  return uses;
+}
+
+/**
+ * Pillow encoder for the mobile (iPad/phone) set: at most `max` px on a side, and
+ *   - a colour map whose alpha the material uses and that has transparent pixels stays PNG
+ *     (JPEG has no alpha); left exactly as it was when it is already small enough,
+ *   - any other colour map becomes JPEG quality 85 (4:2:0, like a photo),
+ *   - normal, metallic-roughness and occlusion maps become JPEG quality 90 without chroma
+ *     subsampling (4:4:4): their channels are separate numbers (normal X/Y, roughness, metal),
+ *     so subsampling would blur one into the other, while 4:4:4 keeps each channel per pixel.
+ * Returns { bytes, mimeType } or null to keep the image as it is.
+ */
+export function pillowMobileEncoder(python) {
+  const dir = mkdtempSync(join(tmpdir(), 'glb-mobile-'));
+  const script = `import sys
+from PIL import Image
+src,dst,m,color,alpha,data=sys.argv[1],sys.argv[2],int(sys.argv[3]),sys.argv[4]=="1",sys.argv[5]=="1",sys.argv[6]=="1"
+im=Image.open(src);im.load();icc=im.info.get("icc_profile")
+if im.mode not in ("RGB","RGBA","L"): im=im.convert("RGBA" if "A" in im.mode or "transparency" in im.info else "RGB")
+cut=alpha and not data and "A" in im.mode and im.getchannel("A").getextrema()[0]<255
+big=max(im.size)>m
+if cut and not big: sys.exit(3)
+if big:
+  s=m/max(im.size);im=im.resize((max(1,round(im.width*s)),max(1,round(im.height*s))),Image.LANCZOS)
+extra={"icc_profile":icc} if icc else {}
+if cut:
+  im.save(dst,format="PNG",optimize=True,**extra);print("image/png")
+else:
+  if im.mode not in ("RGB","L"): im=im.convert("RGB")
+  im.save(dst,format="JPEG",quality=90 if data else 85,subsampling=0 if data else 2,optimize=True,**extra);print("image/jpeg")
+`;
+  const encode = (bytes, mimeType, max, use = { color: true, alpha: false, data: false }) => {
+    if (!['image/png', 'image/jpeg'].includes(mimeType)) return null;
+    const input = join(dir, 'in.img'), output = join(dir, 'out.img');
+    writeFileSync(input, bytes);
+    const run = spawnSync(python, ['-I', '-c', script, input, output, String(max), use.color ? '1' : '0', use.alpha ? '1' : '0', use.data ? '1' : '0'], { encoding: 'utf8' });
+    if (run.status === 3) return null;
+    if (run.status !== 0) throw new Error(`mobile texture encode failed (${python}): ${run.error?.message ?? run.stderr}`);
+    return { bytes: new Uint8Array(readFileSync(output)), mimeType: run.stdout.trim() };
+  };
+  encode.dispose = () => rmSync(dir, { recursive: true, force: true });
+  return encode;
 }
 
 /** Pillow resize keeping the format; null when the image is already small enough. */
@@ -200,15 +276,47 @@ export function pillowResizer(python) {
   return resize;
 }
 
+/** The mobile copy of one GLB: textures through `encode` at most `texture` px, geometry untouched. */
+export async function mobileGlb(bytes, encode, { texture = 512 } = {}) {
+  // No triangle budget: the mesh, its accessors and so its exact product size stay as they are.
+  return optimizeGlb(bytes, { triangles: Infinity, texture, resizeImage: encode });
+}
+
+/** Every 집들이 GLB a tour loads (TOUR_MODELS and TOUR_PARTS), as file paths. */
+export async function tourGlbFiles() {
+  const { TOUR_MODELS, TOUR_PARTS } = await import('../../src/concepts/tour-furniture.js');
+  return [...new Set([...Object.values(TOUR_MODELS), ...Object.values(TOUR_PARTS)].map((definition) => fileURLToPath(definition.url)))].sort();
+}
+export const mobilePath = (path) => path.replace(/\.glb$/, '.mobile.glb');
+
 if (process.argv[1]?.endsWith('optimize-glb.mjs')) {
-  const [input, output, ...rest] = process.argv.slice(2);
-  if (!input || !output) { console.error('usage: optimize-glb.mjs <in.glb> <out.glb> [--triangles N] [--error E] [--texture PX] [--flags Permissive] [--uv-weight W] [--python PATH]'); process.exit(2); }
+  const args = process.argv.slice(2), mobileSet = args[0] === '--mobile-set';
+  const [input, output, ...rest] = mobileSet ? [null, null, ...args.slice(1)] : args;
+  if (!mobileSet && (!input || !output)) {
+    console.error('usage: optimize-glb.mjs <in.glb> <out.glb> [--triangles N] [--error E] [--texture PX] [--flags Permissive] [--uv-weight W] [--mobile] [--python PATH]');
+    console.error('       optimize-glb.mjs --mobile-set [--texture 512] [--python PATH]   (every 집들이 GLB → <name>.mobile.glb)');
+    process.exit(2);
+  }
   const option = (name, fallback) => { const i = rest.indexOf(`--${name}`); return i >= 0 ? rest[i + 1] : fallback; };
   const python = option('python', fileURLToPath(new URL('../../.venv/bin/python', import.meta.url)));
-  const resizeImage = pillowResizer(python);
+  const mobile = mobileSet || rest.includes('--mobile');
+  const resizeImage = mobile ? pillowMobileEncoder(python) : pillowResizer(python);
+  const mb = (n) => +(n / 1e6).toFixed(2);
   try {
-    const { bytes, report } = await optimizeGlb(readFileSync(input), { triangles: Number(option('triangles', 40000)), error: Number(option('error', 0.01)), texture: Number(option('texture', 2048)), resizeImage, flags: option('flags', '').split(',').filter(Boolean), uvWeight: Number(option('uv-weight', 1)) });
-    writeFileSync(output, bytes);
-    console.log(JSON.stringify({ input, output, ...report, mbBefore: +(readFileSync(input).length / 1048576).toFixed(2), mbAfter: +(bytes.length / 1048576).toFixed(2) }));
+    if (mobileSet) {
+      let before = 0, after = 0;
+      for (const file of await tourGlbFiles()) {
+        const source = readFileSync(file), { bytes } = await mobileGlb(source, resizeImage, { texture: Number(option('texture', 512)) });
+        writeFileSync(mobilePath(file), bytes); before += source.length; after += bytes.length;
+        console.log(JSON.stringify({ file: mobilePath(file), mbBefore: mb(source.length), mbAfter: mb(bytes.length) }));
+      }
+      console.log(JSON.stringify({ files: (await tourGlbFiles()).length, mbBefore: mb(before), mbAfter: mb(after) }));
+    } else {
+      const options = mobile ? { triangles: Infinity, texture: Number(option('texture', 512)) }
+        : { triangles: Number(option('triangles', 40000)), error: Number(option('error', 0.01)), texture: Number(option('texture', 2048)), flags: option('flags', '').split(',').filter(Boolean), uvWeight: Number(option('uv-weight', 1)) };
+      const { bytes, report } = await optimizeGlb(readFileSync(input), { ...options, resizeImage });
+      writeFileSync(output, bytes);
+      console.log(JSON.stringify({ input, output, ...report, mbBefore: mb(readFileSync(input).length), mbAfter: mb(bytes.length) }));
+    }
   } finally { resizeImage.dispose(); }
 }

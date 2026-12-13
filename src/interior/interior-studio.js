@@ -93,6 +93,7 @@ export function createInteriorStudio(hooks) {
           ${Object.entries(PARTITION_TYPES).map(([id, t]) => `<button type="button" role="radio" data-type="${id}" aria-checked="${id === 'drywall'}"><span class="ix-type-swatch ix-type-${id}"></span><strong>${t.label}</strong><em data-price="${t.priceCode}"></em></button>`).join('')}
         </div>
         <label class="ix-check"><input type="checkbox" id="ix-door"> 문 개구부 포함</label>
+        <label class="ix-check" title="키보드에서는 Shift를 누른 채 그려도 됩니다"><input type="checkbox" id="ix-free-angle"> 자유 각도 (15° 단위)</label>
       </div>
       <div id="ix-selection" class="ix-card" hidden></div>
       <h3 class="ix-subhead">변경 내역 <span id="ix-structure-count"></span></h3>
@@ -490,6 +491,16 @@ export function createInteriorStudio(hooks) {
   }
   function rotateFurniture(id = fnSelected) { const item = fnItem(id); if (!item) return; record(); fnApi().move(id, { angle: (item.angle + Math.PI / 2) % (Math.PI * 2) }); afterFurniture({ estimate: false }); }
   function removeFurniture(id = fnSelected) { const item = fnItem(id); if (!item) return; record(); fnApi().remove(id); if (fnSelected === id) fnSelected = null; status(`${eul(item.title)} 뺐어요.`); afterFurniture(); }
+  // On-screen nudge (the arrow keys; touch has none): 5 cm a tap, 1 cm with the 1 cm switch (Shift).
+  let nudgeFine = false;
+  const NUDGE = { left: [-1, 0, '왼쪽'], up: [0, -1, '위쪽'], down: [0, 1, '아래쪽'], right: [1, 0, '오른쪽'] };
+  function nudgeButtons() {
+    const step = nudgeFine ? 1 : 5;
+    return el('div', { class: 'ix-nudge', role: 'group', 'aria-label': '미세 이동' },
+      ...Object.entries(NUDGE).map(([direction, [dx, dz, name]]) => el('button', { type: 'button', 'data-nudge': direction, 'aria-label': `${name}으로 ${step}cm`, text: { left: '←', up: '↑', down: '↓', right: '→' }[direction],
+        onclick: () => nudgeFurniture(dx * step / 100, dz * step / 100) })),
+      el('button', { type: 'button', id: 'ix-nudge-fine', 'aria-pressed': String(nudgeFine), text: '1cm', title: '1cm씩 옮기기 (키보드: Shift+방향키)', onclick: () => { nudgeFine = !nudgeFine; renderFurniturePanel(); } }));
+  }
   function nudgeFurniture(dx, dz) { const item = fnItem(fnSelected); if (!item) return; record(); fnApi().move(item.id, { x: +(item.x + dx).toFixed(3), z: +(item.z + dz).toFixed(3) }); afterFurniture(); }
   // 집들이 가구는 처음부터 받지 않으므로(12/6) 가구 목록을 처음 열 때 받고, 끝나면 목록을 다시 그린다.
   let catalogPrepared = null;
@@ -535,7 +546,7 @@ export function createInteriorStudio(hooks) {
       card.append(el('span', { class: 'ix-eyebrow', text: roomName(api.roomOf(item)) }), el('strong', { text: item.title }),
         el('p', { text: `${Math.round(item.width * 100)} × ${Math.round(item.depth * 100)} cm ${product.owned ? '고객 소유' : product.price == null ? '가격 확인' : won(product.price)}` }));
       if (warnings.length) card.append(el('p', { class: 'ix-caution', text: warnings[0].replace(/\s*\([^)]*\)\s*$/, '') }));
-      card.append(el('div', { class: 'ix-row' }, el('button', { type: 'button', text: '↻ 회전', onclick: () => rotateFurniture() }), el('button', { type: 'button', class: 'ix-danger', text: '빼기', onclick: () => removeFurniture() })));
+      card.append(el('div', { class: 'ix-row' }, el('button', { type: 'button', text: '↻ 회전', onclick: () => rotateFurniture() }), el('button', { type: 'button', class: 'ix-danger', text: '빼기', onclick: () => removeFurniture() })), nudgeButtons());
     }
   }
   function furnitureQuantities() {
@@ -895,7 +906,8 @@ export function createInteriorStudio(hooks) {
       const p = planPoint(event);
       if (tool === 'build' && !draft) { hoverPoint = snapToFaces(p); renderPlan(); return; }
       if (draft?.kind === 'build') {
-        const end = snapPoint(draft.a, p, { free: event.shiftKey }), snapped = snapToFaces(end);
+        // Free angle: Shift on a keyboard, or the on-screen switch (touch has no Shift).
+        const end = snapPoint(draft.a, p, { free: event.shiftKey || $('#ix-free-angle').checked }), snapped = snapToFaces(end);
         // Face snapping must not break the orthogonal constraint.
         draft.b = Math.abs(end[0] - draft.a[0]) < 1e-6 ? [draft.a[0], snapped[1]] : Math.abs(end[1] - draft.a[1]) < 1e-6 ? [snapped[0], draft.a[1]] : end;
         renderPlan(); syncGhosts(); return;
@@ -993,19 +1005,35 @@ export function createInteriorStudio(hooks) {
   }
   const floorPoint = event => { const ray = new THREE.Raycaster(); ray.setFromCamera(ndc(event), camera); return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3()); };
   let fn3d = null;
+  const pointers = new Set(); // fingers (or the mouse) down on the 3D view
+  // A furniture drag holds the view still by turning off orbit rotation and panning, not the whole
+  // OrbitControls: it still counts the finger, so a second finger makes a pinch zoom (iPad).
+  // drop: commit a moved piece where it is (finger lifted, or a second finger started a pinch).
+  function endFurnitureDrag({ drop = true } = {}) {
+    const d = fn3d; if (!d) return;
+    fn3d = null; orbit.enableRotate = d.orbit.rotate; orbit.enablePan = d.orbit.pan;
+    if (!drop) { afterFurniture(); return; }
+    if (d.moved) { const item = fnItem(d.id); if (item) fnApi().move(d.id, { x: item.x, z: item.z }, true); status(`${eul(item?.title ?? '가구')} 옮겼어요.`); afterFurniture(); }
+  }
   // Capture phase: claim the drag before OrbitControls starts rotating.
   renderer.domElement.addEventListener('pointerdown', event => {
-    if (!active || tab !== 'furniture' || event.button !== 0) return;
+    pointers.add(event.pointerId);
+    // A second finger: the gesture is a pinch, not a drag. Restored before OrbitControls sees it.
+    if (fn3d && event.pointerId !== fn3d.pointerId) { endFurnitureDrag(); return; }
+    if (!active || tab !== 'furniture' || event.button !== 0 || pointers.size > 1) return;
     const id = pickFurniture(event), point = id && floorPoint(event);
     if (!id || !point) return;
     const item = fnItem(id);
-    orbit.enabled = false; fn3d = { id, dx: item.x - point.x, dz: item.z - point.z, start: [event.clientX, event.clientY], moved: false };
+    fn3d = { id, pointerId: event.pointerId, dx: item.x - point.x, dz: item.z - point.z, start: [event.clientX, event.clientY], moved: false, orbit: { rotate: orbit.enableRotate, pan: orbit.enablePan } };
+    orbit.enableRotate = false; orbit.enablePan = false;
     renderer.domElement.setPointerCapture(event.pointerId); selectFurniture(id);
   }, { capture: true });
   let downAt = null, moveFrame = 0, lastMove = null;
-  renderer.domElement.addEventListener('pointerdown', event => { if (active && event.button === 0) downAt = [event.clientX, event.clientY]; });
+  // A tap is one finger; the fingers of a pinch never select or paint anything.
+  renderer.domElement.addEventListener('pointerdown', event => { if (active && event.button === 0) downAt = pointers.size > 1 ? null : [event.clientX, event.clientY]; });
   renderer.domElement.addEventListener('pointermove', event => {
     if (!active) return;
+    if (fn3d && event.pointerId !== fn3d.pointerId) return;
     if (fn3d) {
       if (!fn3d.moved && Math.hypot(event.clientX - fn3d.start[0], event.clientY - fn3d.start[1]) < 4) return;
       const point = floorPoint(event); if (!point) return;
@@ -1040,13 +1068,17 @@ export function createInteriorStudio(hooks) {
     });
   });
   renderer.domElement.addEventListener('pointerleave', () => { showTooltip(''); if (armed) finishes.clearPreview(); if (hover) { hover = null; syncGhosts(); renderPlan(); } if (fnHover && !fn3d) { fnHover = null; syncFurnitureGhost(); renderPlan(); } });
-  renderer.domElement.addEventListener('pointercancel', () => { if (fn3d) { fn3d = null; orbit.enabled = true; afterFurniture(); } });
+  renderer.domElement.addEventListener('pointercancel', event => { pointers.delete(event.pointerId); downAt = null; if (fn3d) endFurnitureDrag({ drop: false }); });
+  // A finger lifted off the view (no pointer capture) still stops counting.
+  for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, event => pointers.delete(event.pointerId));
   renderer.domElement.addEventListener('pointerup', event => {
+    const fingers = pointers.size; pointers.delete(event.pointerId);
     if (fn3d) {
-      const d = fn3d; fn3d = null; orbit.enabled = true; downAt = null;
-      if (d.moved) { const item = fnItem(d.id); if (item) fnApi().move(d.id, { x: item.x, z: item.z }, true); status(`${eul(item?.title ?? '가구')} 옮겼어요.`); afterFurniture(); }
+      if (event.pointerId !== fn3d.pointerId) return;
+      endFurnitureDrag(); downAt = null;
       return;
     }
+    if (fingers > 1) { downAt = null; return; }
     if (!active || !downAt || Math.hypot(event.clientX - downAt[0], event.clientY - downAt[1]) > 5) { downAt = null; return; }
     downAt = null;
     if (tab === 'furniture') { const id = pickFurniture(event); fnSelected = id; afterFurniture({ estimate: false }); return; }

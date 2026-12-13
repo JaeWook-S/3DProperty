@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { sha256Hex } from './sha256.js';
 import chair from '../../assets/furniture/cc0/modern-arm-chair-01/manifest.json' with { type: 'json' };
 import sofa from '../../assets/furniture/cc0/sofa-02/manifest.json' with { type: 'json' };
 import coffeeTable from '../../assets/furniture/cc0/modern-coffee-table-01/manifest.json' with { type: 'json' };
@@ -46,8 +47,7 @@ export async function decodeCatalogFurniture(id, buffer, loader = new GLTFLoader
       view.getUint32(16, true) !== 0x4e4f534a || view.getUint32(12, true) > buffer.byteLength - 20) {
     throw new Error('올바른 GLB 2.0 가구 파일이 아닙니다.');
   }
-  const digest = await crypto.subtle.digest('SHA-256', buffer);
-  const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+  const hash = await sha256Hex(buffer);
   if (hash !== asset.model_sha256) throw new Error('가구 파일 해시가 일치하지 않습니다.');
   const doc = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 20, view.getUint32(12, true))));
   if ([...(doc.buffers || []), ...(doc.images || [])].some(value => 'uri' in value)) {
