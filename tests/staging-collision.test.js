@@ -136,8 +136,11 @@ test('collision shapes are prepared in short slices, and the first walk step the
     staging.rebuild();
     await staging.whenPrepared();
   } finally { timer.restore(); }
+  // A slice works ~5 ms; 50 ms leaves room for other test files running at the same time (one
+  // piece built in one go took ~450 ms here).
   const longest = Math.max(...timer.durations);
-  assert.ok(longest < 25, `the longest slice took ${longest.toFixed(0)} ms`);
+  assert.ok(longest < 50, `the longest slice took ${longest.toFixed(0)} ms`);
+  assert.ok(timer.durations.length > 20, `the work was split into ${timer.durations.length} slices`);
   assert.deepEqual(staging.inspectCollision(), { ready: 2, waiting: 0 });
   const start = performance.now();
   assert.ok(staging.capsuleIntersect(body(0, 0.6)), 'the sculpture blocks');
