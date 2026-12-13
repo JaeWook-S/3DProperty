@@ -1,6 +1,15 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
+// The furniture of a plan's own model (112A, 168C: sofa, coffee table, ...) as rendered ahead for
+// 인테리어 → 가구 (tools/house-tours/render-furniture-thumbnails.mjs), by plan (variant key) and kind.
+const PLAN_THUMBNAILS = (() => { try { return import.meta.glob('../../assets/furniture/plan-thumbnails/*/*.webp', { eager: true, query: '?url', import: 'default' }); } catch { return null; } })();
+/** A plan's own piece's list thumbnail, or null when there is none (the list then renders it). */
+export function planThumbnailUrl(variant, kind) {
+  const url = PLAN_THUMBNAILS?.[`../../assets/furniture/plan-thumbnails/${variant}/${kind}.webp`];
+  return url ? new URL(url, import.meta.url).href : null;
+}
+
 // Render the selected model itself; geometry, materials and the walking renderer stay unchanged.
 // The 집들이 pieces' list thumbnails are rendered ahead with this (tools/house-tours/
 // render-furniture-thumbnails.mjs: a smaller WebP); in the page it renders the rest (480×320 PNG).

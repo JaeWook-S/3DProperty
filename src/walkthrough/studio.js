@@ -34,6 +34,7 @@ import { KIT_KINDS, buildFurniture } from '../concepts/kit.js';
 import { FURNITURE, expandSaved } from '../concepts/furniture-spec.js';
 import { installTourTemplates, tourCatalogKind, loadTourFurniture, tourFurnitureNames, TOUR_MODELS, tourThumbnailUrl, tourModelLoaded, tourModelReady } from '../concepts/tour-furniture.js';
 import { TOUR_FURNITURE_SPECS } from '../concepts/tour-furniture-spec.js';
+import { planThumbnailUrl } from './furniture-thumbnail.js';
 import { themeFinishes168c } from '../interior/theme-finishes.js';
 
 const catalogByKind=new Map(CATALOG_FURNITURE.map(asset=>[asset.kind,asset]));
@@ -905,7 +906,8 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
       kinds(){
         const staging=current().staging;ensureKitTemplates(staging);
         const card=(kind,source)=>({kind,title:source.title.replace(/^(안방|서쪽|가운데|동쪽|작은 방 \d) /,''),group:source.group,width:source.width,depth:source.depth,catalog:false});
-        return [...[...staging.templates].filter(([kind])=>!catalogByKind.has(kind)&&!KIT_KINDS.includes(kind)&&!TOUR_MODELS[kind]).map(([kind,source])=>card(kind,source)),
+        // The plan's own pieces (and generated ones) are loaded already; a plan's have a thumbnail rendered ahead too.
+        return [...[...staging.templates].filter(([kind])=>!catalogByKind.has(kind)&&!KIT_KINDS.includes(kind)&&!TOUR_MODELS[kind]).map(([kind,source])=>({...card(kind,source),preview:planThumbnailUrl(current().key,kind)??undefined})),
         ...Object.keys(TOUR_MODELS).filter(kind=>tourCatalogKind(kind)===kind).map(kind=>{
           const source=staging.templates.get(kind),spec=TOUR_FURNITURE_SPECS[kind];
           return {...card(kind,source??{title:spec.title,width:spec.w,depth:spec.d}),preview:tourThumbnailUrl(kind)??undefined,download:!source&&!tourModelReady(kind)};

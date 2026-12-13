@@ -475,3 +475,21 @@ test('every listed 집들이 piece has a small list thumbnail', async () => {
   assert.ok(total < 300000, `${total} bytes in all`);
   assert.equal(tourThumbnailUrl('sofa3'), null, 'kit and catalog kinds have none');
 });
+
+// The furniture a plan's own model carries (staging_kind in the GLB: 112A, 168C) is listed by a
+// thumbnail rendered ahead too, one per plan and kind.
+test('every plan with its own furniture has a list thumbnail for each kind', async () => {
+  const fs = await import('node:fs');
+  const source = fs.readFileSync(new URL('../src/walkthrough/variants.js', import.meta.url), 'utf8');
+  const plans = [...source.matchAll(/'([a-z0-9-]+)':\s*\{[^}]*?url:\s*new URL\('\.\.\/\.\.\/([^']+\.glb)'/g)].map(([, key, file]) => ({ key, file }));
+  assert.ok(plans.length >= 4, JSON.stringify(plans));
+  for (const { key, file } of plans) {
+    const glb = fs.readFileSync(new URL(`../${file}`, import.meta.url));
+    const json = glb.subarray(20, 20 + glb.readUInt32LE(12)).toString('utf8');
+    const kinds = [...new Set([...json.matchAll(/"staging_kind":"([^"]+)"/g)].map(([, kind]) => kind))].sort();
+    const dir = new URL(`../assets/furniture/plan-thumbnails/${key}/`, import.meta.url);
+    const files = fs.existsSync(dir) ? fs.readdirSync(dir).map((name) => name.replace(/\.webp$/, '')).sort() : [];
+    assert.deepEqual(files, kinds, key);
+    for (const name of files) assert.ok(fs.statSync(new URL(`${name}.webp`, dir)).size < 20000, `${key}/${name}`);
+  }
+});
