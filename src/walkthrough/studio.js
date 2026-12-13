@@ -32,7 +32,7 @@ import { planSegments, planWindows } from '../natural-language/command-format.js
 import { FINISHES } from '../interior/finish-catalog.js';
 import { KIT_KINDS, buildFurniture } from '../concepts/kit.js';
 import { FURNITURE, expandSaved } from '../concepts/furniture-spec.js';
-import { installTourTemplates, tourCatalogKind, loadTourFurniture, tourFurnitureNames, TOUR_MODELS, tourThumbnailUrl, tourModelLoaded } from '../concepts/tour-furniture.js';
+import { installTourTemplates, tourCatalogKind, loadTourFurniture, tourFurnitureNames, TOUR_MODELS, tourThumbnailUrl, tourModelLoaded, tourModelReady } from '../concepts/tour-furniture.js';
 import { TOUR_FURNITURE_SPECS } from '../concepts/tour-furniture-spec.js';
 import { themeFinishes168c } from '../interior/theme-finishes.js';
 
@@ -908,7 +908,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
         return [...[...staging.templates].filter(([kind])=>!catalogByKind.has(kind)&&!KIT_KINDS.includes(kind)&&!TOUR_MODELS[kind]).map(([kind,source])=>card(kind,source)),
         ...Object.keys(TOUR_MODELS).filter(kind=>tourCatalogKind(kind)===kind).map(kind=>{
           const source=staging.templates.get(kind),spec=TOUR_FURNITURE_SPECS[kind];
-          return {...card(kind,source??{title:spec.title,width:spec.w,depth:spec.d}),preview:tourThumbnailUrl(kind)??undefined,download:!source};
+          return {...card(kind,source??{title:spec.title,width:spec.w,depth:spec.d}),preview:tourThumbnailUrl(kind)??undefined,download:!source&&!tourModelReady(kind)};
         }),
         ...CATALOG_FURNITURE.map(asset=>({kind:asset.kind,catalogId:asset.id,title:asset.title,preview:asset.previewUrl,width:asset.dimensions_m.width,depth:asset.dimensions_m.depth,catalog:true}))];},
       roomOf:i=>placementRoom(i).id,
@@ -977,7 +977,9 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     return {id:r.id,name:r.name_ko||r.name||r.id,kind:r.kind??null,center,bounds:r.bounds_m??null,polygon:r.polygon_m??null,
       source:r.source_room_id??null,sourceName:src?(src.name_ko||src.name||src.id):null};
   });
-  const cortexKinds=()=>(hooks.furniture?.kinds?.()??[]).map(k=>({kind:k.kind,title:k.title,width:k.width??null,depth:k.depth??null}));
+  // Pieces placed without a download first (12/13): "의자 놔줘" takes a loaded 집들이 chair, as before
+  // the furniture list showed pieces that are not loaded yet.
+  const cortexKinds=()=>(hooks.furniture?.kinds?.()??[]).sort((a,b)=>Number(Boolean(a.download))-Number(Boolean(b.download))).map(k=>({kind:k.kind,title:k.title,width:k.width??null,depth:k.depth??null}));
   const cortexFinishes=()=>FINISHES.map(f=>({id:f.id,label:f.name,surfaces:f.surfaces}));
   const cortexModes=['overview','interior'];
   // Whether the customer keeps Cortex AI on (the button turns it on, × off; 12/8). Screens that

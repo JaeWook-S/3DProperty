@@ -97,3 +97,23 @@ test('the furniture list shows every piece at once from thumbnails and downloads
   await expect(page.locator('#ix-fn-grid .ix-card-furniture[data-kind="cmTeepee"]')).not.toHaveAttribute('aria-busy', 'true');
   expect(errors).toEqual([]);
 });
+
+// Cortex AI places a piece the home already has loaded when one fits (a 집들이's chair), as before
+// the list showed pieces that are not loaded yet: "의자 놔줘" downloads nothing.
+test('Cortex AI prefers a loaded piece: adding a chair after a 집들이 downloads no GLB', async ({ page }) => {
+  test.setTimeout(300000);
+  const errors = []; page.on('pageerror', (error) => errors.push(error.message));
+  await openHome(page);
+  await page.evaluate(() => window.__concepts.apply('hotel-minimal', 'greige-terracotta', { tour: 'hotel-condo' }));
+  await expect.poll(() => page.evaluate(() => window.__concepts.state().applied?.tour), { timeout: 180000 }).toBe('hotel-condo');
+  const glbs = [];
+  page.on('request', (request) => { const path = new URL(request.url()).pathname; if (path.endsWith('.glb')) glbs.push(path); });
+  const before = await page.evaluate(() => window.__studio.inspect().items.filter((item) => !item.deleted).length);
+  await page.locator('#mode-cortex').tap();
+  await page.locator('.nl-input').fill('거실에 의자 놔줘');
+  await page.locator('.nl-send').tap();
+  await expect(page.locator('.nl-log li.nl-msg').last()).toContainText('적용했어요', { timeout: 60000 });
+  await expect.poll(() => page.evaluate(() => window.__studio.inspect().items.filter((item) => !item.deleted).length)).toBe(before + 1);
+  expect(glbs).toEqual([]);
+  expect(errors).toEqual([]);
+});
