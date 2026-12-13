@@ -73,16 +73,26 @@ async function step(name, run, { settle = SETTLE_MS } = {}) {
   if (profiling) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start'); }
   const started = Date.now();
   await run();
+  // What happened while the user acted (the gesture, the tap and its response) and what ran in the
+  // idle time after it (background work such as warm-ups) are reported apart.
+  const during = await gl();
+  await page.evaluate(() => { window.__perf.end = performance.now(); });
   await sleep(settle);
   if (profiling) { const { profile } = await cdp.send('Profiler.stop'); console.log(name, JSON.stringify(summarize(profile))); }
   const wall = Date.now() - started;
   const perf = await page.evaluate(() => {
-    const tasks = window.__perf.tasks.filter(([start]) => start >= window.__perf.start).map(([, duration]) => duration);
-    const gaps = window.__perf.frames.filter(([start]) => start >= window.__perf.start).map(([, gap]) => gap).sort((a, b) => b - a);
-    return { longTasks: tasks.length, longTaskMs: Math.round(tasks.reduce((a, b) => a + b, 0)), longestTask: Math.round(Math.max(0, ...tasks)), frameGaps: gaps.slice(0, 3).map(Math.round), frames: gaps.length };
+    const { start, end } = window.__perf;
+    const tasks = window.__perf.tasks.filter(([at]) => at >= start), inside = tasks.filter(([at]) => at < end).map(([, duration]) => duration);
+    const all = tasks.map(([, duration]) => duration);
+    const gaps = window.__perf.frames.filter(([at]) => at >= start).map(([, gap]) => gap).sort((a, b) => b - a);
+    const sum = (list) => Math.round(list.reduce((a, b) => a + b, 0));
+    return { longTasks: all.length, longTaskMs: sum(all), longestTask: Math.round(Math.max(0, ...all)),
+      duringTasks: inside.length, duringTaskMs: sum(inside), duringLongest: Math.round(Math.max(0, ...inside)),
+      frameGaps: gaps.slice(0, 3).map(Math.round), frames: gaps.length };
   });
   const after = await gl();
   const row = { name, wallMs: wall, ...perf, programs: `${before.programs}→${after.programs}`, newPrograms: after.programs - before.programs,
+    duringPrograms: during.programs - before.programs, duringTextures: during.textures - before.textures,
     textures: `${before.textures}→${after.textures}`, newTextures: after.textures - before.textures, heapMB: after.heapMB,
     glbMB: +(bytes.glb / 1e6).toFixed(1), glbFiles: bytes.glbFiles, imageKB: Math.round(bytes.image / 1e3) };
   results.push(row);
