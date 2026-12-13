@@ -54,6 +54,7 @@ const gl = () => page.evaluate(() => {
   const info = window.__surfaceMaterials?.renderer.info;
   return { programs: info?.programs?.length ?? 0, textures: info?.memory.textures ?? 0, geometries: info?.memory.geometries ?? 0, heapMB: Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1e6) };
 });
+// One CDP session sends every touch (a touch left open by another session confuses the page's gestures).
 async function fingers() {
   const send = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
   return { down: (...p) => send('touchStart', p), move: (...p) => send('touchMove', p), up: () => send('touchEnd', []) };
@@ -91,10 +92,11 @@ async function step(name, run, { settle = SETTLE_MS } = {}) {
       frameGaps: gaps.slice(0, 3).map(Math.round), frames: gaps.length };
   });
   const after = await gl();
-  const row = { name, wallMs: wall, ...perf, programs: `${before.programs}→${after.programs}`, newPrograms: after.programs - before.programs,
+  const row = { name, wallMs: wall, ...perf, ...(turned === null ? {} : { turned }), programs: `${before.programs}→${after.programs}`, newPrograms: after.programs - before.programs,
     duringPrograms: during.programs - before.programs, duringTextures: during.textures - before.textures,
     textures: `${before.textures}→${after.textures}`, newTextures: after.textures - before.textures, heapMB: after.heapMB,
     glbMB: +(bytes.glb / 1e6).toFixed(1), glbFiles: bytes.glbFiles, imageKB: Math.round(bytes.image / 1e3) };
+  turned = null;
   results.push(row);
   console.log(JSON.stringify(row));
   return row;
@@ -133,6 +135,7 @@ function summarize(profile) {
   const longest = stretches.sort((a, b) => b.ms - a.ms).slice(0, 5).map((s) => ({ ms: Math.round(s.ms), entries: brief(s.entries), leaves: brief(s.leaves) }));
   return { self: top(self), total: top(total), longest };
 }
+let turned = null;
 async function orbit(ms = 3000) {
   const touch = await fingers();
   // A point the canvas itself receives (a floating panel such as Cortex AI may cover the middle).
@@ -144,13 +147,16 @@ async function orbit(ms = 3000) {
     }
     throw new Error('the 3D view is covered');
   });
-  const from = await page.evaluate(() => window.__surfaceMaterials.camera.position.toArray());
+  const pose = () => page.evaluate(() => [...window.__surfaceMaterials.camera.position.toArray(), ...window.__surfaceMaterials.camera.quaternion.toArray()]);
+  const from = await pose();
   await touch.down([cx, cy]);
   const start = Date.now();
   for (let i = 0; Date.now() - start < ms; i++) { await touch.move([cx + 160 * Math.sin(i / 12), cy + 40 * Math.sin(i / 20)]); await sleep(33); }
   await touch.up();
-  const to = await page.evaluate(() => window.__surfaceMaterials.camera.position.toArray());
-  if (Math.hypot(to[0] - from[0], to[2] - from[2]) < 0.05) throw new Error('the orbit did not turn the view');
+  // Seen from straight above (the plan's top view) turning moves the camera hardly at all: compare its direction too.
+  const to = await pose(), turn = 2 * Math.acos(Math.min(1, Math.abs(from[3] * to[3] + from[4] * to[4] + from[5] * to[5] + from[6] * to[6])));
+  // Reported with the step: a view that did not turn drew nothing, so its numbers say nothing.
+  turned = Math.hypot(to[0] - from[0], to[2] - from[2]) >= 0.05 || turn >= 0.05;
 }
 async function walk(ms = 3000) {
   await tap('#mode-tour');
@@ -202,6 +208,8 @@ console.log(JSON.stringify({ quality: await page.evaluate(() => window.__walkthr
 const cold = {}, warm = {};
 cold.apply = await step('(a) 집들이 적용 hotel-condo', () => apply());
 cold.orbit = await step('(a) 첫 한 손가락 회전 3초', () => orbit());
+// The same gesture again right away: the warm reference for an orbit.
+cold.orbitAgain = await step('(a) 바로 이어 두 번째 회전 3초', () => orbit());
 cold.walk = await step('(a) 첫 걷기 3초', () => walk());
 await leaveWalk();
 cold.furniture = await step('(b) 인테리어 → 가구 탭', () => furnitureTab(), { settle: 3000 });
