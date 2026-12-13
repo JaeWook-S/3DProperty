@@ -1068,6 +1068,24 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     inspect:()=>({layoutScope:layoutState.current,layoutEpoch:layoutState.epoch,storageKey:key(),siteBuilt:tower.built,serviceSelection,mode,roomId,placeId,selection,floor,contextView,cutaway:tower.inspectCutaway(),rendererLocalClipping:renderer.localClippingEnabled,contextCamera:{position_m:camera.position.toArray(),target_m:orbit.target.toArray()},visibleBuildings:tower.buildings.filter(b=>b.tower.visible).map(b=>b.id),buildingPresentation:tower.buildings.map(b=>({id:b.id,opacity:b.material.opacity,depthWrite:b.material.depthWrite})),buildingId:tower.selected.id,buildingCount:tower.buildings.length,siteAppearance:{environment:tower.appearance.state,facadeWindows:tower.buildings.reduce((sum,b)=>sum+b.facade.userData.windowCount,0)},building:{id:tower.selected.id,floors:tower.selected.floors,height_m:tower.selected.height_m,floorHeight_m:tower.floorHeight(tower.selected,floor)},allowOverlap,exteriorVisible:exterior.group.visible,warnings:current().staging.items.filter(i=>!i.deleted).map(i=>({id:i.id,messages:warnings(i)})),items:current().staging.snapshot(),positions:current().staging.items.map(i=>({id:i.id,position:i.group.position.toArray(),rotation:i.group.rotation.y,visible:i.group.visible}))}),
     selectRoom:chooseRoom,setMode,moveSelected,setLighting:exterior.setLighting,
     get appearanceMode(){return mode==='interior'?interior.appearanceMode:mode;},
+    // The views the user can open next from here, the current one first, for the shader warm-up
+    // (src/walkthrough/prewarm.js), by what decides their shaders: the lighting (둘러보기's, or the
+    // plan's), the clipping plane (plan, 꾸미기 and 인테리어 cut the walls; 둘러보기 and 인테리어's inside
+    // view do not) and the window views. 인테리어 sets its own plane (interior-studio.js setClip).
+    prewarmViews(){
+      if(!current()||mode==='complex')return [];
+      const views=[mode,'tour','interior'].map(view=>{
+        const inside=view==='tour'||(view==='interior'&&interior.appearanceMode==='tour');
+        const look=inside?'tour':view==='edit'?'edit':'overview';
+        return {id:`${look}:${inside?'open':'clipped'}`,appearance:look,roots:inside?[current().model,exterior.group]:[current().model],
+          enter(fn){
+            const planes=renderer.clippingPlanes,outside=exterior.group.visible;
+            renderer.clippingPlanes=inside?[]:[clipping];exterior.group.visible=inside;
+            try{return fn();}finally{renderer.clippingPlanes=planes;exterior.group.visible=outside;}
+          }};
+      });
+      return views.filter((view,i)=>views.findIndex(other=>other.id===view.id)===i);
+    },
     get qualityMode(){return mode==='interior'?interior.qualityMode:'off';},
     get interiorEdited(){return Boolean(interior?.edited);},
     refreshInterior(){interior?.refreshLighting();},interior:interior.api};

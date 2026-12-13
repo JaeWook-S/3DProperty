@@ -45,7 +45,7 @@ export function setupAppearance(renderer, scene, camera) {
     scene.add(light); lights.push(light);
   }
   // The default path renders directly. Allocate AO/MSAA buffers only on request.
-  let composer=null,ao=null,quality='balanced',lighting='day',resizeKey='';
+  let composer=null,ao=null,quality='balanced',lighting='day',resizeKey='',compileTarget=null;
   const usesAO=()=>quality==='high'||quality==='ultra'||(quality==='balanced'&&mode==='tour');
   const stats={frames:0,calls:0,triangles:0,shadowUpdates:0,cpuMs:0};
   renderer.info.autoReset=false;
@@ -131,6 +131,22 @@ export function setupAppearance(renderer, scene, camera) {
       stats.frames++;stats.calls=renderer.info.render.calls;stats.triangles=renderer.info.render.triangles;stats.cpuMs=performance.now()-start;
     }, resize, setQuality, setLighting, setModel,
     setMode(next){if(mode===next)return;mode=next;setLighting(lighting);resize();},
+    // Runs fn (a shader warm-up, src/walkthrough/prewarm.js) with the lights, tone mapping, output
+    // and outdoor look `next` renders with, then puts back the current ones; nothing is drawn.
+    compileWith(next,fn){
+      const previous=mode,shadows=renderer.shadowMap.needsUpdate,target=renderer.getRenderTarget();
+      if(next!==mode){mode=next;setLighting(lighting);}
+      try{
+        // With ambient occlusion the scene is drawn into a buffer (no tone mapping at that pass).
+        if(usesAO())renderer.setRenderTarget(compileTarget??=new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType}));
+        const restoreContext=scene.userData.contextAppearance?.(renderer);
+        try{return fn();}finally{restoreContext?.();}
+      }finally{
+        renderer.setRenderTarget(target);
+        if(mode!==previous){mode=previous;setLighting(lighting);}
+        renderer.shadowMap.needsUpdate=shadows;
+      }
+    },
     updateFocus(position){return interiorRig.updateFocus(position);},
     get pathtraceLights(){
       const areas=interiorRig.createPathtraceLights();

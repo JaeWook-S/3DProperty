@@ -38,6 +38,9 @@ export function whenIdle(callback, { slice = 5, timeout = 1000 } = {}) {
   return setTimeout(() => callback(now() + slice), 8);
 }
 
+/** Yielded by a step that is waiting on something else (the GPU): the slice ends early. */
+export const WAIT = Symbol('wait');
+
 /**
  * Drives `steps` (an iterator: each next() is a small piece of work; done ends it) in idle slices
  * of about `slice` ms, pausing while `busy()`. Resolves when the iterator is done.
@@ -47,7 +50,11 @@ export function runInSlices(steps, { busy = userBusy, slice = 5, pause = 150 } =
     const run = (deadline) => {
       if (busy()) { setTimeout(() => whenIdle(run, { slice }), pause); return; }
       try {
-        do { if (steps.next().done) { resolve(); return; } } while (now() < deadline);
+        for (;;) {
+          const step = steps.next();
+          if (step.done) { resolve(); return; }
+          if (step.value === WAIT || now() >= deadline) break;
+        }
       } catch (error) { reject(error); return; }
       whenIdle(run, { slice });
     };
