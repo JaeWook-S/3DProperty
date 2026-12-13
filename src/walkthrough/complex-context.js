@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {createFloorCutaway, floorCutawayState} from './floor-cutaway.js';
-import { createFacade, createStoneMap, createGlazingMaps } from './site-facade.js';
-import { installSiteAppearance } from './site-appearance.js';
+import { contactShadeGeometry, contactShadeMaterial, createFacade, FACADE_NIGHT, facadeMaterial, flushCuts, shellGeometry, sitePalette } from './site-facade.js';
+import { installSiteAppearance, koreaTime, MOON, nightLight, solarPosition, sunDirection, sunLight } from './site-appearance.js';
 import acroSite from '../../assets/location/acro-river-park/site-context.json';
 import {createSiteSurroundings} from './site-surroundings.js';
 
@@ -92,15 +92,12 @@ function roadMesh(record, material) {
 // selectable buildings (apartments, not shops or community halls) get labels and accept clicks.
 export function createComplexContext(scene, invalidate, { site = acroSite, surroundings: preloadedSurroundings = null } = {}) {
   const group = new THREE.Group(); group.name = 'ACRO site context OSM derived'; scene.add(group);
-  const stoneMap = createStoneMap();
-  const ground = new THREE.MeshStandardMaterial({ color: 0xa3aca1, roughness: .95 });
-  const road = new THREE.MeshStandardMaterial({ color: 0x565e60, roughness: .92 });
+  // 12/7: wall, glass and roof colours follow photos of each complex (site-facade.js palettes).
+  const palette = sitePalette(site);
+  const ground = new THREE.MeshStandardMaterial({ color: 0x84837c, roughness: .95 });
   const siteGround = new THREE.MeshStandardMaterial({ color: 0x95a484, roughness: .95 });
-  const shellColor = 0xe8e5dd;
-  const glazing = createGlazingMaps();
-  const glass = new THREE.MeshPhysicalMaterial({ color: 0x8aadc1, map: glazing.color, normalMap: glazing.normal, normalScale: new THREE.Vector2(.15, .15), metalness: .3, roughness: .12, clearcoat: 1, clearcoatRoughness: .08, envMapIntensity: 1.6 });
-  const frame = new THREE.MeshStandardMaterial({ color: 0x59696b, metalness: .55, roughness: .32 });
-  const slab = new THREE.MeshStandardMaterial({ color: 0xe2ded5, roughness: .73, map: stoneMap });
+  const slab = new THREE.MeshStandardMaterial({ color: palette.wall, roughness: .72 });
+  const rooftop = facadeMaterial(palette, { side: THREE.DoubleSide });
   const edge = new THREE.LineBasicMaterial({ color: 0x78847f, transparent: true, opacity: .68 });
   const floorLine = new THREE.LineBasicMaterial({ color: 0x78847f, transparent: true, opacity: .55 });
   const bandMaterial = new THREE.MeshBasicMaterial({
@@ -114,21 +111,29 @@ export function createComplexContext(scene, invalidate, { site = acroSite, surro
   const siteCenter = [(siteBounds.minX + siteBounds.maxX) / 2, (siteBounds.minZ + siteBounds.maxZ) / 2];
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(4200, 4000), ground);
   plane.rotation.x = -Math.PI / 2; plane.position.set(siteCenter[0], -.2, siteCenter[1] - 35); plane.receiveShadow = true; group.add(plane);
-  const parcel = new THREE.Mesh(horizontalShape(allBoundary), siteGround); parcel.position.y = -.08; parcel.receiveShadow = true; group.add(parcel);
+  const parcel = new THREE.Mesh(horizontalShape(allBoundary), siteGround); parcel.position.y = -.15; parcel.receiveShadow = true; group.add(parcel);
 
   // The mapped, cached neighbourhood replaces the former rectangular water plane.
   const surroundings=createSiteSurroundings(group,site,()=>{invalidate();},preloadedSurroundings);
+  // Near or far tree crowns (12/7), chosen before the renderer culls and uploads instances for this frame.
+  const beforeRender = scene.onBeforeRender;
+  scene.onBeforeRender = function (renderer, renderScene, camera, target) {
+    beforeRender.call(this, renderer, renderScene, camera, target);
+    if (group.visible && camera?.isPerspectiveCamera) surroundings.updateDetail(camera.position);
+  };
   // Whole-site framing and the shadow box grow with larger or taller sites; Acro (389 m, 132 m) keeps its values.
   const siteSpan = Math.max(siteBounds.maxX - siteBounds.minX, siteBounds.maxZ - siteBounds.minZ);
   const reach = Math.max(1, siteSpan / 390, Math.max(...site.buildings.map((record) => record.height_m)) / 132);
   const shadowReach = Math.max(280, siteSpan * .7);
 
   const buildings = [], pickMeshes = [];
-  for (const record of site.buildings) {
-    const selectable = record.selectable !== false;
+  // Parts with flush outer walls (Mapo has 6 pairs): the lower part leaves out the shared stretch.
+  const partCuts = flushCuts(site.buildings.flatMap((record) => record.parts.map((part) => ({ points: part.footprint_m, height: part.height_m }))));
+  let partIndex = 0;
+  for (const [index, record] of site.buildings.entries()) {
+    const selectable = record.selectable !== false, seed = (index * 37) % 97, storey = record.height_m / record.levels;
     const building = new THREE.Group(); building.name = `${record.title} OSM massing`; group.add(building);
-    const material = new THREE.MeshStandardMaterial({ color: shellColor, map: stoneMap, roughness: .78, metalness: 0, emissive: 0x000000,
-      polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    const material = facadeMaterial(palette, { emissive: 0x000000, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
     const edgeMaterial = edge.clone(), floorLineMaterial = floorLine.clone();
     edgeMaterial.depthWrite = floorLineMaterial.depthWrite = false;
     const markerParts = [], shells = [];
@@ -136,7 +141,7 @@ export function createComplexContext(scene, invalidate, { site = acroSite, surro
     const bounds = boundsOf(points);
     const center = [(bounds.minX + bounds.maxX) / 2, (bounds.minZ + bounds.maxZ) / 2];
     for (const part of record.parts) {
-      const geometry = extrudedShape(part.footprint_m, part.height_m);
+      const geometry = shellGeometry(part, storey, palette, seed, partCuts[partIndex++]);
       const mesh = new THREE.Mesh(geometry, material);
       mesh.userData.buildingId = record.id; mesh.userData.partLevels = part.levels;
       mesh.castShadow = mesh.receiveShadow = true;
@@ -152,7 +157,7 @@ export function createComplexContext(scene, invalidate, { site = acroSite, surro
       marker.visible = false; building.add(marker);
       markerParts.push({ mesh: marker, levels: part.levels, height_m: part.height_m });
     }
-    const facade = createFacade(record, { glass:glass.clone(), frame:frame.clone(), slab:slab.clone() }); building.add(facade);
+    const facade = createFacade(record, { slab:slab.clone(), roof:rooftop.clone() }, palette, seed); building.add(facade);
     const label = labelSprite(record.id); label.position.set(center[0], record.height_m + 8, center[1]);
     label.userData.buildingId = record.id; label.material.depthWrite = false; label.visible = selectable; building.add(label);
     buildings.push({
@@ -162,15 +167,61 @@ export function createComplexContext(scene, invalidate, { site = acroSite, surro
     });
   }
 
-  group.add(new THREE.HemisphereLight(0xdcecff, 0x7a806b, .65));
+  // Contact shade around every part (12/7), wider for taller parts. A translucent (subdued) building has none:
+  // seen through its 16% walls a skirt looked like a stain. Drawn before other transparent objects.
+  const shadeOf = (records) => contactShadeGeometry(records.flatMap((record) => record.parts.map((part) => ({
+    points: part.footprint_m, width: THREE.MathUtils.clamp(part.height_m * .07, 2, 7), alpha: .34 }))));
+  const contactShade = new THREE.Mesh(shadeOf(site.buildings), contactShadeMaterial());
+  contactShade.name = 'Contact shade around buildings / ambient occlusion illustrative'; contactShade.renderOrder = -1; group.add(contactShade);
+  let shadeKey = 'all';
+
+  const hemisphere = new THREE.HemisphereLight(0xdcecff, 0x7a806b, .65); group.add(hemisphere);
   const sun = new THREE.DirectionalLight(0xfff0db, 3.2);
-  sun.position.set(siteCenter[0] - 180, 330, siteCenter[1] + 160);
   sun.target.position.set(siteCenter[0], 0, siteCenter[1]);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -shadowReach, right: shadowReach, top: shadowReach, bottom: -shadowReach, near: 10, far: 800 });
   sun.shadow.normalBias = .18; sun.shadow.bias = -.0002;
   group.add(sun, sun.target);
   const appearance = installSiteAppearance(scene, group, invalidate);
+  // Real sun (12/7): today's date in Korea at the chosen hour, from the site's own longitude and latitude.
+  const [longitude, latitude] = site.reference_wgs84 ?? [126.99321424, 37.50544718];
+  let sunHour = 14, sunPosition = null, timeOfDay = 'day';
+  const toSun = new THREE.Vector3(), shadowCentre = new THREE.Vector3(siteCenter[0], 0, siteCenter[1]);
+  let shadowHalf = shadowReach;
+  function placeSun() {
+    sun.target.position.copy(shadowCentre); sun.position.copy(shadowCentre).addScaledVector(toSun, 400);
+    Object.assign(sun.shadow.camera, { left: -shadowHalf, right: shadowHalf, top: shadowHalf, bottom: -shadowHalf });
+    sun.shadow.camera.updateProjectionMatrix(); group.userData.surroundingsShadowsDirty = true; invalidate();
+  }
+  function applyLight(light, position) {
+    sunPosition = position;
+    toSun.copy(sunDirection({ ...position, elevation: Math.max(position.elevation, 4 * Math.PI / 180) }));
+    sun.color.copy(light.color); sun.intensity = light.intensity;
+    hemisphere.color.copy(light.skyColor); hemisphere.groundColor.copy(light.groundColor); hemisphere.intensity = light.sky;
+    // Night: no shadows and no shadow redraws (the light skips its map), lit windows on every facade.
+    const night = Boolean(light.night);
+    FACADE_NIGHT.value = night ? 1 : 0; sun.shadow.intensity = night ? 0 : 1; sun.shadow.autoUpdate = !night;
+    appearance.setSun(light); placeSun();
+  }
+  function setSunHour(hour) {
+    sunHour = hour; timeOfDay = 'day';
+    const position = solarPosition(longitude, latitude, koreaTime(hour));
+    applyLight(sunLight(position.elevation), position);
+  }
+  // Day is today's sun at sunHour (14 h); night uses a fixed moon.
+  function setTimeOfDay(mode) {
+    if (mode !== 'night') { setSunHour(sunHour); return; }
+    timeOfDay = 'night'; applyLight(nightLight(), MOON);
+  }
+  setSunHour(sunHour);
+  // Shadow window (12/7): by default the 2048 map spans the whole site (Mapo: about 41 cm a texel). fitShadow
+  // narrows it around what the camera looks at, so a close view gets about 10 cm texels. Callers run it after
+  // the camera settles; it returns true when the map needs a redraw.
+  function fitShadow(x, z, distance) {
+    const half = THREE.MathUtils.clamp(distance * 1.1, 110, shadowReach);
+    if (Math.abs(half - shadowHalf) < shadowHalf * .15 && Math.hypot(x - shadowCentre.x, z - shadowCentre.z) < shadowHalf * .2) return false;
+    shadowHalf = half; shadowCentre.set(x, 0, z); placeSun(); return true;
+  }
 
   const cutaway=createFloorCutaway(buildings);
   let cutawayEnabled=true, interiorSection=false;
@@ -182,10 +233,14 @@ export function createComplexContext(scene, invalidate, { site = acroSite, surro
     const supported=floorCutawayState(selected,floor,{selected:selectionVisible}).supported;
     cutaway.update(selected,floor,{enabled:cutawayEnabled,selected:selectionVisible,interiorSection});
     group.userData.floorCutawayActive=cutaway.state.active;
+    const key = view === 'focus' ? `focus:${selected.id}` : 'all';
+    if (key !== shadeKey) { shadeKey = key; contactShade.geometry.dispose(); contactShade.geometry = shadeOf(view === 'focus' ? [selected] : buildings); }
     for (const building of buildings) {
       const subdued = view === 'focus' && building !== selected;
       building.tower.visible = true;
-      building.material.color.setHex(subdued ? 0xaebdb8 : shellColor);
+      // A subdued neighbour drops the window pattern and keeps the flat translucent tint.
+      building.material.color.setHex(subdued ? 0xaebdb8 : 0xffffff);
+      building.material.userData.facadeUniforms.uFacadePattern.value = subdued ? 0 : 1;
       building.material.transparent = subdued;
       building.material.opacity = subdued ? .16 : 1;
       building.material.depthWrite = !subdued;
@@ -233,7 +288,8 @@ export function createComplexContext(scene, invalidate, { site = acroSite, surro
     return { target: [selected.x, y, selected.z], position: [selected.x + 105, y + 48, selected.z + 135] };
   }
   updateSelection(); group.visible = false;
-  return { group, buildings, surroundings,
+  return { group, buildings, surroundings, sun, setSunHour, setTimeOfDay, fitShadow,
+    get sunState() { return { mode: timeOfDay, hour: sunHour, azimuthDeg: sunPosition.azimuth * 180 / Math.PI, elevationDeg: sunPosition.elevation * 180 / Math.PI, intensity: sun.intensity, shadowIntensity: sun.shadow.intensity, facadeNight: FACADE_NIGHT.value, shadowHalf }; },
     setCutawayEnabled(value){cutawayEnabled=Boolean(value);updateSelection();},
     setInteriorSection(value){interiorSection=Boolean(value);updateSelection();},
     get cutawayEnabled(){return cutawayEnabled;},get cutawayState(){return cutaway.state;},

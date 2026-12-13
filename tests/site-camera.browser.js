@@ -32,3 +32,32 @@ for(const viewport of [{width:1440,height:1000},{width:390,height:844}])test(`cl
  await expect(page.locator('#tour-cutaway')).toBeDisabled();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(errors).toEqual([]);expect(glbs).toEqual([]);expect(api).toEqual([]);
  await fs.writeFile(info.outputPath('verification.json'),JSON.stringify({passed:true,at:new Date().toISOString(),viewport,first,buildings,noFloor,low,high,restored,overview,beyond,errors,glbs,api,scope:'CPU Chromium SwiftShader; not physical device performance'},null,2));
 });
+
+// 12/7: day and night buttons. Day is today's real sun with soft (VSM) shadows; night has no shadows and no
+// shadow redraws, lit windows and dark haze. The shadow window narrows on a close view; the near plane and haze
+// follow the orbit distance.
+test('day and night, soft shadow window, near plane and haze follow the view',async({page})=>{
+ await page.setViewportSize({width:1440,height:1000});await mockMap(page);
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('/?serviceTour=1&test=1&locationId=acro-river-park&building=104&floor=16');
+ const state=()=>page.evaluate(()=>window.__siteTour.state());
+ await expect.poll(()=>page.evaluate(()=>window.__siteTour?.state().environment),{timeout:90000}).toBe('ready');
+ const day=await state();expect(day.sun.mode).toBe('day');expect(day.sun.hour).toBe(14);expect(day.shadowType).toBe(3);expect(day.sun.shadowIntensity).toBe(1);expect(day.sun.facadeNight).toBe(0);
+ await expect(page.locator('#tour-sun [data-sun="day"]')).toHaveAttribute('aria-pressed','true');
+ await page.locator('#tour-sun [data-sun="night"]').click();const night=await state();
+ expect(night.sun.mode).toBe('night');expect(night.sun.shadowIntensity).toBe(0);expect(night.sun.facadeNight).toBe(1);expect(night.sun.intensity).toBeLessThan(day.sun.intensity/3);
+ expect(night.haze.night).toBe(true);expect(parseInt(night.haze.color,16)).toBeLessThan(parseInt(day.haze.color,16));
+ await expect(page.locator('#tour-sun [data-sun="night"]')).toHaveAttribute('aria-pressed','true');
+ await page.locator('[data-view="street"]').click();await page.waitForTimeout(400);expect(errors).toEqual([]);
+ await page.locator('#tour-sun [data-sun="day"]').click();const back=await state();
+ expect(back.sun.mode).toBe('day');expect(back.sun.intensity).toBeCloseTo(day.sun.intensity,5);expect(back.sun.facadeNight).toBe(0);expect(back.haze.night).toBe(false);
+ await page.locator('[data-view="focus"]').click();
+ await expect.poll(async()=>(await state()).near).toBeLessThan(2);
+ const close=await state();expect(close.sun.shadowHalf).toBeLessThan(200);
+ await page.locator('[data-view="site"]').click();
+ await expect.poll(async()=>(await state()).near).toBeGreaterThan(3);
+ const wide=await state();expect(wide.sun.shadowHalf).toBeGreaterThan(close.sun.shadowHalf);expect(wide.haze.near).toBeCloseTo(Math.min(1300,Math.max(600,distance(wide)*.9)),0);expect(wide.haze.far).toBe(1800);
+ // Far tree crowns: a whole-site view draws most trees from the light crowns.
+ const trees=wide.surroundings.treeDetail;expect(trees.near+trees.far).toBe(wide.surroundings.counts.trees);expect(trees.far).toBeGreaterThan(trees.near);
+ expect(errors).toEqual([]);
+});

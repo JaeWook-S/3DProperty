@@ -19,6 +19,10 @@ header button{background:var(--bg);border:1px solid var(--line-strong);border-ra
 #tour-views{position:absolute;left:18px;top:16px;display:flex;gap:4px;background:#ffffffec;border-radius:9px;padding:5px;box-shadow:0 5px 20px #00000018}
 #tour-views button{border:0;background:transparent;padding:8px 12px;border-radius:6px;color:var(--sub);font-size:11px}
 #tour-views button[aria-pressed=true]{background:var(--brand);color:var(--bg)}
+#tour-sun{position:absolute;left:18px;bottom:16px;display:flex;align-items:center;gap:2px;background:#ffffffec;border-radius:9px;padding:4px 5px;box-shadow:0 5px 20px #00000018}
+#tour-sun button{border:0;background:transparent;padding:6px 12px;border-radius:6px;color:var(--sub);font-size:11px}
+#tour-sun button[aria-pressed=true]{background:#f3be4d;color:#3d2a06}
+#tour-sun button[data-sun=night][aria-pressed=true]{background:#28324d;color:#f2f4fb}
 #tour-loading{position:absolute;inset:0;margin:0;z-index:4;background:white;display:grid;place-items:center;padding:20px;text-align:center}
 #tour-loading:empty::before{content:'';width:84%;height:76%;border:1px solid #e5e5e5;border-radius:8px;background:#fcfcfc}
 /* The floor rail is wide enough to tap (12/6, was 45 px with 10 px text). */
@@ -88,6 +92,7 @@ header button{background:var(--bg);border:1px solid var(--line-strong);border-ra
  .tour-panel{overflow:visible;padding:14px}
  .tour-actions{position:sticky;bottom:0;padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 16px #00000012}
  #tour-views{left:8px;top:8px;gap:1px;padding:3px}#tour-views button{font-size:9px;padding:7px}
+ #tour-sun{left:8px;bottom:8px;padding:3px}#tour-sun button{font-size:9px;padding:6px 9px}
  #tour-floor-rail{right:6px;top:52px;bottom:7px;width:50px;gap:4px;padding:4px}#tour-floor-rail button{font-size:11px;padding:8px 2px}
  #tour-cutaway{right:64px;bottom:8px;padding:7px 8px;font-size:10px}
  .unit-plan-image{height:210px}
