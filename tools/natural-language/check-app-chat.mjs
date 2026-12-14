@@ -17,11 +17,19 @@ const flows = [
     ['거실과 주방 사이 벽 허물어줘', /이미 한 공간/],
     ['침실 1과 침실 2 사이 벽 허물어줘', /번호로 골라/],
     ['1번', /적용했어요: .*허물기/],
-    ['소파를 창가로 옮겨줘', /적용했어요: 소파 창가/],
+    ['소파를 창가로 옮겨줘', /적용했어요: 소파 (거실 )?창가/],
     ['거실 벽을 마이크로시멘트로 하면 어때?', /마이크로시멘트.*미리 보여/],
     ['적용', /적용했어요: .*마이크로시멘트/],
     ['견적 얼마야?', /견적은 약 .*원/],
     ['방금 거 되돌려', /되돌리기/],
+  ]],
+  // 2026-12-14: 실제 모델로 51문장을 보내 본 뒤 고친 경우(docs/natural-language-check.md).
+  ['168c-expanded-archisketch', [
+    ['거실에 러그 깔아줘', /적용했어요: 거실에 .*러그.* 추가/],
+    ['소파 45도 돌려줘', /적용했어요: 소파 시계 방향 45° 회전/],
+    ['공사 기간 얼마나 걸려?', /공사/],
+    ['화장실 바닥 바꿔줘', /^(?!적용했어요).*마감/],
+    ['집 전체 바닥 타일로 바꿔줘', /적용했어요: 집 전체 바닥 (포세린|대리석|트래버틴|헥사곤|헤링본 세이지|테라조)/],
   ]],
   ['114f-basic-catalog', [
     ['어떤 방들이 있어?', /위층 안방/],
@@ -35,7 +43,8 @@ const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').sl
 const out = fileURLToPath(new URL(`../../runtime/nl-check/${stamp}/`, import.meta.url));
 mkdirSync(out, { recursive: true });
 
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
+// Mac에서 Playwright 브라우저를 받지 않았으면 PLAYWRIGHT_CHANNEL=chrome으로 설치된 Chrome을 쓴다(테스트 설정과 같음).
+const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
 let pass = 0, total = 0, problems = 0;
 for (const [variant, lines] of flows) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });

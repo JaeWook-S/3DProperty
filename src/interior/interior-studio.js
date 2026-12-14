@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
 import { wallSectionPath } from '../walkthrough/wall-slice.js';
 import { hingedSegment } from '../walkthrough/minimap-geometry.js';
 import sourcePrices from './data/price-db.json';
@@ -12,6 +13,7 @@ import { buildEstimate, finishUnitPrice, won } from './estimate.js';
 import { EXAMPLE_PRODUCTS, parseFurnitureProducts, resolveFurnitureProduct } from '../walkthrough/furniture-products.js';
 import { createFurnitureThumbnail } from '../walkthrough/furniture-thumbnail.js';
 import { corners } from '../walkthrough/layout.js';
+import { planName } from '../walkthrough/plan-label.js';
 import { createQuoteStore, quoteNumber } from './quote-store.js';
 import { quoteCSV, quoteHTML } from './quote-document.js';
 import { createDialogHistory } from '../navigation/dialog-history.js';
@@ -494,7 +496,48 @@ export function createInteriorStudio(hooks) {
       afterFurniture();
     } finally { fnBusy = false; panel.querySelector('#ix-fn-grid').removeAttribute('aria-busy'); card?.removeAttribute('aria-busy'); }
   }
-  function rotateFurniture(id = fnSelected) { const item = fnItem(id); if (!item) return; record(); fnApi().move(id, { angle: (item.angle + Math.PI / 2) % (Math.PI * 2) }); afterFurniture({ estimate: false }); }
+  // Turns a piece by any angle (2026-12-14). deg is clockwise seen from above (the plan); the stored angle
+  // turns the other way (Three.js rotation.y), so a clockwise turn lowers it. One call is one undo step.
+  const TURN = Math.PI / 180, fullTurn = angle => ((angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+  // Which way a piece faces, in whole degrees clockwise from its model's own front (angle 0).
+  const headingOf = item => ((Math.round(-item.angle / TURN) % 360) + 360) % 360;
+  function rotateFurniture(id = fnSelected, deg = 90) {
+    const item = fnItem(id); if (!item || !Number.isFinite(deg) || !(deg % 360)) return;
+    record(); fnApi().move(id, { angle: +fullTurn(item.angle - deg * TURN).toFixed(6) });
+    status(`${eul(item.title)} ${deg > 0 ? '시계 방향' : '반시계 방향'}으로 ${+Math.abs(deg).toFixed(1)}° 돌렸어요.`);
+    afterFurniture({ estimate: false });
+  }
+  // The angle box under 회전: type an angle (or pick one) and turn either way. It stays open for the next turn.
+  let rotateOpen = false, rotateDeg = 90;
+  function rotatePanel(item) {
+    const input = el('input', { id: 'ix-rotate-deg', type: 'number', inputmode: 'decimal', min: '1', max: '360', step: '1', value: String(rotateDeg), 'aria-label': '돌릴 각도(도)' });
+    const turn = sign => {
+      const v = Number(input.value);
+      if (!Number.isFinite(v) || v <= 0 || v > 360) { status('1~360 사이 각도를 넣어 주세요.', 'error'); input.focus(); return; }
+      rotateDeg = v; rotateFurniture(item.id, sign * v);
+    };
+    input.addEventListener('input', () => { const v = Number(input.value); if (Number.isFinite(v) && v > 0) { rotateDeg = v; syncPresets(); } });
+    input.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); turn(1); } });
+    const presets = [15, 45, 90, 180].map(v => el('button', { type: 'button', 'data-deg': String(v), text: `${v}°`, onclick: () => { rotateDeg = v; input.value = String(v); syncPresets(); } }));
+    const syncPresets = () => { for (const b of presets) b.setAttribute('aria-pressed', String(Number(b.dataset.deg) === rotateDeg)); };
+    syncPresets();
+    return el('div', { class: 'ix-rotate', id: 'ix-fn-rotate', role: 'group', 'aria-label': '회전 각도' },
+      el('label', { class: 'ix-rotate-field' }, el('span', { text: '각도' }), input, el('span', { text: '°' })),
+      el('div', { class: 'ix-rotate-presets' }, ...presets),
+      el('div', { class: 'ix-rotate-turn' },
+        el('button', { type: 'button', id: 'ix-rotate-ccw', text: '반시계 방향', onclick: () => turn(-1) }),
+        el('button', { type: 'button', id: 'ix-rotate-cw', class: 'ix-rotate-primary', text: '시계 방향', onclick: () => turn(1) })));
+  }
+  // 벽에 붙이기 (12/14): backs the piece onto the nearest wall of its room, facing into it, at its height.
+  function wallFurniture(id = fnSelected, { quiet = false, keep = false } = {}) {
+    const item = fnItem(id), patch = item && fnApi().toWall?.(id); if (!patch) return false;
+    if (!keep) record();
+    fnApi().move(id, patch, true);
+    if (!quiet) status(`${eul(item.title)} 벽에 붙였어요.`);
+    afterFurniture({ estimate: false }); return true;
+  }
+  // A frame or wall shelf stays on a wall after any move (its own move already recorded).
+  const keepOnWall = id => { if (fnItem(id)?.mount === 'wall') wallFurniture(id, { quiet: true, keep: true }); };
   function removeFurniture(id = fnSelected) { const item = fnItem(id); if (!item) return; record(); fnApi().remove(id); if (fnSelected === id) fnSelected = null; status(`${eul(item.title)} 뺐어요.`); afterFurniture(); }
   // On-screen nudge (the arrow keys; touch has none): 5 cm a tap, 1 cm with the 1 cm switch (Shift).
   let nudgeFine = false;
@@ -532,7 +575,7 @@ export function createInteriorStudio(hooks) {
       const product = productOf(item), li = el('li', { class: `ix-item ix-item-furniture ${item.id === fnSelected ? 'selected' : ''}` });
       li.append(el('button', { type: 'button', class: 'ix-item-main', onclick: () => selectFurniture(item.id), onmouseenter: () => { fnHover = item.id; syncFurnitureGhost(); renderPlan(); }, onmouseleave: () => { fnHover = null; syncFurnitureGhost(); renderPlan(); } },
         el('span', { class: 'ix-tag', text: product.owned ? '소유' : product.price == null ? '-' : `${Math.round(product.price / 10000).toLocaleString('ko-KR')}만` }), el('span', { text: item.title })),
-        el('button', { type: 'button', class: 'ix-item-load', 'aria-label': `${item.title} 회전`, title: '90° 회전', text: '↻', onclick: () => rotateFurniture(item.id) }),
+        el('button', { type: 'button', class: 'ix-item-load', 'aria-label': `${item.title} 회전`, title: '회전 각도', text: '↻', onclick: () => { rotateOpen = true; selectFurniture(item.id); } }),
         el('button', { type: 'button', class: 'ix-item-remove', 'aria-label': `${item.title} 빼기`, text: '×', onclick: () => removeFurniture(item.id) }));
       list.append(li);
     }
@@ -541,9 +584,14 @@ export function createInteriorStudio(hooks) {
     if (item) {
       const product = productOf(item), warnings = api.warnings(item.id);
       card.append(el('span', { class: 'ix-eyebrow', text: roomName(api.roomOf(item)) }), el('strong', { text: item.title }),
-        el('p', { text: `${Math.round(item.width * 100)} × ${Math.round(item.depth * 100)} cm ${product.owned ? '고객 소유' : product.price == null ? '가격 확인' : won(product.price)}` }));
+        el('p', { text: `${Math.round(item.width * 100)} × ${Math.round(item.depth * 100)} cm · 방향 ${headingOf(item)}°${(item.y ?? 0) + (item.base ?? 0) >= 0.01 ? ` · 높이 ${Math.round(((item.y ?? 0) + (item.base ?? 0)) * 100)}cm` : ''} ${product.owned ? '고객 소유' : product.price == null ? '가격 확인' : won(product.price)}` }));
       if (warnings.length) card.append(el('p', { class: 'ix-caution', text: warnings[0].replace(/\s*\([^)]*\)\s*$/, '') }));
-      card.append(el('div', { class: 'ix-row' }, el('button', { type: 'button', text: '↻ 회전', onclick: () => rotateFurniture() }), el('button', { type: 'button', class: 'ix-danger', text: '빼기', onclick: () => removeFurniture() })), nudgeButtons());
+      card.append(el('div', { class: 'ix-row' },
+        el('button', { type: 'button', id: 'ix-rotate-toggle', text: '회전', 'aria-expanded': String(rotateOpen), 'aria-controls': 'ix-fn-rotate', onclick: () => { rotateOpen = !rotateOpen; renderFurniturePanel(); } }),
+        el('button', { type: 'button', id: 'ix-fn-wall', text: '벽에 붙이기', onclick: () => wallFurniture() }),
+        el('button', { type: 'button', class: 'ix-danger', text: '빼기', onclick: () => removeFurniture() })));
+      if (rotateOpen) card.append(rotatePanel(item));
+      card.append(nudgeButtons());
     }
   }
   function furnitureQuantities() {
@@ -557,7 +605,7 @@ export function createInteriorStudio(hooks) {
       const poly = corners(item).map(p => p.join(',')).join(' '), selectedNow = tab === 'furniture' && item.id === fnSelected, hovered = tab === 'furniture' && item.id === fnHover;
       const node = svg('g', { class: `ix-fn ${item.height < 0.05 ? 'flat' : ''} ${selectedNow ? 'selected' : ''} ${hovered ? 'hover' : ''}`, 'data-furniture': item.id });
       node.append(svg('polygon', { points: poly }));
-      if (tab === 'furniture' && Math.min(item.width, item.depth) > 0.32) node.append(svg('text', { x: item.x, y: item.z, 'text-anchor': 'middle', 'dominant-baseline': 'middle', class: 'ix-fn-label' }, item.title.replace(/^(안방|서쪽|가운데)\s/, '').split(' ')[0]));
+      if (tab === 'furniture' && Math.min(item.width, item.depth) > 0.32) node.append(svg('text', { x: item.x, y: item.z, 'text-anchor': 'middle', 'dominant-baseline': 'middle', class: 'ix-fn-label' }, planName(item.title, Math.max(2, Math.floor((Math.abs(Math.cos(item.angle)) * item.width + Math.abs(Math.sin(item.angle)) * item.depth - 0.06) / 0.135)))));
       g.append(node);
     }
     plan.append(g);
@@ -924,7 +972,7 @@ export function createInteriorStudio(hooks) {
     const finish = event => {
       if (fnDrag) {
         const d = fnDrag; fnDrag = null;
-        if (d.moved) { const item = fnItem(d.id); if (item) fnApi().move(d.id, { x: item.x, z: item.z }, true); status(`${eul(item?.title ?? '가구')} 옮겼어요.`); afterFurniture(); }
+        if (d.moved) { const item = fnItem(d.id); if (item) fnApi().move(d.id, { x: item.x, z: item.z }, true); keepOnWall(d.id); status(`${eul(item?.title ?? '가구')} 옮겼어요.`); afterFurniture(); }
         return;
       }
       if (!draft) return;
@@ -980,7 +1028,216 @@ export function createInteriorStudio(hooks) {
       box.visible = true;
     };
     place(fnBoxes.select, fnItem(fnSelected)); place(fnBoxes.hover, fnHover && fnHover !== fnSelected ? fnItem(fnHover) : null);
+    syncRotateRing(); syncMover();
     hooks.invalidate(false);
+  }
+  // Rotate ring (2026-12-14, as in Archisketch): a ring on the floor around the selected piece, open at the
+  // front right with an arrowhead, so it reads as a 3D-rotate sign under the piece. Dragging it turns the
+  // piece with the pointer, by mouse or finger; within 3 degrees of a multiple of 45 it lands on it (square
+  // to the walls). A tap on it opens the angle box under 회전. Its front half draws over everything; its back
+  // half hides behind the piece, so the ring looks wrapped around the piece's foot.
+  const SNAP = 3, GAP_AT = -55 * TURN, GAP = 34 * TURN, RING_COLOR = 0x2b8ce6, RING_ACTIVE = 0x1565c0;
+  const ringMaterial = (color, opacity, onTop) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthTest: !onTop, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+  const ringLines = [ringMaterial(RING_COLOR, 0.95, true), ringMaterial(RING_COLOR, 0.95, false)];
+  const ringHalos = [ringMaterial(0xffffff, 0.9, true), ringMaterial(0xffffff, 0.9, false)];
+  const ringTouch = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+  const rotateRing = new THREE.Group();
+  rotateRing.visible = false;
+  rotateRing.userData = { surfaceOverride: true, surfaceHighlight: true, noBatch: true, collisionDisabled: true };
+  // A band of the floor between two radii and two angles, in the ring's own frame (angle 0 faces the viewer,
+  // angles grow clockwise seen from above).
+  function arcBand(r0, r1, a0, a1, segments) {
+    const pos = [], n = segments ?? Math.max(6, Math.ceil(Math.abs(a1 - a0) / (4 * TURN)));
+    for (let i = 0; i < n; i++) {
+      const t0 = a0 + (a1 - a0) * i / n, t1 = a0 + (a1 - a0) * (i + 1) / n;
+      const p = (r, t) => [r * Math.cos(t), 0, r * Math.sin(t)];
+      pos.push(...p(r0, t0), ...p(r1, t0), ...p(r1, t1), ...p(r0, t0), ...p(r1, t1), ...p(r0, t1));
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); return g;
+  }
+  // An arrowhead at angle a on the ring, pointing along it (dir -1: toward smaller angles).
+  function arcArrow(r, a, dir, size) {
+    const p = (rr, t) => [rr * Math.cos(t), 0, rr * Math.sin(t)], tip = a + dir * size * 1.15 / r;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...p(r - size * 0.75, a), ...p(r + size * 0.75, a), ...p(r, tip)], 3)); return g;
+  }
+  let ringRadius = 0, ringFacing = 0, ringTouchMesh = null;
+  function buildRing(radius) {
+    for (const child of [...rotateRing.children]) { child.geometry.dispose(); rotateRing.remove(child); }
+    // A bold stroke like the 3D-rotate sign: about a tenth of the ring's width, with a white edge and a wide arrowhead.
+    const line = Math.min(0.1, Math.max(0.05, radius * 0.05)), halo = line + 0.035, touch = Math.max(0.28, radius * 0.22), arrow = Math.min(0.36, Math.max(0.2, radius * 0.17));
+    const from = GAP_AT + GAP / 2, to = GAP_AT - GAP / 2 + Math.PI * 2;   // clockwise from the gap's left edge round to its right edge
+    const add = (geometry, material, order) => { const m = new THREE.Mesh(geometry, material); m.renderOrder = order; m.userData = rotateRing.userData; rotateRing.add(m); return m; };
+    // Front half (within 90 degrees of the viewer) on top; back half behind the piece.
+    const halves = [[from, Math.PI / 2, 0], [Math.PI / 2, Math.PI * 1.5, 1], [Math.PI * 1.5, to, 0]];
+    for (const [a0, a1, back] of halves) add(arcBand(radius - halo, radius + halo, a0, a1), ringHalos[back], back ? 9 : 14);
+    for (const [a0, a1, back] of halves) add(arcBand(radius - line, radius + line, a0, a1), ringLines[back], back ? 10 : 15);
+    add(arcArrow(radius, from, -1, arrow + 0.07), ringHalos[0], 14); add(arcArrow(radius, from, -1, arrow), ringLines[0], 15);
+    ringTouchMesh = add(arcBand(radius - touch, radius + touch, 0, Math.PI * 2, 72), ringTouch, 8);
+    ringRadius = radius;
+  }
+  // The floor direction that points down the screen at the piece: the ring's front, between the piece and the viewer.
+  function viewerSide(item) {
+    camera.updateMatrixWorld();
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+    if (Math.hypot(up.x, up.z) > 1e-3) return Math.atan2(-up.z, -up.x);
+    return Math.atan2(camera.position.z - item.z, camera.position.x - item.x);
+  }
+  let rotDrag = null;
+  function syncRotateRing() {
+    const item = bound && active && tab === 'furniture' ? fnItem(fnSelected) : null;
+    // A frame or wall shelf stays flat on its wall: no floor ring (the angle box under 회전 still turns it).
+    if (!item || item.mount === 'wall') { rotateRing.visible = false; return; }
+    const radius = Math.round((Math.hypot(item.width, item.depth) / 2 + 0.16) * 100) / 100;
+    if (radius !== ringRadius) buildRing(radius);
+    if (!rotDrag) ringFacing = viewerSide(item);
+    rotateRing.position.set(item.x, 0.02, item.z); rotateRing.rotation.set(0, -ringFacing, 0);
+    for (const m of ringLines) m.color.setHex(rotDrag ? RING_ACTIVE : RING_COLOR);
+    if (rotateRing.parent !== current().model) current().model.add(rotateRing);
+    rotateRing.visible = true;
+  }
+  orbit.addEventListener('change', () => { if (active && tab === 'furniture' && fnSelected && !rotDrag) { syncRotateRing(); hooks.invalidate(false); } });
+  // X / Y / Z move handle (2026-12-14): red, green and blue arrows from the selected piece's foot; dragging one moves
+  // the piece along that axis only, height (Y) included, from the floor up to the ceiling. One drag is one undo step.
+  // Three.js's TransformControls draws and drags it (mouse and touch).
+  const mover = new TransformControls(camera, renderer.domElement);
+  mover.setMode('translate'); mover.setSpace('world'); mover.showX = mover.showY = mover.showZ = true;
+  mover.setSize(matchMedia('(pointer: coarse)').matches ? 1.15 : 0.85);
+  // Only the three arrows, like an X / Y / Z axis sign: the plane squares and the centre box (which drag along two
+  // axes or the screen) are removed from the drawing and the pick areas.
+  for (const group of [mover._gizmo?.gizmo?.translate, mover._gizmo?.picker?.translate]) if (group) for (const o of [...group.children]) if (!/^(X|Y|Z)$/.test(o.name)) group.remove(o);
+  const moverHelper = mover.getHelper(), moverTarget = new THREE.Object3D();
+  for (const o of [moverHelper, moverTarget]) o.userData = { surfaceOverride: true, surfaceHighlight: true, noBatch: true, collisionDisabled: true };
+  moverHelper.visible = false;
+  let moving = null, moverPress = null, moverPaused = false;
+  const ceilingHeight = () => fnApi()?.ceiling?.() ?? 2.5;
+  function syncMover() {
+    const item = bound && active && tab === 'furniture' ? fnItem(fnSelected) : null;
+    if (!item) { if (mover.object) mover.detach(); moverHelper.visible = false; return; }
+    for (const o of [moverHelper, moverTarget]) if (o.parent !== current().model) current().model.add(o);
+    if (!moving) moverTarget.position.set(item.x, (item.y ?? 0) + (item.base ?? 0), item.z);
+    if (mover.object !== moverTarget) mover.attach(moverTarget);
+    moverHelper.visible = true;
+  }
+  mover.addEventListener('change', () => hooks.invalidate(false));
+  mover.addEventListener('dragging-changed', event => {
+    if (event.value) {
+      const item = fnItem(fnSelected); if (!item) return;
+      moving = { id: item.id, moved: false, pointerId: moverPress?.pointerId ?? null, start: { x: item.x, z: item.z, y: item.y ?? 0 }, orbit: moverPress?.orbit ?? { rotate: orbit.enableRotate, pan: orbit.enablePan } };
+      orbit.enableRotate = false; orbit.enablePan = false;
+      return;
+    }
+    const m = moving; moving = null; if (!m) return;
+    orbit.enableRotate = m.orbit.rotate; orbit.enablePan = m.orbit.pan; moverPress = null; showTooltip('');
+    const item = fnItem(m.id);
+    // A second finger turned the drag into a pinch: the piece goes back where it was, with no undo step.
+    if (m.cancel) { if (m.moved && item) { fnApi().move(m.id, m.start, true); history.past.pop(); syncHistory(); afterFurniture({ estimate: false }); } syncMover(); return; }
+    if (m.moved && item) { fnApi().move(m.id, { x: item.x, z: item.z, y: item.y }, true); keepOnWall(m.id); status(`${eul(item.title)} 옮겼어요.`); afterFurniture(); }
+    syncMover();
+  });
+  mover.addEventListener('objectChange', () => {
+    const m = moving, item = m && fnItem(m.id); if (!item) return;
+    const base = item.base ?? 0, top = ceilingHeight() - base - item.height;
+    const y = Math.round(Math.min(Math.max(moverTarget.position.y - base, -base), Math.max(0, top)) * 100) / 100;
+    const x = Math.round(moverTarget.position.x * 100) / 100, z = Math.round(moverTarget.position.z * 100) / 100;
+    if (x === item.x && z === item.z && y === (item.y ?? 0)) { moverTarget.position.set(item.x, (item.y ?? 0) + base, item.z); return; }
+    if (!m.moved) { record(); m.moved = true; }
+    fnApi().move(m.id, { x, z, y }, false);
+    moverTarget.position.set(x, y + base, z);
+    const r = renderer.domElement.getBoundingClientRect(), p = moverTarget.position.clone().project(camera);
+    showTooltip(`높이 ${Math.round((y + base) * 100)}cm`, r.left + (p.x + 1) / 2 * r.width, r.top + (1 - p.y) / 2 * r.height);
+    syncFurnitureGhost(); renderPlan();
+  });
+  // Is the pointer on one of the arrows? (TransformControls' own picking, read before the furniture drag claims it.)
+  function moverHit(event) {
+    if (!moverHelper.visible || !mover.object) return false;
+    const picker = mover._gizmo?.picker?.translate; if (!picker) return false;
+    moverHelper.updateMatrixWorld(true);
+    const ray = new THREE.Raycaster(); ray.setFromCamera(ndc(event), camera);
+    return ray.intersectObjects(picker.children.filter(o => /^(X|Y|Z)$/.test(o.name)), true).length > 0;
+  }
+  // Pixels from the pointer to the nearest arrow's line on screen (both ways from the centre).
+  function moverDistance(event) {
+    const o = moverTarget.position, r = renderer.domElement.getBoundingClientRect(); let best = Infinity;
+    const screen = v => { const p = v.clone().project(camera); return [r.left + (p.x + 1) / 2 * r.width, r.top + (1 - p.y) / 2 * r.height]; };
+    for (const axis of ['X', 'Y', 'Z']) {
+      const handle = mover._gizmo?.picker?.translate?.children.find(c => c.name === axis); if (!handle) continue;
+      const scale = handle.getWorldScale(new THREE.Vector3()).x, dir = new THREE.Vector3(...{ X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1] }[axis]).multiplyScalar(0.6 * scale);
+      best = Math.min(best, toSegment(event.clientX, event.clientY, screen(o.clone().sub(dir)), screen(o.clone().add(dir))));
+    }
+    return best;
+  }
+  // Where an arrow shows on screen (for tests and automation): a point on its + shaft, or null. Each axis has a pick
+  // area both ways from the centre; the arrows scale with the camera distance (the pick handles' world scale).
+  function gizmoPoint(axis) {
+    if (!moverHelper.visible || !mover.object) return null;
+    const handle = mover._gizmo?.picker?.translate?.children.find(o => o.name === axis); if (!handle) return null;
+    moverHelper.updateMatrixWorld(true);
+    const scale = handle.getWorldScale(new THREE.Vector3()).x, dir = { X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1] }[axis];
+    const v = moverTarget.position.clone().add(new THREE.Vector3(...dir).multiplyScalar(0.42 * scale)).project(camera), r = renderer.domElement.getBoundingClientRect();
+    if (v.z > 1) return null;
+    return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height];
+  }
+  // Where the ring's front (or `deg` clockwise from it) shows on screen; null without a ring. For tests and automation.
+  function ringPoint(deg = 0) {
+    if (!rotateRing.visible) return null;
+    const a = ringFacing + deg * TURN, r = renderer.domElement.getBoundingClientRect();
+    const v = new THREE.Vector3(rotateRing.position.x + ringRadius * Math.cos(a), 0, rotateRing.position.z + ringRadius * Math.sin(a)).project(camera);
+    if (v.z > 1) return null;
+    return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height];
+  }
+  // On the ring: within its floor band, or within a finger's (26 px) or the mouse's (12 px) reach of its line on
+  // screen, so a zoomed-out view still leaves a ring a finger can catch.
+  // Pixels from a point to a screen segment.
+  const toSegment = (x, y, [ax, ay], [bx, by]) => { const len = (bx - ax) ** 2 + (by - ay) ** 2, t = len ? Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / len)) : 0; return Math.hypot(x - (ax + t * (bx - ax)), y - (ay + t * (by - ay))); };
+  // Pixels from the pointer to the ring's line on screen (Infinity without a ring).
+  function ringDistance(event) {
+    if (!rotateRing.visible || !ringTouchMesh) return Infinity;
+    let best = Infinity, prev = null;
+    for (let d = 0; d <= 360; d += 5) { const p = ringPoint(d); if (p && prev) best = Math.min(best, toSegment(event.clientX, event.clientY, prev, p)); prev = p; }
+    return best;
+  }
+  function hitsRing(event) {
+    if (!rotateRing.visible || !ringTouchMesh) return false;
+    const ray = new THREE.Raycaster(); ray.setFromCamera(ndc(event), camera); rotateRing.updateWorldMatrix(true, true);
+    return ray.intersectObject(ringTouchMesh, false).length > 0 || ringDistance(event) <= (event.pointerType === 'mouse' ? 12 : 26);
+  }
+  // Plan angle of the pointer around the piece (clockwise seen from above grows it).
+  const pointerAround = (event, item) => { const p = floorPoint(event); return p ? Math.atan2(p.z - item.z, p.x - item.x) : null; };
+  function startRingDrag(event) {
+    const item = fnItem(fnSelected), a = item && pointerAround(event, item);
+    if (a == null) return false;
+    rotDrag = { id: item.id, pointerId: event.pointerId, last: a, swept: 0, heading0: -item.angle / TURN, turned: 0, moved: false, start: [event.clientX, event.clientY], orbit: { rotate: orbit.enableRotate, pan: orbit.enablePan } };
+    orbit.enableRotate = false; orbit.enablePan = false;
+    renderer.domElement.setPointerCapture(event.pointerId);
+    return true;
+  }
+  function moveRingDrag(event) {
+    const d = rotDrag, item = fnItem(d.id), a = item && pointerAround(event, item);
+    if (a == null) return;
+    if (!d.moved && Math.hypot(event.clientX - d.start[0], event.clientY - d.start[1]) < 4) return;
+    let step = a - d.last; if (step > Math.PI) step -= Math.PI * 2; if (step < -Math.PI) step += Math.PI * 2;
+    d.last = a; d.swept += step;
+    let heading = Math.round(d.heading0 + d.swept / TURN);
+    const square = Math.round(heading / 45) * 45; if (Math.abs(heading - square) <= SNAP) heading = square;
+    const turned = Math.round((heading - d.heading0) * 10) / 10;
+    showTooltip(turned ? `${turned > 0 ? '시계' : '반시계'} ${Math.abs(turned)}°` : '0°', event.clientX, event.clientY);
+    if (!d.moved) { record(); d.moved = true; syncRotateRing(); }
+    if (turned === d.turned) return;
+    d.turned = turned;
+    fnApi().move(d.id, { angle: +fullTurn(-heading * TURN).toFixed(6) }, false);
+    syncFurnitureGhost(); renderPlan();
+  }
+  function endRingDrag() {
+    const d = rotDrag; if (!d) return;
+    rotDrag = null; mover.enabled = true; orbit.enableRotate = d.orbit.rotate; orbit.enablePan = d.orbit.pan; showTooltip('');
+    const item = fnItem(d.id);
+    if (d.moved && item) {
+      fnApi().move(d.id, { angle: item.angle }, true);
+      if (d.turned) status(`${eul(item.title)} ${d.turned > 0 ? '시계 방향' : '반시계 방향'}으로 ${Math.abs(d.turned)}° 돌렸어요.`);
+      else history.past.pop();
+      afterFurniture({ estimate: false });
+    } else if (!d.moved) { rotateOpen = true; renderFurniturePanel(); syncFurnitureGhost(); }
+    else syncFurnitureGhost();
   }
   const ndc = event => { const r = renderer.domElement.getBoundingClientRect(); return new THREE.Vector2((event.clientX - r.left) / r.width * 2 - 1, -(event.clientY - r.top) / r.height * 2 + 1); };
   function pickStructure(event) {
@@ -1010,14 +1267,25 @@ export function createInteriorStudio(hooks) {
     const d = fn3d; if (!d) return;
     fn3d = null; orbit.enableRotate = d.orbit.rotate; orbit.enablePan = d.orbit.pan;
     if (!drop) { afterFurniture(); return; }
-    if (d.moved) { const item = fnItem(d.id); if (item) fnApi().move(d.id, { x: item.x, z: item.z }, true); status(`${eul(item?.title ?? '가구')} 옮겼어요.`); afterFurniture(); }
+    if (d.moved) { const item = fnItem(d.id); if (item) fnApi().move(d.id, { x: item.x, z: item.z }, true); keepOnWall(d.id); status(`${eul(item?.title ?? '가구')} 옮겼어요.`); afterFurniture(); }
   }
   // Capture phase: claim the drag before OrbitControls starts rotating.
   renderer.domElement.addEventListener('pointerdown', event => {
     pointers.add(event.pointerId);
     // A second finger: the gesture is a pinch, not a drag. Restored before OrbitControls sees it.
     if (fn3d && event.pointerId !== fn3d.pointerId) { endFurnitureDrag(); return; }
+    if (rotDrag && event.pointerId !== rotDrag.pointerId) { endRingDrag(); return; }
+    // A second finger while an arrow is dragged: a pinch. Cancel the arrow drag and keep TransformControls out until
+    // every finger is up; OrbitControls zooms.
+    if (moving && event.pointerId !== moving.pointerId) { moving.cancel = true; moverPaused = true; mover.enabled = false; mover.pointerUp({ button: 0 }); return; }
     if (!active || tab !== 'furniture' || event.button !== 0 || pointers.size > 1) return;
+    // The rotate ring comes first where an arrow crosses it (the blue Z arrow points at the ring's front); the arrows
+    // are long enough to be caught past it. While the ring turns, TransformControls stays out (mover.enabled).
+    // Pressing the piece itself still moves it.
+    const onArrow = moverHit(event), arrowGap = onArrow ? moverDistance(event) : Infinity;
+    if (rotateRing.visible && pickFurniture(event) !== fnSelected && hitsRing(event) && ringDistance(event) <= arrowGap && startRingDrag(event)) { mover.enabled = false; return; }
+    // The X / Y / Z arrows: TransformControls takes the drag; the view holds still.
+    if (onArrow) { moverPress = { pointerId: event.pointerId, orbit: { rotate: orbit.enableRotate, pan: orbit.enablePan } }; orbit.enableRotate = false; orbit.enablePan = false; downAt = null; return; }
     const id = pickFurniture(event), point = id && floorPoint(event);
     if (!id || !point) return;
     const item = fnItem(id);
@@ -1030,6 +1298,7 @@ export function createInteriorStudio(hooks) {
   renderer.domElement.addEventListener('pointerdown', event => { if (active && event.button === 0) downAt = pointers.size > 1 ? null : [event.clientX, event.clientY]; });
   renderer.domElement.addEventListener('pointermove', event => {
     if (!active) return;
+    if (rotDrag) { if (event.pointerId === rotDrag.pointerId) moveRingDrag(event); return; }
     if (fn3d && event.pointerId !== fn3d.pointerId) return;
     if (fn3d) {
       if (!fn3d.moved && Math.hypot(event.clientX - fn3d.start[0], event.clientY - fn3d.start[1]) < 4) return;
@@ -1049,6 +1318,7 @@ export function createInteriorStudio(hooks) {
         showTooltip(seg ? `${seg.roomNames.join(' ↔ ')} ${seg.length.toFixed(2)}m${tool === 'demolish' ? ' 눌러서 허물기' : ''}` : part ? `${PARTITION_TYPES[part.type].label} ${partitionFrame(part).length.toFixed(2)}m` : '', e.clientX, e.clientY);
         renderer.domElement.style.cursor = next ? 'pointer' : '';
       } else if (tab === 'furniture') {
+        if (rotateRing.visible && pickFurniture(e) !== fnSelected && hitsRing(e)) { renderer.domElement.style.cursor = 'grab'; showTooltip('끌어서 돌리기', e.clientX, e.clientY); return; }
         const id = pickFurniture(e);
         if (id !== fnHover) { fnHover = id; syncFurnitureGhost(); renderPlan(); }
         renderer.domElement.style.cursor = id ? 'grab' : '';
@@ -1065,11 +1335,14 @@ export function createInteriorStudio(hooks) {
     });
   });
   renderer.domElement.addEventListener('pointerleave', () => { showTooltip(''); if (armed) finishes.clearPreview(); if (hover) { hover = null; syncGhosts(); renderPlan(); } if (fnHover && !fn3d) { fnHover = null; syncFurnitureGhost(); renderPlan(); } });
-  renderer.domElement.addEventListener('pointercancel', event => { pointers.delete(event.pointerId); downAt = null; if (fn3d) endFurnitureDrag({ drop: false }); });
+  renderer.domElement.addEventListener('pointercancel', event => { pointers.delete(event.pointerId); downAt = null; if (fn3d) endFurnitureDrag({ drop: false }); if (rotDrag && event.pointerId === rotDrag.pointerId) endRingDrag(); });
   // A finger lifted off the view (no pointer capture) still stops counting.
-  for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, event => pointers.delete(event.pointerId));
+  for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, event => { pointers.delete(event.pointerId); if (moverPaused && !pointers.size) { moverPaused = false; mover.enabled = true; } });
   renderer.domElement.addEventListener('pointerup', event => {
     const fingers = pointers.size; pointers.delete(event.pointerId);
+    if (moverPress && !moving) { orbit.enableRotate = moverPress.orbit.rotate; orbit.enablePan = moverPress.orbit.pan; moverPress = null; downAt = null; return; }
+    if (moving) { downAt = null; return; }
+    if (rotDrag) { if (event.pointerId === rotDrag.pointerId) { endRingDrag(); downAt = null; } return; }
     if (fn3d) {
       if (event.pointerId !== fn3d.pointerId) return;
       endFurnitureDrag(); downAt = null;
@@ -1259,6 +1532,7 @@ export function createInteriorStudio(hooks) {
     if (tab === 'finish') { if (!finishRoom) chooseRoom(selectionRoom() ?? info().defaultRoom ?? rooms()[0]?.id); renderFinishPanel(); }
     if (tab === 'furniture') renderFurniturePanel();
     else { fnHover = null; }
+    syncRotateRing(); syncMover();
     if (tab === 'estimate') { updateEstimate(); renderQuotes(); }
     syncPaintChip(); renderPlan(); syncGhosts(); syncFurnitureGhost();
     document.body.dataset.interiorTab = tab;
@@ -1356,6 +1630,7 @@ export function createInteriorStudio(hooks) {
       if (!active) {
         showUnit.hidden = true;
         if (was) { finishes.clearPreview(); finishes.setHighlight([]); armed = null; draft = null; hover = null; fnHover = null; fnDrag = null; fn3d = null; showTooltip(''); renderer.domElement.style.cursor = ''; for (const g of [...Object.values(ghosts), ...Object.values(fnBoxes)]) g.visible = false; orbit.minDistance = 2; orbit.maxPolarAngle = Math.PI * 0.48; if (realistic()) hooks.realistic.disable(); }
+        rotateRing.visible = false; rotDrag = null; if (mover.object) mover.detach(); moverHelper.visible = false;
         syncPaintChip(); delete document.body.dataset.interiorTab; return;
       }
       bind(); setTab(tab); renderStructurePanel();
@@ -1397,8 +1672,9 @@ export function createInteriorStudio(hooks) {
       faces: () => [...finishes.faces.values()].map(f => ({ key: f.key, kind: f.kind, roomId: f.roomId, label: f.label, area: f.area })),
       applyFinish: (keys, id) => { record(); return finishes.apply(keys, id); }, assignment: key => finishes.assignment(key), preview: (keys, id) => finishes.setPreview(keys, id), clearPreview: () => finishes.clearPreview(),
       chooseRoom, chooseFace, setScope: s => { finishScope = s; renderFinishPanel(); },
-      furniture: () => fnItems().map(i => ({ id: i.id, kind: i.kind, title: i.title, x: i.x, z: i.z, angle: i.angle, room: fnApi().roomOf(i), price: productOf(i).price })),
-      addFurniture: (kind, placeId) => addFurniture(kind, placeId), selectFurniture, rotateFurniture: id => rotateFurniture(id), removeFurniture: id => removeFurniture(id), moveFurniture: (id, x, z) => { record(); fnApi().move(id, { x, z }, true); afterFurniture(); },
+      furniture: () => fnItems().map(i => ({ id: i.id, kind: i.kind, title: i.title, x: i.x, z: i.z, angle: i.angle, y: i.y ?? 0, base: i.base ?? 0, width: i.width, depth: i.depth, height: i.height, mount: i.mount ?? null, room: fnApi().roomOf(i), price: productOf(i).price })),
+      wallFurniture: id => wallFurniture(id), wallGap: id => fnApi()?.wallGap?.(id) ?? null, gizmoPoint, moverAxis: () => mover.axis,
+      addFurniture: (kind, placeId) => addFurniture(kind, placeId), selectFurniture, rotateFurniture: (id, deg) => rotateFurniture(id, deg ?? 90), ringPoint, removeFurniture: id => removeFurniture(id), moveFurniture: (id, x, z) => { record(); fnApi().move(id, { x, z }, true); afterFurniture(); },
       estimate: () => computeEstimate(), quantities: () => ({ structure: structures.quantities(current()), finishes: finishes.quantities() }), quote: () => makeQuote(), openQuote: () => openQuote(), library: () => library.inspect(), ready: id => library.load(id),
       inspect: () => ({ lastApply, tab, tool, view, selected, structure: structure(), structureState: structures.inspect(current()), finishes: finishes.inspect(), history: { past: history.past.length, future: history.future.length }, clip: renderer.clippingPlanes.map(p => p.constant) }),
     },

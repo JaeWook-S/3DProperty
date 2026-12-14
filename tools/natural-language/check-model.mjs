@@ -16,6 +16,9 @@ const { runCommands } = await import(new URL('src/natural-language/command-runne
 const { planSegments, planWindows } = await import(new URL('src/natural-language/command-format.js', root));
 const { interiorWallSegments } = await import(new URL('src/interior/wall-plan.js', root));
 const { FINISHES } = await import(new URL('src/interior/finish-catalog.js', root));
+// 앱 대화창과 같은 순서: 짧은 질문은 문장 규칙이 바로 답하고, 모델 결과는 문장 규칙이 사용자의 말에 맞춘다.
+const { quickCommands, refineCommands } = await import(new URL('src/natural-language/rules.js', root));
+const finishId = (name) => FINISHES.find((f) => f.name === String(name ?? '').replace(/\s*\([^)]*\)\s*$/, ''))?.id ?? '';
 
 const op = (commands) => commands[0]?.op;
 const cases = [
@@ -35,6 +38,24 @@ const cases = [
   ['되돌리기', '방금 거 되돌려', (c) => op(c) === 'undo'],
   ['대화', '안녕', (c, r, reply) => !c.length && Boolean(reply)],
   ['대화', '오늘 날씨 어때?', (c, r, reply) => !c.length && Boolean(reply)],
+  // 2026-12-14: 실제 모델로 51문장을 보내 본 뒤 고친 경우(docs/natural-language-check.md).
+  ['질문', '어떤 방들이 있어?', (c, r) => op(c) === 'query_rooms' && /공간은/.test(r.info?.[0] ?? '')],
+  ['질문', '지금 가구 뭐 있어?', (c, r) => op(c) === 'query_furniture' && /소파/.test(r.info?.[0] ?? '')],
+  ['질문', '거실 몇 평이야?', (c, r) => op(c) === 'query_area' && /평/.test(r.info?.[0] ?? '')],
+  ['질문', '소파 가격 얼마야?', (c) => op(c) === 'query_price'],
+  ['질문', '공사 기간 얼마나 걸려?', (c, r) => op(c) === 'query_duration' && /공사/.test(r.info?.[0] ?? '')],
+  ['되돌리기', '다시 해줘', (c) => op(c) === 'redo'],
+  ['되돌리기', '원래대로 돌려줘', (c) => op(c) === 'undo'],
+  ['이동', '식탁을 주방으로 옮겨줘', (c, r) => op(c) === 'move_furniture' && c[0].anchor?.type === 'room_center' && r.applied],
+  ['이동', '소파를 1미터 오른쪽으로 옮겨줘', (c, r) => c[0]?.anchor?.type === 'direction' && c[0].anchor.dist === 1 && r.applied],
+  ['이동', '소파랑 식탁 자리 바꿔줘', (c, r) => op(c) === 'swap_furniture' && r.applied],
+  ['회전', '소파 45도 돌려줘', (c, r) => op(c) === 'rotate_furniture' && c[0].deg === 45 && r.applied],
+  ['회전', '소파 왼쪽으로 30도 돌려줘', (c, r) => op(c) === 'rotate_furniture' && c[0].deg === -30 && r.applied],
+  ['추가', '거실에 의자 두 개 놔줘', (c, r) => op(c) === 'add_furniture' && c[0].count === 2 && r.applied],
+  ['마감', '집 전체 바닥 타일로 바꿔줘', (c, r) => op(c) === 'set_finish' && /^tl-/.test(finishId(c[0].finish)) && r.applied && /집 전체/.test(r.steps?.[0]?.label ?? '')],
+  ['마감', '거실 벽지 흰색으로 바꿔줘', (c, r) => op(c) === 'set_finish' && /^wp-/.test(finishId(c[0].finish)) && r.applied],
+  ['마감', '화장실 바닥 바꿔줘', (c, r, reply) => !c.length && /마감/.test(reply)],
+  ['여러 동작', '소파 창가로 옮기고 90도 돌려줘', (c, r) => c.length === 2 && r.applied],
   // "거실과 주방 사이 벽"은 이 평면에서 거실, 주방, 복도가 한 방이라 앱과 결과가 달라 check-app-chat.mjs에서 본다.
 ];
 
@@ -81,7 +102,11 @@ for (const [group, text, check] of cases) {
   const started = Date.now();
   let commands = [], reply = '', raw = '', result = {};
   try {
-    ({ commands, reply, raw } = await provider.propose(text, context));
+    const quick = quickCommands(text, context);
+    ({ commands, reply, raw } = quick ? { commands: quick, reply: '', raw: '(문장 규칙)' } : await provider.propose(text, context));
+    const refined = refineCommands(commands, text, context);
+    commands = refined.commands;
+    if (refined.reply) reply = refined.reply;
     result = commands.length ? await runCommands(commands, { api, context }) : {};
   } catch (error) {
     // 서버 오류나 시간 초과는 그 문장만 실패로 적고 다음 문장으로 넘어간다.
@@ -97,6 +122,7 @@ for (const [group, text, check] of cases) {
     result.reason ? `이유="${result.reason}"` : '',
     result.preview ? `미리보기="${result.preview.label}" (${result.preview.finishId})` : '',
     result.steps?.length ? `적용=${result.steps.map((s) => s.label).join(', ')}` : '',
+    result.info?.length ? `답="${result.info.join(' ')}"` : '',
   ].filter(Boolean).join(' ');
   console.log(`${ok ? 'PASS' : 'FAIL'} [${group}] ${text}  (${ms}ms)\n     명령 ${JSON.stringify(commands)} ${extra}`);
   if (!ok && raw) console.log(`     모델 원문: ${raw}`);

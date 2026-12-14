@@ -16,24 +16,47 @@ function describeEstimate(api) {
   return `견적은 약 ${manwon(t.grand)}원이에요 (${parts}).${days}`;
 }
 
-// 90도 단위 회전 횟수. deg가 180이면 두 번.
-const turns = (deg) => { const t = Math.round((deg || 90) / 90) % 4; return t <= 0 ? 1 : t; };
-// 동작 하나가 편집 기록을 몇 개 남기는지(실패 시 그만큼 되돌린다).
-const records = (action) => (action.op === 'rotate_furniture' ? turns(action.deg) : action.op === 'move_furniture' && action.turn ? 2 : 1);
+// 공사 기간 답(견적의 예상 공사 일수).
+function describeDuration(api) {
+  let e;
+  try { e = api.estimate?.(); } catch (error) { return `공사 기간을 계산하지 못했어요: ${error.message}`; }
+  return e?.days ? `예상 공사 기간은 약 ${Math.ceil(e.days)}일이에요.` : '지금은 공사할 항목이 없어요. 가구만 바꾸면 공사 기간은 없어요.';
+}
 
-function apply(action, api) {
+// 동작 하나가 편집 기록을 몇 개 남기는지(실패 시 그만큼 되돌린다).
+function records(action) {
+  if (action.op === 'move_furniture') return action.turn ? 2 : 1;
+  if (action.op === 'swap_furniture') return 2;
+  if (action.op === 'add_furniture') return action.count ?? 1;
+  if (action.op === 'remove_furniture') return action.ids?.length ?? 1;
+  return 1;
+}
+
+async function apply(action, api) {
   switch (action.op) {
     case 'move_furniture':
       // 창가 배치에서 긴 쪽을 창과 나란히 하려면 먼저 90도 돌린다.
       if (!action.turn) return api.moveFurniture(action.id, action.x, action.z);
       api.rotateFurniture(action.id);
       try { return api.moveFurniture(action.id, action.x, action.z); } catch (error) { try { api.undo(); } catch { /* 무시 */ } throw error; }
-    case 'rotate_furniture': {
-      for (let i = 0; i < turns(action.deg); i++) api.rotateFurniture(action.id);
+    // 임의 각도(시계 방향 양수)를 한 번에 돌린다. 편집 기록도 하나.
+    case 'rotate_furniture': return api.rotateFurniture(action.id, action.deg);
+    case 'swap_furniture':
+      api.moveFurniture(action.a.id, action.b.x, action.b.z);
+      try { return api.moveFurniture(action.b.id, action.a.x, action.a.z); } catch (error) { try { api.undo(); } catch { /* 무시 */ } throw error; }
+    case 'add_furniture': {
+      const count = action.count ?? 1;
+      for (let i = 0; i < count; i++) {
+        try { await api.addFurniture(action.kind, action.room ?? null); } catch (error) { for (let k = 0; k < i; k++) { try { api.undo(); } catch { /* 무시 */ } } throw error; }
+      }
       return;
     }
-    case 'add_furniture': return api.addFurniture(action.kind, action.room ?? null);
-    case 'remove_furniture': return api.removeFurniture(action.id);
+    case 'remove_furniture':
+      if (!action.ids) return api.removeFurniture(action.id);
+      for (const [i, id] of action.ids.entries()) {
+        try { api.removeFurniture(id); } catch (error) { for (let k = 0; k < i; k++) { try { api.undo(); } catch { /* 무시 */ } } throw error; }
+      }
+      return;
     case 'set_finish': return api.applyFinish(action.keys, action.finishId);
     case 'demolish_wall': return api.demolish(action.id);
     case 'undo': return api.undo();
@@ -60,7 +83,7 @@ export async function runCommands(commands, { api, context }) {
     for (const cmd of norm) {
       const r = interpret(cmd, context);
       if (!r.ok) return { applied: false, reason: r.error };
-      info.push(r.action.op === 'query_estimate' ? describeEstimate(api) : r.action.text);
+      info.push(r.action.op === 'query_estimate' ? describeEstimate(api) : r.action.op === 'query_duration' ? describeDuration(api) : r.action.text);
     }
     return { applied: true, info, steps: [] };
   }
@@ -92,7 +115,8 @@ export async function runCommands(commands, { api, context }) {
     return { applied: false, reason: `적용 중 문제가 생겨 되돌렸어요: ${error.message}`, steps: done.map((d) => ({ op: d.action.op, label: d.label })) };
   }
   // 마지막으로 다룬 가구 id(대명사·대상 생략 해석용). 다음 턴의 context.lastTarget로 넘긴다.
-  const targetId = [...actions].reverse().find((a) => ['move_furniture', 'rotate_furniture', 'remove_furniture'].includes(a.action.op))?.action.id ?? null;
+  const last = [...actions].reverse().find((a) => ['move_furniture', 'rotate_furniture', 'remove_furniture', 'swap_furniture'].includes(a.action.op))?.action;
+  const targetId = last?.id ?? last?.a?.id ?? null;
   return { applied: true, steps: actions.map((a) => ({ op: a.action.op, label: a.label })), targetId };
 }
 

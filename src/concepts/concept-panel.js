@@ -10,7 +10,8 @@ import { rememberTheme } from '../walkthrough/my-home.js';
 import { coordinateConceptInput, conceptRoomId } from './coordinate-plan.js';
 import { zonesFor, planKeyOf } from './unit-zones.js';
 import { tourLook, tourLighting, conceptForTour } from './tour-furniture-spec.js';
-import { installTourTemplates, tourFurnitureLoadError, tourProp, loadTourFurniture, tourFurnitureNames, tourFurnitureLoaded } from './tour-furniture.js';
+import { installTourTemplates, tourFurnitureLoadError, tourProp, loadTourFurniture, tourFurnitureNames, tourFurnitureLoaded, LISTED_PARTS } from './tour-furniture.js';
+import { tourPropModel } from './tour-furniture-spec.js';
 import { themeFinishes168c } from '../interior/theme-finishes.js';
 import { TOURS } from '../house-tours/tours.js';
 import './concepts.css';
@@ -170,13 +171,39 @@ export function createConceptStudio(hooks) {
   // Styling props (art, curtains, lamps) follow the applied concept and its palette.
   const dressing = createDressing();
   const seedOf = (id) => [...id].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) % 997, 7);
+  // The styling props of a concept on this plan (art, curtains, lamps, pendants).
+  function propsOf(concept) {
+    const active = hooks.current();
+    const kept = active.staging.items.filter((i) => !i.id.startsWith('added-') && concept.keep.includes(i.kind)).map((i) => ({ ...i, ...i.initial }));
+    // Frames keep off the plan's windows and doors (definition.info.openings).
+    return styleProps(plan(concept).placements, active.definition, { kept, seed: seedOf(concept.id), rooms: hooks.rooms() });
+  }
+  // 12/14: a 집들이's own frames, wall shelf and pendant are furniture the customer can select, move, raise,
+  // turn or remove (LISTED_PARTS), so they go in with the furniture instead of the styling props.
+  const editablePart = (tour, prop) => (tour && ['art', 'wallShelf', 'pendant'].includes(prop.kind) ? LISTED_PARTS[tourPropModel(tour, prop.kind, prop.options?.over)] && tourPropModel(tour, prop.kind, prop.options?.over) : null) || null;
+  // Staging pieces for those props, where the prop would have hung: frames centred on the prop's height (up to
+  // three side by side to fill a wide wall), a shelf with its board at the prop's height and its back on the wall,
+  // a pendant as modeled.
+  function partPieces(tour, props, staging, prefix) {
+    const pieces = [];
+    for (const [index, prop] of props.entries()) {
+      const name = editablePart(tour, prop), t = name && staging.templates.get(name); if (!t) continue;
+      const a = prop.angle ?? 0, along = [Math.cos(a), -Math.sin(a)], out = [Math.sin(a), Math.cos(a)];
+      if (prop.kind === 'art') {
+        const gap = 0.12, width = prop.options?.w ?? t.width, count = Math.max(1, Math.min(3, Math.floor((width + gap) / (t.width + gap))));
+        for (let i = 0; i < count; i++) { const k = (i - (count - 1) / 2) * (t.width + gap); pieces.push({ kind: name, id: `${prefix}-${index}-${i}`, x: prop.x + along[0] * k, z: prop.z + along[1] * k, angle: a, y: Math.max(0, prop.y - t.height / 2) }); }
+      } else if (prop.kind === 'wallShelf') {
+        const k = t.depth / 2 - 0.03;
+        pieces.push({ kind: name, id: `${prefix}-${index}`, x: prop.x + out[0] * k, z: prop.z + out[1] * k, angle: a, y: Math.max(0, prop.y - t.height + 0.0125) });
+      } else pieces.push({ kind: name, id: `${prefix}-${index}`, x: prop.x, z: prop.z, angle: a, y: 0 });
+    }
+    return pieces.map((p) => ({ ...p, x: +p.x.toFixed(3), z: +p.z.toFixed(3), y: +p.y.toFixed(3) }));
+  }
   function dress(applied) {
     const active = hooks.current();
     if (!applied) { dressing.clear(active.model); return; }
     const concept = conceptForTour(CONCEPTS.find((c) => c.id === applied.concept), applied.tour);
-    const kept = active.staging.items.filter((i) => !i.id.startsWith('added-') && concept.keep.includes(i.kind)).map((i) => ({ ...i, ...i.initial }));
-    // Frames keep off the plan's windows and doors (definition.info.openings).
-    const props = styleProps(plan(concept).placements, active.definition, { kept, seed: seedOf(concept.id), rooms: hooks.rooms() });
+    const props = propsOf(concept).filter((prop) => !(editablePart(applied.tour, prop) && active.staging.templates.has(editablePart(applied.tour, prop))));
     dressing.build(active.model, props, PALETTES[applied.palette].colors, (prop) => tourProp(applied.tour, prop.kind, prop));
   }
   function paint() {
@@ -258,6 +285,7 @@ export function createConceptStudio(hooks) {
     const result = plan(concept);
     // A table or desk set lands as separate pieces: the table and each chair is its own item.
     for (const [index, p] of result.placements.entries()) for (const piece of expandPlacement(p, `added-${concept.id}-${index}`)) staging.place(piece.kind, piece);
+    if (tour) for (const piece of partPieces(tour, propsOf(concept), staging, `added-${concept.id}-part`)) staging.place(piece.kind, piece);
     staging.rebuild();
     if (walking()) hooks.settle();
     const palette = paletteId ?? pickPalette(concept, state.mood);

@@ -32,9 +32,10 @@ page.on('pageerror', (error) => console.error(error.message));
 await page.route(`${BASE}/__furniture-thumbnails`, (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset="utf-8"><title>thumbnails</title>' }));
 await page.goto(`${BASE}/__furniture-thumbnails`);
 const images = args.includes('--plans-only') ? {} : await page.evaluate(async ({ size, only }) => {
-  const { TOUR_MODELS, tourCatalogKind, loadTourFurniture, installTourTemplates } = await import('/src/concepts/tour-furniture.js');
+  const { TOUR_MODELS, LISTED_PARTS, tourCatalogKind, loadTourFurniture, installTourTemplates } = await import('/src/concepts/tour-furniture.js');
   const { createFurnitureThumbnail } = await import('/src/walkthrough/furniture-thumbnail.js');
-  const kinds = Object.keys(TOUR_MODELS).filter((kind) => tourCatalogKind(kind) === kind && (!only.length || only.includes(kind)));
+  // 12/14: frames, the wall shelf and pendants are listed too (LISTED_PARTS).
+  const kinds = [...Object.keys(TOUR_MODELS).filter((kind) => tourCatalogKind(kind) === kind), ...Object.keys(LISTED_PARTS)].filter((kind) => !only.length || only.includes(kind));
   await loadTourFurniture(undefined, kinds, { assets: 'full' });
   const groups = new Map();
   installTourTemplates({ addTemplate: (kind, { group }) => groups.set(kind, group) });

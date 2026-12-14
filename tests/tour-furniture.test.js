@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CONCEPTS, PALETTES } from '../src/concepts/catalog.js';
 import { TOUR_FURNITURE_SPECS, TOUR_FURNITURE_SETS, TOUR_PIECES, conceptForTour } from '../src/concepts/tour-furniture-spec.js';
 import { FURNITURE, expandPlacement } from '../src/concepts/furniture-spec.js';
-import { TOUR_MODELS, TOUR_PARTS, loadTourFurniture, prepareTourModel, installTourTemplates, tourFurnitureLoadError, tourProp, tourCatalogKind } from '../src/concepts/tour-furniture.js';
+import { TOUR_MODELS, TOUR_PARTS, LISTED_PARTS, loadTourFurniture, prepareTourModel, installTourTemplates, tourFurnitureLoadError, tourProp, tourCatalogKind } from '../src/concepts/tour-furniture.js';
 import { createDressing } from '../src/concepts/dressing.js';
 import { TOURS } from '../src/house-tours/tours.js';
 import { stagingAssets } from '../src/walkthrough/staging-assets.js';
@@ -119,8 +119,10 @@ test('every supplied GLB keeps its native scale and authored materials; the TV f
   await loadTourFurniture(loader);
   const groups = new Map();
   installTourTemplates({ addTemplate: (kind, template) => groups.set(kind, template.group) });
-  assert.deepEqual([...groups.keys()].sort(), Object.keys(TOUR_MODELS).sort());
+  // 12/14: frames, the wall shelf and pendants are furniture too (LISTED_PARTS).
+  assert.deepEqual([...groups.keys()].sort(), [...Object.keys(TOUR_MODELS), ...Object.keys(LISTED_PARTS)].sort());
   for (const [kind, group] of groups) {
+    if (LISTED_PARTS[kind]) continue;   // sized by their own model (no layout spec)
     const spec = TOUR_FURNITURE_SPECS[kind];
     const b = new Box3().setFromObject(group), size = b.getSize(new Vector3()), c = b.getCenter(new Vector3());
     assert.ok(size.toArray().every((v, i) => Math.abs(v - [spec.w, spec.h, spec.d][i]) < 0.0002), `${kind}: ${size.toArray()}`);
@@ -139,7 +141,7 @@ test('every supplied GLB keeps its native scale and authored materials; the TV f
     }
   }
   // Tables, desks and chairs are separate staging pieces: no template carries a chair inside it.
-  assert.deepEqual([...groups.keys()].sort(), Object.keys(TOUR_FURNITURE_SPECS).filter(kind => !planOnly(kind)).sort());
+  assert.deepEqual([...groups.keys()].filter(kind => !LISTED_PARTS[kind]).sort(), Object.keys(TOUR_FURNITURE_SPECS).filter(kind => !planOnly(kind)).sort());
   for (const kind of ['mwDiningTable', 'swDiningTable', 'swDesk', 'opDiningTable', 'opPiano']) assert.equal(groups.get(kind).children.length, 1, kind);
   assert.equal(groups.get('mwTvConsole').children.length, 2);
 });

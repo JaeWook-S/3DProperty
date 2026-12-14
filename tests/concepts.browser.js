@@ -83,13 +83,16 @@ test('three tabs and a whole-unit place; the concept tab ranks by household and 
   const family = await inspect(page);
   const planned = await page.evaluate(() => window.__concepts.plan('family-lounge', 'mountain-white').placements.length);
   // A table set lands as separate pieces (`…-8`, `…-8-1` …): every planned placement is there.
-  const added = family.items.filter((i) => !i.deleted && i.id.startsWith('added-family-lounge'));
+  // 12/14: the 집들이's own frames and pendant come in as furniture too (`…-part-…`), apart from the plan.
+  const added = family.items.filter((i) => !i.deleted && i.id.startsWith('added-family-lounge') && !i.id.includes('-part-'));
   expect(new Set(added.map((i) => i.id.replace(/^(added-family-lounge-\d+).*$/, '$1'))).size).toBe(planned);
+  expect(family.items.some((i) => !i.deleted && i.id.startsWith('added-family-lounge-part-'))).toBe(true);
   expect(family.items.find((i) => i.id === 'living-sofa').deleted).toBe(true);
   // This 집들이 brings its own bed: its set sets the model's king aside.
   expect(family.items.find((i) => i.id === 'primary-king').deleted).toBe(true);
   expect(await hardWarnings(page)).toEqual([]);
-  await expect(page.locator('#layout-plan [data-item^="added-family-lounge"]')).toHaveCount(added.length);
+  // The 2D plan draws every added piece, frames and pendant included.
+  await expect(page.locator('#layout-plan [data-item^="added-family-lounge"]')).toHaveCount(family.items.filter((i) => !i.deleted && i.id.startsWith('added-family-lounge')).length);
   await page.screenshot({ path: testInfo.outputPath('02-family-lounge.png') });
 
   await card.locator('.concept-card-palette[data-palette=walnut-navy]').click();

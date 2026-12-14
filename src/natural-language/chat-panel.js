@@ -3,6 +3,7 @@
 // 프레임워크 없이 순수 DOM으로 만든다. 기본은 숨김 상태이고, open/close/toggle로 연다.
 import { runCommands, confirmPreview, cancelPreview } from './command-runner.js';
 import { normalizeCommand } from './command-format.js';
+import { quickCommands, refineCommands } from './rules.js';
 import { displayText } from '../display-text.js';
 
 // 대기 중인 질문에 대한 짧은 답을 코드가 직접 읽는다(모델을 다시 부르지 않는다).
@@ -23,6 +24,13 @@ export function parseChoice(text, candidates) {
     else if (/^(제일 |더 )?짧은/.test(t)) k = lens.indexOf(Math.min(...lens));
   }
   return k >= 0 && k < n ? k : -1;
+}
+// 오류를 사용자에게 보여 줄 한국어 문장으로(12/14: 시간 초과가 "signal is aborted without reason"으로 보였다).
+export function errorText(error) {
+  const message = String(error?.message ?? error ?? '');
+  if (error?.name === 'AbortError' || /abort/i.test(message)) return '답이 늦어져 멈췄어요. AI 서버가 바쁘거나 방금 켜져서 그럴 수 있어요. 잠시 뒤 다시 말씀해 주세요.';
+  if (/failed to fetch|networkerror|load failed|HTTP 5\d\d|HTTP 404/i.test(message)) return 'AI 서버에 연결하지 못했어요. 잠시 뒤 다시 말씀해 주세요.';
+  return `문제가 생겼어요: ${message}`;
 }
 // 고른 후보를 명령에 박는다. 벽은 id, 가구는 target으로 정확히 가리킨다.
 function withChoice(command, picked) {
@@ -258,15 +266,21 @@ export function createChatPanel({ mount, provider, api, getContext, onRequestClo
         return;
       }
       const context = { ...getContext(), lastTarget };
-      const { commands, reply, mode } = await provider.propose(text, context);
-      if (!commands?.length) {
+      // 짧은 질문과 되돌리기·다시 하기는 문장 규칙이 바로 답하고, 나머지는 모델에 묻는다.
+      // 모델의 답은 문장 규칙이 사용자의 말에 맞춰 고치거나, 근거가 없으면 적용하지 않고 묻는다(rules.js).
+      const quick = quickCommands(text, context);
+      const { commands: proposed, reply, mode } = quick ? { commands: quick, reply: '', mode: 'rules' } : await provider.propose(text, context);
+      const refined = refineCommands(proposed, text, context);
+      if (refined.reply) { say('ai', refined.reply); return; }
+      const commands = refined.commands;
+      if (!commands.length) {
         // 편집 명령이 아니면(인사·질문·모호) 어시스턴트 답변을 보여준다.
         say('ai', reply || '무슨 뜻인지 잘 모르겠어요. 다시 말해 줄래요?');
         return;
       }
       report(await runCommands(commands, { api, context }), { commands, context, mode });
     } catch (error) {
-      say('ai', `문제가 생겼어요: ${error.message}`);
+      say('ai', errorText(error));
     } finally {
       input.disabled = false;
       input.focus();

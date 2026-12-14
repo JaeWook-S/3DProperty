@@ -33,7 +33,8 @@ import { planSegments, planWindows } from '../natural-language/command-format.js
 import { FINISHES } from '../interior/finish-catalog.js';
 import { KIT_KINDS, buildFurniture } from '../concepts/kit.js';
 import { FURNITURE, expandSaved } from '../concepts/furniture-spec.js';
-import { installTourTemplates, tourCatalogKind, loadTourFurniture, tourFurnitureNames, TOUR_MODELS, tourThumbnailUrl, tourModelLoaded, tourModelReady } from '../concepts/tour-furniture.js';
+import { planName } from './plan-label.js';
+import { installTourTemplates, tourCatalogKind, loadTourFurniture, tourFurnitureNames, TOUR_MODELS, TOUR_PARTS, LISTED_PARTS, tourThumbnailUrl, tourModelLoaded, tourModelReady, tourPartLoaded } from '../concepts/tour-furniture.js';
 import { TOUR_FURNITURE_SPECS } from '../concepts/tour-furniture-spec.js';
 import { planThumbnailUrl } from './furniture-thumbnail.js';
 import { themeFinishes168c } from '../interior/theme-finishes.js';
@@ -505,7 +506,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     for(const i of current().staging.items){
       if(i.deleted||mode==='edit'&&placementRoom(i).id!==roomId)continue;
       const g=svg('g',{'data-item':i.id,class:`plan-item ${i.height<.05?'flat':''} ${selection===i.id?'selected':''} ${warnings(i).length?'warning':''}`,tabindex:mode==='edit'?0:-1,role:'button','aria-label':`${i.title}, X ${i.x.toFixed(2)}m, Z ${i.z.toFixed(2)}m`});
-      g.append(svg('polygon',{points:corners(i).map(p=>p.join(',')).join(' ')}),svg('text',{x:i.x,y:i.z,'text-anchor':'middle','dominant-baseline':'middle'},catalogByKind.get(i.kind)?.title??i.label??(i.kind==='sofa'?'소파':i.kind==='stool'?'스툴':i.kind==='king'?'킹':i.kind==='desk'?'책상':i.kind==='chair'?'의자':i.kind==='coffee-table'?'테이블':i.kind==='dining-table'?'식탁':i.label||i.title)));
+      g.append(svg('polygon',{points:corners(i).map(p=>p.join(',')).join(' ')}),svg('text',{x:i.x,y:i.z,'text-anchor':'middle','dominant-baseline':'middle'},catalogByKind.get(i.kind)?.title??(i.label||null)??(TOUR_MODELS[i.kind]||LISTED_PARTS[i.kind]?planName(i.title,Math.max(2,Math.floor((Math.abs(Math.cos(i.angle))*i.width+Math.abs(Math.sin(i.angle))*i.depth-.06)/.135))):null)??(i.kind==='sofa'?'소파':i.kind==='stool'?'스툴':i.kind==='king'?'킹':i.kind==='desk'?'책상':i.kind==='chair'?'의자':i.kind==='coffee-table'?'테이블':i.kind==='dining-table'?'식탁':i.label||i.title)));
       g.addEventListener('pointerdown',e=>{if(mode!=='edit')return;e.preventDefault();selection=i.id;const p=planPoint(e);drag={id:i.id,dx:i.x-p.x,dz:i.z-p.y,viewBox:plan.getAttribute('viewBox')};plan.setPointerCapture(e.pointerId);refreshItems();renderPlan();});
       g.addEventListener('keydown',e=>{if(mode!=='edit')return;const d={ArrowLeft:[-.05,0],ArrowRight:[.05,0],ArrowUp:[0,-.05],ArrowDown:[0,.05]}[e.key];if(!d)return;e.preventDefault();selection=i.id;moveSelected({x:i.x+d[0],z:i.z+d[1]});plan.querySelector(`[data-item="${i.id}"]`)?.focus();});plan.append(g);
     }
@@ -752,14 +753,15 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     if(furniturePending)return {error:'가구를 불러오는 중이에요.'};
     const target=current(),token=operationToken(),asset=catalogByKind.get(kind);
     // A 집들이 piece listed but not loaded yet (12/13): its GLB downloads now.
-    const tour=Boolean(TOUR_MODELS[kind])&&!target.staging.templates.has(kind);
+    // 12/14: frames, the wall shelf and pendants (LISTED_PARTS) download the same way.
+    const tour=Boolean(TOUR_MODELS[kind]||LISTED_PARTS[kind])&&!target.staging.templates.has(kind);
     const zone=targetRoom?.source_room_id?targetRoom:null;
     const physical=zone?rooms().find(r=>r.id===zone.source_room_id)??targetRoom:targetRoom;
     try{
       if(asset){setFurniturePending('add');await installCatalogTemplate(target.staging,kind);if(!operationCurrent(token)||current()!==target)return {error:'평면이 바뀌어 추가하지 않았어요.'};}
       if(tour){
         setFurniturePending('add');
-        if(!tourModelLoaded(kind))await loadTourFurniture(undefined,[kind]);
+        if(!tourModelLoaded(kind)&&!tourPartLoaded(kind))await loadTourFurniture(undefined,[kind]);
         installTourTemplates(target.staging);
         if(!operationCurrent(token)||current()!==target)return {error:'평면이 바뀌어 추가하지 않았어요.'};
       }
@@ -932,8 +934,16 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
           const source=staging.templates.get(kind),spec=TOUR_FURNITURE_SPECS[kind];
           return {...card(kind,source??{title:spec.title,width:spec.w,depth:spec.d}),preview:tourThumbnailUrl(kind)??undefined,download:!source&&!tourModelReady(kind)};
         }),
+        // Frames, the wall shelf and pendants (12/14): a frame or shelf goes on a wall, a pendant hangs.
+        ...Object.keys(LISTED_PARTS).map(kind=>{const source=staging.templates.get(kind);return {...card(kind,source??{title:TOUR_PARTS[kind].title}),preview:tourThumbnailUrl(kind)??undefined,download:!source&&!tourModelReady(kind)};}),
         ...CATALOG_FURNITURE.map(asset=>({kind:asset.kind,catalogId:asset.id,title:asset.title,preview:asset.previewUrl,width:asset.dimensions_m.width,depth:asset.dimensions_m.depth,catalog:true}))];},
       roomOf:i=>placementRoom(i).id,
+      // 벽에 붙이기 (12/14): the patch that backs the piece onto the nearest wall of its room, facing into it.
+      toWall(id){const i=current().staging.items.find(x=>x.id===id);return i?current().staging.wallSpot(i,placementRoom(i)):null;},
+      // For tests: how far the piece's back is from the nearest wall of its room, whether it faces into the room,
+      // and whether it sits over a window or door.
+      wallGap(id){const i=current().staging.items.find(x=>x.id===id);return i?current().staging.wallGap(i,placementRoom(i)):null;},
+      ceiling:()=>current()?.definition?.info?.ceiling_height_m??2.5,
       warnings:id=>{const i=current().staging.items.find(x=>x.id===id);return i?warnings(i):[];},
       add:(kind,target)=>addFurniture(kind,target),
       move(id,patch,commit=true){

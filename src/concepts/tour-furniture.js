@@ -118,7 +118,7 @@ export function tourCatalogKind(kind) {
 const THUMBNAILS = (() => { try { return import.meta.glob('../../assets/house-tours/thumbnails/*.webp', { eager: true, query: '?no-inline', import: 'default' }); } catch { return null; } })();
 /** The list thumbnail of a listed set kind (see tourCatalogKind), or null. */
 export function tourThumbnailUrl(kind) {
-  if (!TOUR_MODELS[kind]) return null;
+  if (!TOUR_MODELS[kind] && !LISTED_PARTS[kind]) return null;
   const key = `../../assets/house-tours/thumbnails/${kind}.webp`;
   if (THUMBNAILS && !THUMBNAILS[key]) return null;
   return new URL(THUMBNAILS ? THUMBNAILS[key] : key, import.meta.url).href;
@@ -126,7 +126,7 @@ export function tourThumbnailUrl(kind) {
 /** True once a set model is loaded (as itself). */
 export const tourModelLoaded = (kind) => templates.has(kind);
 /** True when a set model can be placed without a download: its file is loaded (it may be shared). */
-export const tourModelReady = (kind, assets = tourAssetSet()) => templates.has(kind) || Boolean(TOUR_MODELS[kind] && loadedFiles.has(`${assets}|${TOUR_MODELS[kind].url}`));
+export const tourModelReady = (kind, assets = tourAssetSet()) => templates.has(kind) || parts.has(kind) || Boolean((TOUR_MODELS[kind] ?? TOUR_PARTS[kind]) && loadedFiles.has(`${assets}|${(TOUR_MODELS[kind] ?? TOUR_PARTS[kind]).url}`));
 // Parts that only appear as a styling prop (see `props` in the spec). `keepHeight` keeps a
 // hanging piece at its modeled height instead of standing it on the floor. `title` names the
 // prop on its product card (P); its product is looked up by the part name.
@@ -146,6 +146,10 @@ export const TOUR_PARTS = {
   opNightstand: { url: glb('mountain-white', 'small_white_nightstand.glb'), title: '그레이 올리브 - 화이트 협탁' },
   opFrame: { url: glb('stone-walnut', 'small_black_frame.glb'), title: '그레이 올리브 - 블랙 액자' },
 };
+// Parts the customer places as furniture too (2026-12-14): frames and the wall shelf go on a wall, pendants hang from
+// the ceiling at their modeled height. One per model file (opFrame is swFrame's file).
+export const LISTED_PARTS = { mwFrame: 'wall', swFrame: 'wall', swTriptych: 'wall', swShelf: 'wall', mwPendant: 'ceiling', swPendant: 'ceiling', opPendant: 'ceiling' };
+export const tourPartLoaded = (name) => parts.has(name);
 const templates = new Map();
 const parts = new Map();
 let loadError = null;
@@ -243,7 +247,7 @@ function loadName(loader, name, assets) {
 
 /** The set models and parts a 집들이 needs: its pieces among `kinds`, plus its styling props. */
 export function tourFurnitureNames(kinds = [], tour = null) {
-  const names = new Set(kinds.filter((kind) => TOUR_MODELS[kind]));
+  const names = new Set(kinds.filter((kind) => TOUR_MODELS[kind] || LISTED_PARTS[kind]));
   const props = tourPropModels(tour);
   for (const name of props) names.add(name);
   // tourProp puts the set's table lamp on every side table and nightstand.
@@ -312,5 +316,11 @@ export function installTourTemplates(staging) {
   for (const [kind, group] of templates) {
     const spec = TOUR_FURNITURE_SPECS[kind];
     staging.addTemplate(kind, { title: spec.title, label: spec.label, group, width: spec.w, depth: spec.d, height: spec.h, chair: spec.chair, table: spec.table });
+  }
+  // Listed parts: sized by their model; `base` is where a hanging pendant's bottom sits.
+  for (const [kind, mount] of Object.entries(LISTED_PARTS)) {
+    const group = parts.get(kind); if (!group || staging.templates?.has(kind)) continue;
+    const box = new THREE.Box3().setFromObject(group), size = box.getSize(new THREE.Vector3());
+    staging.addTemplate(kind, { title: TOUR_PARTS[kind].title, label: '', group, width: size.x, depth: size.z, height: size.y, base: Math.max(0, box.min.y), mount });
   }
 }

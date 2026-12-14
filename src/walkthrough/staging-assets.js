@@ -67,6 +67,16 @@ function stepShape(shape,deadline=Infinity){
 function shapeTree(shape){stepShape(shape);return shapeTrees.get(shape);}
 const _inverse=new THREE.Matrix4(),_scale=new THREE.Vector3(),_bounds=new THREE.Box3(),_reach=new THREE.Box3(),_center=new THREE.Vector3();
 
+// Flat pieces (rugs, play mats) lie a few millimetres above the floor. A floor finish is an overlay on the original
+// floor pulled toward the camera (polygonOffset -2/-2, src/interior/finish-materials.js) so it wins over the floor
+// under it; seen from afar at a slant that pull outgrew a 6-10 mm rug, which vanished in the interior view and only
+// faded in when walked up to. The same pull on a flat piece keeps it above the finish at any distance (2026-12-14).
+export const FLAT_HEIGHT=0.06;
+export function biasFlat(group,height){
+  if(!(height<FLAT_HEIGHT))return;
+  const pulled=m=>{if(!m||m.userData?.flatBias)return m;const c=m.clone();c.polygonOffset=true;c.polygonOffsetFactor=-2;c.polygonOffsetUnits=-2;c.userData={...m.userData,flatBias:true};return c;};
+  group.traverse(o=>{if(o.isMesh&&o.material)o.material=Array.isArray(o.material)?o.material.map(pulled):pulled(o.material);});
+}
 export function stagingAssets(model,info,{busy=userBusy}={}) {
   const items=[],templates=new Map(),obstacles=[];
   let serial=0;
@@ -78,7 +88,8 @@ export function stagingAssets(model,info,{busy=userBusy}={}) {
     group.userData.stagingId=id;
     const size=box.getSize(new THREE.Vector3());
     const item={id,title,kind,width:size.x,depth:size.z,height:size.y,x:center.x,z:center.z,angle:0,deleted:false,group,shape:group};
-    item.initial={x:item.x,z:item.z,angle:0};items.push(item);
+    biasFlat(group,size.y);
+    item.y=0;item.base=0;item.initial={x:item.x,z:item.z,angle:0,y:0};items.push(item);
     if(!templates.has(kind))templates.set(kind,item);
     return item;
   }
@@ -101,7 +112,9 @@ export function stagingAssets(model,info,{busy=userBusy}={}) {
     if(b.min.y>1.4||b.max.y<.10)return;
     obstacles.push({x:c.x,z:c.z,width:s.x,depth:s.z,angle:0});
   });
-  function apply(item) {item.group.position.set(item.x,0,item.z);item.group.rotation.y=item.angle;item.group.visible=!item.deleted;item.group.updateWorldMatrix(true,true);}
+  // y (2026-12-14): how far the piece is raised from where it stands as modeled (0 on the floor; a hanging pendant
+  // keeps its modeled height in `base`). Saved layouts without y load at 0.
+  function apply(item) {item.group.position.set(item.x,Number.isFinite(item.y)?item.y:0,item.z);item.group.rotation.y=item.angle;item.group.visible=!item.deleted;item.group.updateWorldMatrix(true,true);}
   // Collisions read each piece's current transform, so nothing is rebuilt; callers call this after
   // placing, and the new pieces' shapes are prepared while the page is idle, so the first step of
   // a walk does not build them all at once (12/8). 12/13: a few milliseconds at a time, nearest
@@ -145,6 +158,8 @@ export function stagingAssets(model,info,{busy=userBusy}={}) {
     last=body.start;
     for(const item of items){
       if(item.deleted||!item.group.visible)continue;
+      // A piece hung 1.2 m or more above the floor (pendant, frame, wall shelf) is walked under or beside.
+      if((item.y??0)+(item.base??0)>=1.2)continue;
       const shape=item.shape??item.group,reach=shapeBounds(shape);if(!reach)continue;
       const world=item.group.matrixWorld;
       _reach.makeEmpty().expandByPoint(moved.start).expandByPoint(moved.end).expandByScalar(moved.radius);
@@ -161,7 +176,51 @@ export function stagingAssets(model,info,{busy=userBusy}={}) {
     const offset=moved.getCenter(new THREE.Vector3()).sub(body.getCenter(_center)),depth=offset.length();
     return {normal:offset.normalize(),depth};
   }
-  function snapshot(){return items.map(({id,title,kind,width,depth,height,x,z,angle,deleted})=>({id,title,kind,width,depth,height,x,z,angle,deleted}));}
+  function snapshot(){return items.map(({id,title,kind,width,depth,height,x,z,angle,y,deleted})=>({id,title,kind,width,depth,height,x,z,angle,y:Number.isFinite(y)?y:0,deleted}));}
+  // ---------------------------------------------------------------- walls (2026-12-14)
+  // A room's walls as edges with the normal pointing into the room. A piece faces local +z, so backing onto a wall
+  // turns it by atan2(nx, nz).
+  function roomWalls(room){
+    const b=room.bounds_m,poly=room.polygon_m??(b?[[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]]:[]);
+    return poly.map(([ax,az],i)=>{
+      const [bx,bz]=poly[(i+1)%poly.length],length=Math.hypot(bx-ax,bz-az);if(length<.05)return null;
+      const ux=(bx-ax)/length,uz=(bz-az)/length;let nx=-uz,nz=ux;
+      if(!pointInRoom(room,(ax+bx)/2+nx*.05,(az+bz)/2+nz*.05)){nx=-nx;nz=-nz;}
+      return {ax,az,ux,uz,nx,nz,length};
+    }).filter(Boolean);
+  }
+  // Windows and doors on the wall within half a width of a spot (a frame does not hang over them).
+  function overOpening(x,z,wall,width){
+    return (info?.openings??[]).some(o=>{
+      if(!Array.isArray(o.center_m))return false;
+      const dx=o.center_m[0]-x,dz=o.center_m[1]-z;
+      return Math.abs(dx*wall.nx+dz*wall.nz)<.35&&Math.abs(dx*wall.ux+dz*wall.uz)<(o.width_m??1)/2+width/2+.08;
+    });
+  }
+  // The spot on wall `w` nearest (px, pz) for a piece `width` x `depth`, its back 2 cm off the wall.
+  function onWall(w,px,pz,width,depth){
+    const t=Math.max(width/2+.03,Math.min(w.length-width/2-.03,(px-w.ax)*w.ux+(pz-w.az)*w.uz));
+    const wx=w.ax+w.ux*t,wz=w.az+w.uz*t;
+    return {x:+(wx+w.nx*(depth/2+.02)).toFixed(3),z:+(wz+w.nz*(depth/2+.02)).toFixed(3),angle:+Math.atan2(w.nx,w.nz).toFixed(6),wx,wz,wall:w};
+  }
+  /** 벽에 붙이기: the move that backs the piece onto the nearest wall of `room`, facing into it (height kept). */
+  function wallSpot(item,room){
+    let best=null;
+    for(const w of roomWalls(room)){if(w.length<item.width+.06)continue;const spot=onWall(w,item.x,item.z,item.width,item.depth),d=Math.hypot(item.x-spot.wx,item.z-spot.wz);if(!best||d<best.d)best={...spot,d};}
+    return best?{x:best.x,z:best.z,angle:best.angle}:null;
+  }
+  /** For tests: the gap between the piece's back and the nearest wall, whether it faces into the room, and whether it hangs over an opening. */
+  function wallGap(item,room){
+    let best=null;
+    for(const w of roomWalls(room)){
+      const dx=item.x-w.ax,dz=item.z-w.az,along=dx*w.ux+dz*w.uz;if(along<-.01||along>w.length+.01)continue;
+      const off=dx*w.nx+dz*w.nz,gap=Math.abs(off-item.depth/2);if(!best||gap<best.distance)best={distance:gap,wall:w};
+    }
+    if(!best)return null;
+    const w=best.wall,fx=Math.sin(item.angle),fz=Math.cos(item.angle);
+    return {distance:+best.distance.toFixed(3),facesRoom:fx*w.nx+fz*w.nz>.99,overOpening:overOpening(item.x,item.z,w,item.width)};
+  }
+
   // 새 가구는 방(또는 within 구역)의 대표점에서 가까운 빈 자리부터 찾는다. 모서리부터 훑으면
   // 거실, 주방, 복도, 현관이 한 방으로 이어진 평면에서 현관 앞에 놓인다(12/6).
   function add(kind,room,allowOverlap=false,{near=null,within=null}={}) {
@@ -171,20 +230,29 @@ export function stagingAssets(model,info,{busy=userBusy}={}) {
     const [cx,cz]=near??room.representative_point_m??[(x1+x2)/2,(z1+z2)/2];
     const area=within?{polygon_m:within,bounds_m:[Math.min(...within.map(p=>p[0])),Math.min(...within.map(p=>p[1])),Math.max(...within.map(p=>p[0])),Math.max(...within.map(p=>p[1]))]}:null;
     const spots=[];
-    for(let z=z1+source.depth/2+.06;z<=z2-source.depth/2-.04;z+=.15)
-      for(let x=x1+source.width/2+.06;x<=x2-source.width/2-.04;x+=.15)if(!area||pointInRoom(area,x,z))spots.push([x,z]);
+    if(source.mount==='wall'){
+      // A frame or wall shelf: along the room's walls, clear of windows and doors, its centre 1.45 m up.
+      candidate.y=Math.max(0,+(1.45-source.height/2-(source.base??0)).toFixed(3));
+      for(const w of roomWalls(room))for(let t=source.width/2+.05;t<=w.length-source.width/2-.05;t+=.2){
+        const spot=onWall(w,w.ax+w.ux*t,w.az+w.uz*t,source.width,source.depth);
+        if(!overOpening(spot.wx,spot.wz,w,source.width)&&(!area||pointInRoom(area,spot.x,spot.z)))spots.push([spot.x,spot.z,spot.angle]);
+      }
+    }else{
+      for(let z=z1+source.depth/2+.06;z<=z2-source.depth/2-.04;z+=.15)
+        for(let x=x1+source.width/2+.06;x<=x2-source.width/2-.04;x+=.15)if(!area||pointInRoom(area,x,z))spots.push([x,z,0]);
+    }
     spots.sort((a,b)=>Math.hypot(a[0]-cx,a[1]-cz)-Math.hypot(b[0]-cx,b[1]-cz));
-    for(const [x,z] of spots){candidate.x=x;candidate.z=z;if(!placementError(candidate,room,items,obstacles)){found=true;break;}}
+    for(const [x,z,angle] of spots){candidate.x=x;candidate.z=z;candidate.angle=angle;if(!placementError(candidate,room,items,obstacles)){found=true;break;}}
     if(!found&&!allowOverlap)return {error:'이 방에는 겹치지 않게 배치할 공간이 부족해요.'};
     if(!found){candidate.x=cx;candidate.z=cz;}
     candidate.group=source.group.clone(true);candidate.group.userData.stagingId=candidate.id;
     candidate.group.traverse(o=>{delete o.userData.asset_id;});
-    model.add(candidate.group);candidate.initial={x:candidate.x,z:candidate.z,angle:0};items.push(candidate);apply(candidate);rebuild();return {item:candidate};
+    model.add(candidate.group);candidate.initial={x:candidate.x,z:candidate.z,angle:candidate.angle,y:candidate.y??0};items.push(candidate);apply(candidate);rebuild();return {item:candidate};
   }
   function move(id,patch,room,commit=true,allowOverlap=false) {
     const item=items.find(i=>i.id===id);if(!item)return '가구를 선택해 주세요.';
     const next={...item,...patch};
-    if(![next.x,next.z,next.angle].every(Number.isFinite))return '위치와 회전값을 확인해 주세요.';
+    if(![next.x,next.z,next.angle].every(Number.isFinite)||(next.y!=null&&!Number.isFinite(next.y)))return '위치와 회전값을 확인해 주세요.';
     const error=placementError(next,room,items,obstacles);if(error&&!allowOverlap)return error;
     Object.assign(item,patch);apply(item);if(commit)rebuild();return null;
   }
@@ -192,21 +260,24 @@ export function stagingAssets(model,info,{busy=userBusy}={}) {
   // Furniture built in code (src/concepts/kit.js) becomes an addable template. Its plan
   // size comes from the catalog spec so editor warnings match the concept planner.
   // `chair` pieces may stand under and beside `table` pieces (layout.js).
-  function addTemplate(kind,{title,label,group,width,depth,height,chair=false,table=false}){
+  // base: where the piece's bottom sits as modeled (a pendant hangs from the ceiling; 0 for anything standing).
+  // mount: 'wall' (frames, wall shelves: placed against the nearest wall) or 'ceiling' (pendants).
+  function addTemplate(kind,{title,label,group,width,depth,height,chair=false,table=false,base=0,mount=null}){
     if(templates.has(kind))return templates.get(kind);
-    const template={id:`template-${kind}`,title,label,kind,width,depth,height,chair:Boolean(chair),table:Boolean(table),x:0,z:0,angle:0,deleted:false,group,shape:group};
+    biasFlat(group,height);
+    const template={id:`template-${kind}`,title,label,kind,width,depth,height,base,mount,chair:Boolean(chair),table:Boolean(table),x:0,z:0,angle:0,y:0,deleted:false,group,shape:group};
     templates.set(kind,template);return template;
   }
   // Places a copy of a template at an exact transform; ids starting with 'added-' are
   // removed again by reset() and recreated by restore().
-  function place(kind,{id,x,z,angle=0}){
+  function place(kind,{id,x,z,angle=0,y=0}){
     const source=templates.get(kind);if(!source)return {error:'이 평면에서 사용할 수 없는 가구예요.'};
-    const item={...source,id:id||`added-${++serial}`,x,z,angle,deleted:false,group:source.group.clone(true)};
+    const item={...source,id:id||`added-${++serial}`,x,z,angle,y,deleted:false,group:source.group.clone(true)};
     item.group.userData.stagingId=item.id;item.group.traverse(o=>{delete o.userData.asset_id;});
-    model.add(item.group);item.initial={x,z,angle};items.push(item);apply(item);return {item};
+    model.add(item.group);item.initial={x,z,angle,y};items.push(item);apply(item);return {item};
   }
   rebuild();
-  return {items,obstacles,templates,snapshot,rebuild,whenPrepared,inspectCollision,move,add,reset,addTemplate,place,
+  return {items,obstacles,templates,snapshot,rebuild,whenPrepared,inspectCollision,move,add,reset,addTemplate,place,wallSpot,wallGap,
     remove(id){const i=items.find(i=>i.id===id);if(i){i.deleted=true;apply(i);rebuild();}},
     restore(saved,rooms){
       // Replay finite transforms directly so intentional overlaps and swaps survive.
@@ -216,12 +287,12 @@ export function stagingAssets(model,info,{busy=userBusy}={}) {
         let item=items.find(i=>i.id===p.id);
         if(!item&&p.id.startsWith('added-')){
           const source=templates.get(p.kind);if(!source)continue;
-          item={...source,id:p.id,group:source.group.clone(true),initial:{x:p.x,z:p.z,angle:p.angle}};
+          item={...source,id:p.id,group:source.group.clone(true),initial:{x:p.x,z:p.z,angle:p.angle,y:Number.isFinite(p.y)?p.y:0}};
           item.group.userData.stagingId=item.id;item.group.traverse(o=>{delete o.userData.asset_id;});
           model.add(item.group);items.push(item);serial=Math.max(serial,Number(p.id.slice(6))||0);
         }
         if(!item)continue;
-        Object.assign(item,{x:p.x,z:p.z,angle:p.angle,deleted:p.deleted===true});apply(item);
+        Object.assign(item,{x:p.x,z:p.z,angle:p.angle,y:Number.isFinite(p.y)?p.y:0,deleted:p.deleted===true});apply(item);
       }
       rebuild();
     },

@@ -248,7 +248,8 @@ test('창가: 돌리고 옮기며, 실패하면 회전까지 되돌린다', asyn
   api.moveFurniture = () => { throw new Error('막힘'); };
   const bad = await runCommands([{ op: 'rotate_furniture', target: '소파', deg: 180 }, { op: 'move_furniture', target: '소파', to: { x: 1, z: 1 } }], { api, context });
   assert.equal(bad.applied, false);
-  assert.equal(calls.filter((c) => c[0] === 'undo').length, 2);
+  // 180도 회전은 한 번에 돌리므로(편집 기록 하나) 하나만 되돌린다(12/14부터 임의 각도).
+  assert.equal(calls.filter((c) => c[0] === 'undo').length, 1);
 });
 
 test('창가: 창이 없는 방이면 이유를 말한다', () => {
@@ -283,7 +284,7 @@ test('답에 쓰는 가구 이름에서 카탈로그 치수를 뗀다', async ()
   const { api, context } = makeScene();
   context.furniture[0].title = '소파 279 × 117cm';
   const r = await runCommands([{ op: 'rotate_furniture', target: '소파' }], { api, context });
-  assert.equal(r.steps[0].label, '소파 회전');
+  assert.equal(r.steps[0].label, '소파 시계 방향 90° 회전');
 });
 
 // ---------------------------------------------------------------- 실제 평면 데이터

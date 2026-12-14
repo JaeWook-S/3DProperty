@@ -3,6 +3,9 @@
 // 파이프라인(검사 -> 적용 -> 되돌리기)을 GPU/AI 없이 테스트하는 용도.
 // 진짜 모델은 providers/model-local.js가 담당한다.
 
+import { plainTitle } from '../command-format.js';
+import { roomsIn } from '../rules.js';
+
 const WORDS = ['소파', '침대', '책상', '의자', '식탁', '옷장', '수납장', '티비', 'tv', '러그', '조명'];
 
 function firstTarget(text, context) {
@@ -14,19 +17,6 @@ function firstTarget(text, context) {
 }
 
 const HELP = '가구를 옮기거나 돌리고, 추가하거나 제거하고, 벽/바닥 마감을 바꾸거나 미리 보고, 내부 벽을 허물거나 되돌릴 수 있어요. 예: "소파를 창가로", "침실 1과 침실 2 사이 벽 허물어줘".';
-
-// 문장에 나온 방 이름을 나온 순서대로 고른다. 합쳐진 방("거실 · 주방 · 복도")은 부분 이름으로도 찾는다.
-function roomsIn(text, context) {
-  const hits = [];
-  for (const r of context.rooms ?? []) {
-    const names = [r.name, ...String(r.name ?? '').split(/[,\u00b7]/u).map((x) => x.trim())].filter(Boolean);
-    const found = names.map((n) => ({ n, at: text.indexOf(n) })).filter((h) => h.at >= 0).sort((a, b) => b.n.length - a.n.length)[0];
-    if (found) hits.push({ name: r.name, at: found.at, len: found.n.length });
-  }
-  // 짧은 이름이 긴 이름 안에 들어 있으면(침실 vs 침실 1) 긴 쪽만 남긴다.
-  return hits.filter((h) => !hits.some((o) => o !== h && o.len > h.len && o.at <= h.at && o.at + o.len >= h.at + h.len))
-    .sort((a, b) => a.at - b.at).map((h) => h.name);
-}
 
 // 문장에 나온 마감을 카탈로그에서 고른다. 그 면(벽/바닥)에 쓸 수 있는 것만 보고,
 // 이름 낱말("강마루 · 내추럴 오크"의 강마루, 내추럴, 오크)이 문장에 가장 많이 나온 것을 고른다.
@@ -41,6 +31,25 @@ function finishIn(text, scope, context) {
     if (score > (best?.score ?? 0)) best = { label: f.label, score };
   }
   return { label: best?.label ?? null, examples: usable.slice(0, 3).map((f) => f.label) };
+}
+
+// 놓을 가구: "놓을 수 있는 가구" 목록에서 문장에 나온 낱말이 가장 많이 겹치는 것.
+// 목록에 없으면 null(12/14: 화장대·책장·화분을 놓으라는 말에 소파를 놓았다).
+const PARTICLES = /(에는|에서|에|을|를|이|가|은|는|좀|하나|한|두|세|개|도)$/;
+function kindIn(text, context) {
+  let best = null;
+  for (const k of context.kinds ?? []) {
+    const words = plainTitle(k.title).split(/\s+/).filter((w) => w.length >= 2);
+    const score = words.filter((w) => text.includes(w)).reduce((n, w) => n + w.length, 0) + (words.some((w) => WORDS.some((x) => w.includes(x) && text.includes(x))) ? 1 : 0);
+    if (score > (best?.score ?? 0)) best = { title: k.title, score };
+  }
+  return best?.title ?? null;
+}
+// 문장의 첫 가구 낱말(방 이름과 조사를 뗀 첫 낱말). 목록에 없다고 답할 때 쓴다.
+function nounIn(text, context) {
+  const rooms = new Set((context.rooms ?? []).flatMap((r) => String(r.name ?? '').split(/[,\u00b7\s]+/u)));
+  for (const raw of text.split(/\s+/)) { const w = raw.replace(PARTICLES, ''); if (w.length >= 2 && !rooms.has(w) && !/(놔|놓|넣|추가|줘)/.test(w)) return w; }
+  return null;
 }
 
 export function createMockProvider() {
@@ -74,9 +83,11 @@ export function createMockProvider() {
         commands.push({ op: 'rotate_furniture', target: firstTarget(text, context), deg: 90 });
       } else if (/(빼|제거|치워|삭제)/.test(text)) {
         commands.push({ op: 'remove_furniture', target: firstTarget(text, context) });
-      } else if (/(놔|놓아|추가|넣어)/.test(text)) {
+      } else if (/(놔|놓아|추가|넣어|깔아)/.test(text)) {
         const room = roomsIn(text, context)[0];
-        commands.push({ op: 'add_furniture', kind: firstTarget(text, context), ...(room ? { room } : {}) });
+        const kind = kindIn(text, context);
+        if (!kind) { const word = nounIn(text, context); return { commands: [], reply: `${word ? `"${word}"은(는) ` : '그 가구는 '}놓을 수 있는 가구 목록에 없어요. 인테리어의 가구 목록에서 고르거나 다른 가구를 말씀해 주세요.`, mode: 'mock', raw: text }; }
+        commands.push({ op: 'add_furniture', kind, ...(room ? { room } : {}) });
       } else if (/(벽|바닥)/.test(text) && (/(색|마감|바꿔|벽지|타일|미리|어때|대 ?봐)/.test(text) || finishIn(text, /바닥/.test(text) ? 'floor' : 'wall', context).label)) {
         const scope = /바닥/.test(text) ? 'floor' : 'wall';
         const { label: finish, examples } = finishIn(text, scope, context);
@@ -88,7 +99,7 @@ export function createMockProvider() {
         const room = roomsIn(text, context)[0];
         if (/창가|창문/.test(text)) {
           commands.push({ op: 'move_furniture', target, anchor: { type: 'window', ...(room ? { room } : {}) } });
-        } else if (/중앙|가운데/.test(text)) {
+        } else if (/중앙|가운데/.test(text) || (room && /(으로|로)\s*(옮|이동)/.test(text) && !/(왼|오른|앞|뒤|옆)/.test(text))) {
           commands.push({ op: 'move_furniture', target, anchor: { type: 'room_center', ...(room ? { room } : {}) } });
         } else if (/옆/.test(text)) {
           const ref = WORDS.filter((w) => text.includes(w)).find((w) => w !== target) ?? null;
