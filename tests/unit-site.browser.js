@@ -30,9 +30,8 @@ test('site selection exposes real households, guarded variants and consistent pa
   await expect(frame.locator('#tour-unit-list [aria-selected="true"]')).toHaveCount(0);
   await expect(frame.locator('#tour-interior')).toBeDisabled();
   await expect.poll(async()=>(await state()).selection.unitType).toBe('unknown');
-  // The wide complex view is the parent's to open, at the building and floor chosen here.
-  await expect(frame.locator('#tour-complex')).toBeVisible();await frame.locator('#tour-complex').click();
-  await expect.poll(()=>page.evaluate(()=>window.messages.filter(m=>m.type==='cortex:open-complex').at(-1))).toMatchObject({building:'100',floor:4});
+  // 12/13: '넓은 화면으로 보기'를 뺐다.
+  await expect(frame.locator('#tour-complex')).toHaveCount(0);
   await send({locationId:'acro-river-park',building:'101',floor:3,unit:'305',unitType:'168C',sampleVariant:'168c-expanded-archisketch'});
   await expect(frame.locator('#tour-unit-list [data-unit="305"]')).toHaveAttribute('aria-selected','true');
   await expect(frame.locator('#tour-unit')).toContainText('110.66G');

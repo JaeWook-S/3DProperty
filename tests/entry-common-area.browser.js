@@ -16,7 +16,7 @@ async function aimAt(page,t,s,y=1.6){const frame=await page.evaluate(([t,s,y])=>
 
 for(const variant of variants)test(`${variant}: optional real entrance walk to illustrative elevator and back`,async({page})=>{
  test.setTimeout(180000);page.setDefaultTimeout(15000);const errors=[],requests=[];page.on('pageerror',error=>errors.push(error.message));page.on('request',request=>requests.push(request.url()));
- await page.goto(`/?studio=1&entry=overview&variant=${variant}&quality=light&test=1`);
+ await page.goto(`/?studio=1&entry=overview&variant=${variant}&quality=light&test=1&commonArea=1`); // 12/13: 데모에서는 숨김
  await expect(page.locator('body')).toHaveAttribute('data-studio-mode','overview',{timeout:90000});
  console.log(variant,'loaded');
  const before=await state(page);expect(before.commonArea).toBeNull();expect(before.bodyRadius).toBe(.22);expect(before.eyeHeight).toBe(1.6);expect(before.scale).toEqual([1,1,1]);

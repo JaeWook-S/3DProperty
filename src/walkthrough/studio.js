@@ -59,6 +59,8 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   <p id="studio-status" role="status" aria-live="polite"></p></aside>
   <section id="plan-pane" hidden><div class="pane-label"><strong id="plan-title">2D 배치도</strong></div><svg id="layout-plan" role="img" aria-label="공간과 가구 배치도"></svg></section><div id="three-label" class="pane-label"><strong>단지 둘러보기</strong></div><button id="back-plan" hidden>← 세대 전체 보기</button><button id="back-interior" hidden>← 인테리어로 돌아가기</button><button id="tour-edit" hidden>이곳 꾸미기</button>`;
   document.body.append(ui);
+  // 12/13: 데모에서 '현관 밖 둘러보기 예시 공용부'를 숨긴다. 주소에 commonArea=1을 붙이면 보인다(테스트용).
+  const showCommonArea=new URLSearchParams(location.search).get('commonArea')==='1';
   const commonStart=document.createElement('button');commonStart.id='common-area-start';commonStart.hidden=true;
   commonStart.textContent='현관 밖 둘러보기 예시 공용부';
   commonStart.style.cssText='position:fixed;z-index:31;bottom:76px;right:24px;max-width:calc(100% - 48px);border:1px solid #d7d5d2;background:#fff;padding:12px 18px;border-radius:8px;color:#292826;pointer-events:auto';
@@ -189,7 +191,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   }
   const generatedModels=new Map();
   camera.far=1200;camera.updateProjectionMatrix();
-  $('unit-picker').innerHTML=`<p class="location-address">${LOCATION.address}</p><button id="select-building">동과 층 시각화 선택</button><div id="unit-options" hidden><label for="floor-range">층 선택 <strong id="floor-value">1층</strong></label><div class="floor-adjust"><button id="floor-down" type="button" aria-label="한 층 아래">−</button><input id="floor-range" type="range" min="1" max="${LOCATION.maxFloor}" value="${LOCATION.initialFloor}" step="1"><button id="floor-up" type="button" aria-label="한 층 위">＋</button></div><label for="studio-variant">동, 층과 별개인 체험 평면 선택</label><select id="studio-variant"><option value="expanded">112A 확장형</option><option value="basic">112A 기본형</option><option value="168c-expanded">168C 확장형</option></select><button id="open-unit" class="studio-primary">체험 평면 열기 →</button></div><details class="studio-source-details"><summary>출처</summary><p id="floor-availability"></p><p class="evidence-note" id="building-evidence"></p><a href="${LOCATION.map}" target="_blank" rel="noopener">지도에서 위치 확인 ↗</a></details>`;
+  $('unit-picker').innerHTML=`<p class="location-address">${LOCATION.address}</p><button id="select-building">동과 층 시각화 선택</button><div id="unit-options" hidden><label for="floor-range">층 선택 <strong id="floor-value">1층</strong></label><div class="floor-adjust"><button id="floor-down" type="button" aria-label="한 층 아래">−</button><input id="floor-range" type="range" min="1" max="${LOCATION.maxFloor}" value="${LOCATION.initialFloor}" step="1"><button id="floor-up" type="button" aria-label="한 층 위">＋</button></div><label for="studio-variant">동, 층과 별개인 체험 평면 선택</label><select id="studio-variant"><option value="expanded">112A 확장형</option><option value="basic">112A 기본형</option><option value="168c-expanded">168C 확장형</option></select><button id="open-unit" class="studio-primary">체험 평면 열기 →</button></div><details class="studio-source-details" hidden><summary>출처</summary><p id="floor-availability"></p><p class="evidence-note" id="building-evidence"></p><a href="${LOCATION.map}" target="_blank" rel="noopener">지도에서 위치 확인 ↗</a></details>`;
 
   const hero=document.createElement('section');hero.id='location-hero';
   hero.innerHTML=`<img src="${LOCATION.riverside}" alt="ACRO 공식 아크로 리버파크 단지 전경"><div class="location-caption"><h2>아크로 리버파크</h2><button id="hero-building">동과 층 선택 →</button></div><a class="photo-credit" href="${LOCATION.source}" target="_blank" rel="noopener">출처: ACRO 공식 소개 특정 동 선택 위치를 뜻하지 않습니다 ↗</a><p id="photo-error" hidden>전경을 불러오지 못했어요. 공식 소개 또는 지도 링크에서 확인해 주세요.</p>`;ui.append(hero);
@@ -209,7 +211,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   const tower=createFloorTower(scene,()=>dirty(true),{lazy:true});let complex=tower.group;
   if(serviceSelection.building)tower.selectBuilding(serviceSelection.building);tower.setFloor(floor);
   const contextBar=document.createElement('section');contextBar.id='context-toolbar';contextBar.hidden=true;
-  contextBar.innerHTML='<div class="context-views" role="group" aria-label="단지 시점"><button data-view="focus">선택 동</button><button data-view="site">단지 전체</button><button data-view="river">강변 방향</button><button data-view="street">도로 방향</button><button id="context-photo">공식 전경</button><button id="context-cutaway" aria-pressed="true" title="외형 기준 층판 실제 세대/홀 배치 미확인">위층 숨기기</button></div><div class="context-credits"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a><details class="studio-source-details"><summary>출처</summary><p>건물 외형은 지도 자료를 바탕으로 표현했으며 외벽, 창호, 조경은 참고 디자인입니다.</p><a href="https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky" target="_blank" rel="noopener">하늘과 반사 Poly Haven CC0 ↗</a></details></div>';ui.append(contextBar);
+  contextBar.innerHTML='<div class="context-views" role="group" aria-label="단지 시점"><button data-view="focus">선택 동</button><button data-view="site">단지 전체</button><button data-view="river">강변 방향</button><button data-view="street">도로 방향</button><button id="context-photo">공식 전경</button><button id="context-cutaway" aria-pressed="true" title="외형 기준 층판 실제 세대/홀 배치 미확인">위층 숨기기</button></div><div class="context-credits"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a><details class="studio-source-details" hidden><summary>출처</summary><p>건물 외형은 지도 자료를 바탕으로 표현했으며 외벽, 창호, 조경은 참고 디자인입니다.</p><a href="https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky" target="_blank" rel="noopener">하늘과 반사 Poly Haven CC0 ↗</a></details></div>';ui.append(contextBar);
   $('context-cutaway').onclick=()=>{tower.setCutawayEnabled(!tower.cutawayEnabled);$('context-cutaway').setAttribute('aria-pressed',String(tower.cutawayState.active));dirty(true);};
   const buildingSelect=document.createElement('select');buildingSelect.id='context-building';buildingSelect.setAttribute('aria-label','둘러볼 동');
   for(const b of tower.buildings){const o=document.createElement('option');o.value=b.id;o.textContent=b.title;buildingSelect.append(o);}buildingSelect.value=tower.selected.id;
@@ -356,15 +358,15 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     stopFloorCamera();unlock();mode=next;onModeChange(mode);document.body.dataset.studioMode=mode;
     // A saved interior design is what the user expects to see and walk, even before opening the interior tab.
     if(interior&&(mode==='tour'||mode==='overview')&&hooks.savedInterior?.()){try{interior.ensureBound();}catch(error){console.warn('Saved interior not applied:',error);}}
-    commonStart.hidden=mode!=='tour';
+    commonStart.hidden=!showCommonArea||mode!=='tour';
     if(mode!=='tour'){commonBadge.hidden=true;commonStart.textContent='현관 밖 둘러보기 예시 공용부';}orbit.enabled=mode!=='tour';
     if(mode==='overview')whole=true;$('studio-room').value=mode==='overview'?WHOLE:placeId;roomActions();
     camera.far=mode==='complex'?1200:mode==='tour'?350:80;camera.updateProjectionMatrix();syncNear();
     if(mode==='complex'&&buildingSelected){tower.ensure();complex=tower.group;}
     complex.visible=mode==='complex'&&buildingSelected;current().model.visible=mode!=='complex';
     hero.hidden=mode!=='complex'||buildingSelected;rail.hidden=mode!=='complex'||!buildingSelected;
-    if(hero.hidden)ui.querySelector('.studio-header').append(mapLink);
-    else mapLink.remove();
+    // 12/13: '지도에서 위치 찾기' 버튼을 뺐다. 메뉴의 '새로운 집 찾기'가 같은 일을 한다.
+    mapLink.remove();
     contextBar.hidden=rail.hidden;photoPanel.hidden=true;
     dock.hidden=mode!=='edit';
     if(mode==='edit'){$('view-action-bar').append($('room-walk'));$('dock-status').append($('studio-status'));}

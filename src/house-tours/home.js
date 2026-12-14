@@ -201,7 +201,7 @@ export function createHome({ hooks, concepts, tours }) {
           element('h3', { text: c.name }),
           element('p', { class: 'hc-meta', text: `${c.address}` }),
           element('p', { class: 'hc-meta', text: `3D 세대 ${c.units}` }),
-          element('div', { class: 'hc-actions' }, findButton, element('a', { class: 'btn', href: c.map, target: '_blank', rel: 'noopener', text: '지도에서 보기' })))));
+          element('div', { class: 'hc-actions' }, findButton))));
   }
 
   const page = element('div', { class: 'home' });
@@ -248,8 +248,8 @@ export function createHome({ hooks, concepts, tours }) {
     if (!query) { closeResults(); return; }
     const found = searchTours(query).slice(0, 5), places = tours.findComplexes(query);
     const tourOptions = found.map((tour) => ({ label: tour.title, art: photoURL(tour.photos[0], 160), kind: '집들이', run: () => tours.openDetail(tour.id) }));
-    const findOptions = [...places.map((c) => ({ label: c.name, sub: c.region, kind: '등록 단지', run: () => openFind(c.name) })),
-      { label: `‘${query}’ 지도에서 찾기`, kind: '단지, 지역, 주소로 찾기', run: () => openFind(query) }];
+    // 12/13: 등록 단지만 보여 준다('지도에서 찾기' 항목을 뺐다).
+    const findOptions = places.map((c) => ({ label: c.name, sub: c.region, kind: '등록 단지', run: () => openFind(c.name) }));
     options = [...tourOptions, ...findOptions];
     const button = (option) => { const i = options.indexOf(option); return element('button', { type: 'button', role: 'option', class: 'hs-option', id: `hs-option-${i}`, onmousedown: (event) => event.preventDefault(), onclick: () => choose(option) },
       option.art ? element('span', { class: 'hs-thumb', style: `background-image:url("${option.art}")` }) : element('span', { class: 'hs-thumb hs-thumb-place' }, icon('search', 16)),
@@ -258,7 +258,7 @@ export function createHome({ hooks, concepts, tours }) {
       element('p', { class: 'hs-group', text: '집들이' }),
       ...(tourOptions.length ? tourOptions.map(button) : [element('p', { class: 'hs-empty', text: `‘${query}’에 맞는 집들이가 없어요.` })]),
       element('p', { class: 'hs-group', text: '새로운 집 찾기' }),
-      ...findOptions.map(button));
+      ...(findOptions.length ? findOptions.map(button) : [element('p', { class: 'hs-empty', text: `‘${query}’에 맞는 등록 단지가 없어요.` })]));
     results.hidden = false;
     searchInput.setAttribute('aria-expanded', 'true');
   }

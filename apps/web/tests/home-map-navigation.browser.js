@@ -61,7 +61,9 @@ test('home, house tours and my home share a white background', async ({ page }) 
   await expect(page.getByRole('dialog')).toBeVisible();
   await expectNoMiddleDots(page);
   await page.keyboard.press('Escape');
-  await page.getByRole('link', { name: '지도에서 위치 찾기' }).click();
+  // 12/13: '지도에서 위치 찾기' 버튼을 뺐다. 메뉴의 '새로운 집 찾기'로 지도에 간다.
+  await expect(page.getByRole('link', { name: '지도에서 위치 찾기' })).toHaveCount(0);
+  await page.locator('#nav-complex').click();
   await expect(page.locator('.place-sidebar')).toBeVisible();
   await expect(page.getByRole('button', { name: /가구 등록/ })).toHaveCount(0);
 });
@@ -77,6 +79,7 @@ test('the map lists only registered complexes and offers no copy link or plan ta
   await page.waitForFunction(() => window.__mapService, null, { timeout: 60000 });
   await page.evaluate(() => window.__mapService.ready);
   await expect(page.locator('#copy-location-link')).toHaveCount(0);
+  await expect(page.locator('.map-issue, #standalone-viewer')).toHaveCount(0);
   await expect(page.locator('[data-service-view]')).toHaveText(['지도', '단지투어', '실내 3D']);
   await expect(page.locator('#plan-request, #place-results, #clear-selected-point')).toHaveCount(0);
   const registered = await page.locator('#registered-results .place-card').count();
@@ -107,4 +110,16 @@ test('an old plan address opens the unit interior instead', async ({ page }) => 
   await expect(page.locator('#plan-stage')).toBeHidden();
   await expect(page.locator('#viewer-stage')).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.__mapService.state().selection.serviceView)).toBe('3d');
+});
+
+test('regional complexes show no river or street view; the Acro tour keeps them', async ({ page }) => {
+  test.setTimeout(180000);
+  for (const [locationId, count] of [['seoul-mapo-raemian-prugio', 0], ['acro-river-park', 1]]) {
+    await page.goto(`/?test=1&locationId=${locationId}&serviceView=site`);
+    const site = page.frameLocator('#site-tour-frame');
+    await expect(site.locator('#tour-views [data-view="site"]')).toBeVisible({ timeout: 90000 });
+    await expect(site.locator('#tour-views [data-view="river"]'), locationId).toHaveCount(count);
+    await expect(site.locator('#tour-views [data-view="street"]'), locationId).toHaveCount(count);
+    await expect(site.locator('#tour-complex')).toHaveCount(0);
+  }
 });

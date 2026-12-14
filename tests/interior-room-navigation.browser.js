@@ -84,7 +84,7 @@ test('home, walkthrough and interior previews each return one screen and survive
 });
 
 test('a walkthrough zone opens in the editor and returns to the same walk position', async ({ page }) => {
-  await page.goto('/?studio=1&entry=overview&variant=112a-expanded-archisketch&quality=light&input=touch&test=1');
+  await page.goto('/?studio=1&entry=overview&variant=112a-expanded-archisketch&quality=light&input=touch&test=1&commonArea=1'); // 12/13: 현관 밖 둘러보기는 데모에서 숨김
   await mode(page, 'overview');
   await page.locator('#studio-room').selectOption('kitchen');
   const zone = await page.locator('#layout-plan [data-room="kitchen"]').evaluate(node => {

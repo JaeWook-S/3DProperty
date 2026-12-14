@@ -181,7 +181,8 @@ export function createHouseTours(hooks, concepts) {
       : [element('li', { class: 'find-empty', text: `‘${search.value.trim()}’에 맞는 단지가 없어요.` })]));
   }
   search.addEventListener('input', renderComplexes);
-  $('unit-picker').prepend(element('section', { class: 'find-complex', 'aria-label': '단지 찾기' },
+  // 12/13: 데모에서 단지 찾기 카드를 숨긴다. 지우지 않는 이유는 :has(.find-complex) 규칙이 주소와 동 선택 버튼을 계속 가리게 하려는 것.
+  $('unit-picker').prepend(element('section', { class: 'find-complex', 'aria-label': '단지 찾기', hidden: true },
     element('label', { for: 'find-complex-search', text: '단지 찾기' }), search, results));
   renderComplexes();
 

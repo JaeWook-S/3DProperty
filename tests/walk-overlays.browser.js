@@ -8,7 +8,7 @@ test('the minimap, the 현관 밖 둘러보기 button and the 테마 bar show in
   test.setTimeout(300000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/?studio=1&test=1&quality=light&home=mine&entry=overview');
+  await page.goto('/?studio=1&test=1&quality=light&home=mine&entry=overview&commonArea=1'); // 12/13: 현관 밖 둘러보기는 데모에서 숨김
   await page.waitForFunction(() => window.__studio && window.__walkthrough?.getState().variant === '168c-expanded-archisketch' && document.body.dataset.loadState === 'ready', null, { timeout: 120000 });
   const body = page.locator('body'), minimap = page.locator('#walk-minimap'), common = page.locator('#common-area-start'), badge = page.locator('#common-area-badge'), themes = page.locator('#walk-themes');
   // Not in the other studio modes.

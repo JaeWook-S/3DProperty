@@ -9,8 +9,8 @@ const PANORAMA_2X1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAIAAAA8r+mnAA
 
 const inspect = (page) => page.evaluate(() => window.__studio.inspect());
 const concepts = (page) => page.evaluate(() => window.__concepts.state());
-async function openUnit(page, variant = '112a-expanded-archisketch') {
-  await page.goto(`/?studio=1&entry=overview&variant=${variant}&test=1&quality=light`);
+async function openUnit(page, variant = '112a-expanded-archisketch', extra = '') {
+  await page.goto(`/?studio=1&entry=overview&variant=${variant}&test=1&quality=light${extra}`);
   await expect(page.locator('body')).toHaveAttribute('data-load-state', 'ready', { timeout: 90000 });
   await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'overview', { timeout: 90000 });
 }
@@ -231,7 +231,7 @@ test.describe('desktop walk', () => {
   test('window: the official photo is the main view; an own 360° photo can replace it and be turned back', async ({ page }) => {
     test.setTimeout(240000);
     await page.setViewportSize({ width: 1280, height: 800 });
-    await openUnit(page);
+    await openUnit(page, undefined, '&windowPhoto=1'); // 12/13: 360° 사진은 데모에서 숨김
     await page.locator('#room-walk').click();
     await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'tour');
     await page.evaluate(() => document.exitPointerLock?.());
