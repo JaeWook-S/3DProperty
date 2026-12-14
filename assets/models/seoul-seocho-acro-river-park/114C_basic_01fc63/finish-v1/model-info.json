@@ -1,0 +1,7272 @@
+{
+  "schema_version": 1,
+  "unit_type": "114C_basic_01fc63",
+  "variant": "basic",
+  "revision": "catalog-structure-v1",
+  "units": "m",
+  "ceiling_height_m": 2.3,
+  "origin_mm": [
+    -6947.294123709915,
+    -5062.787375507149
+  ],
+  "source_boundary_repairs": [],
+  "source_snapshot_kind": "catalog_map_detail_read",
+  "source_project_updated_at": "2025-03-27T01:27:17.815Z",
+  "spec_sha256": "6bf5f7277fceec9d136a2623e53697ef07a4b11f6de717a9cf1cd0136484d6f4",
+  "source_summary_sha256": "5001a6badc03ebd7e0cd7900f5e5dbb7868b8ad8b621426d0499288deda966e1",
+  "unit_area": {
+    "catalog_model_area_m2": 93.42,
+    "active_floor_polygon_union_m2": 89.54443396918786,
+    "all_room_polygon_sum_m2": 93.41524246229635
+  },
+  "bounds_m": [
+    -2.7755575615628914e-17,
+    0.0,
+    14.084986445999998,
+    10.179914887999999
+  ],
+  "rooms": [
+    {
+      "id": "balcony-01",
+      "name": "발코니 1",
+      "kind": "balcony",
+      "source_id": "794884FE-C328-4DD9-86D2-EC049BFB2410",
+      "source_type": "발코니",
+      "source_type_code": 14,
+      "polygon_m": [
+        [
+          3.736748059,
+          8.431443346
+        ],
+        [
+          3.736748059,
+          9.145815597
+        ],
+        [
+          4.789473994,
+          9.145815597
+        ],
+        [
+          4.789473994,
+          9.979914888
+        ],
+        [
+          4.915518007,
+          9.979914888
+        ],
+        [
+          5.768188628,
+          9.979914888
+        ],
+        [
+          5.853170107,
+          9.979914888
+        ],
+        [
+          5.853170107,
+          8.702355718
+        ],
+        [
+          5.853170107,
+          8.431443346
+        ]
+      ],
+      "source_area_m2": 2.39914135648813,
+      "polygon_area_m2": 2.399141,
+      "ceiling_height_m": 2.3,
+      "navigable": true,
+      "classification_basis": "source_room_type",
+      "room_boundary_status": "catalog_model_coordinates_not_as_built",
+      "bounds_m": [
+        3.736748,
+        8.431443,
+        5.85317,
+        9.979915
+      ],
+      "bbox_width_m": 2.116422,
+      "bbox_depth_m": 1.548472,
+      "representative_point_m": [
+        5.3213220505,
+        9.5628652425
+      ]
+    },
+    {
+      "id": "living-kitchen-hall",
+      "name": "거실, 주방, 복도",
+      "kind": "living",
+      "source_id": "93C49E39-D6B6-49DC-B3E7-BA1C57985AEC",
+      "source_type": "거실&다이닝",
+      "source_type_code": 25,
+      "polygon_m": [
+        [
+          1.476223206,
+          3.891834503
+        ],
+        [
+          4.915518007,
+          3.891834503
+        ],
+        [
+          6.216646147,
+          3.891834503
+        ],
+        [
+          8.650215381,
+          3.891834503
+        ],
+        [
+          8.650215381,
+          2.505583109
+        ],
+        [
+          10.543238157,
+          2.505583109
+        ],
+        [
+          10.543238157,
+          3.891834503
+        ],
+        [
+          11.935200422,
+          3.891834503
+        ],
+        [
+          11.935200422,
+          4.765816927
+        ],
+        [
+          11.935200422,
+          4.944704123
+        ],
+        [
+          10.81825648,
+          4.944704123
+        ],
+        [
+          7.858811634,
+          4.944704123
+        ],
+        [
+          7.858811634,
+          7.677489009
+        ],
+        [
+          7.858811634,
+          8.602355718
+        ],
+        [
+          7.080122285,
+          8.602355718
+        ],
+        [
+          6.216646147,
+          8.602355718
+        ],
+        [
+          6.053170107,
+          8.602355718
+        ],
+        [
+          6.053170107,
+          8.231443346
+        ],
+        [
+          3.636748059,
+          8.231443346
+        ],
+        [
+          3.48395904,
+          8.231443346
+        ],
+        [
+          1.560779318,
+          8.231443346
+        ],
+        [
+          1.476223206,
+          8.231443346
+        ],
+        [
+          1.476223206,
+          7.791707551
+        ],
+        [
+          1.476223206,
+          4.285566153
+        ]
+      ],
+      "source_area_m2": 35.28378334156332,
+      "polygon_area_m2": 35.283783,
+      "ceiling_height_m": 2.3,
+      "navigable": true,
+      "classification_basis": "source_room_type",
+      "room_boundary_status": "catalog_model_coordinates_not_as_built",
+      "bounds_m": [
+        1.476223,
+        2.505583,
+        11.9352,
+        8.602356
+      ],
+      "bbox_width_m": 10.458977,
+      "bbox_depth_m": 6.096773,
+      "representative_point_m": [
+        4.66751742,
+        6.311096566
+      ]
+    },
+    {
+      "id": "primary",
+      "name": "안방",
+      "kind": "bedroom",
+      "source_id": "5A249279-5A58-4DCC-BD42-01CB7372B33E",
+      "source_type": "침실",
+      "source_type_code": 4,
+      "polygon_m": [
+        [
+          1.476223206,
+          1.479853742
+        ],
+        [
+          1.476223206,
+          2.018449756
+        ],
+        [
+          1.476223206,
+          3.381684645
+        ],
+        [
+          1.476223206,
+          3.691834503
+        ],
+        [
+          4.815518007,
+          3.691834503
+        ],
+        [
+          4.815518007,
+          2.794064625
+        ],
+        [
+          4.815518007,
+          1.701469281
+        ],
+        [
+          4.815518007,
+          1.479853742
+        ],
+        [
+          4.815518007,
+          0.75066915
+        ],
+        [
+          4.815518007,
+          0.2
+        ],
+        [
+          1.476223206,
+          0.2
+        ]
+      ],
+      "source_area_m2": 11.660264802370902,
+      "polygon_area_m2": 11.660265,
+      "ceiling_height_m": 2.3,
+      "navigable": true,
+      "classification_basis": "source_room_type",
+      "room_boundary_status": "catalog_model_coordinates_not_as_built",
+      "bounds_m": [
+        1.476223,
+        0.2,
+        4.815518,
+        3.691835
+      ],
+      "bbox_width_m": 3.339295,
+      "bbox_depth_m": 3.491835,
+      "representative_point_m": [
+        3.1458706065,
+        1.8599595185
+      ]
+    },
+    {
+      "id": "storage-01",
+      "name": "수납 1",
+      "kind": "storage",
+      "source_id": "BFBACB35-44C7-4B7A-8423-EC8DA42CF2A5",
+      "source_type": "드레스룸",
+      "source_type_code": 23,
+      "polygon_m": [
+        [
+          5.015518007,
+          1.801469281
+        ],
+        [
+          5.015518007,
+          2.694064625
+        ],
+        [
+          6.116646147,
+          2.694064625
+        ],
+        [
+          6.116646147,
+          2.268000029
+        ],
+        [
+          6.116646147,
+          1.801469281
+        ],
+        [
+          5.860960041,
+          1.801469281
+        ],
+        [
+          5.231597061,
+          1.801469281
+        ]
+      ],
+      "source_area_m2": 0.9828618512814149,
+      "polygon_area_m2": 0.982862,
+      "ceiling_height_m": 2.3,
+      "navigable": true,
+      "classification_basis": "source_room_type",
+      "room_boundary_status": "catalog_model_coordinates_not_as_built",
+      "bounds_m": [
+        5.015518,
+        1.801469,
+        6.116646,
+        2.694065
+      ],
+      "bbox_width_m": 1.101128,
+      "bbox_depth_m": 0.892595,
+      "representative_point_m": [
+        5.566082077,
+        2.034734655
+      ]
+    },
+    {
+      "id": "bathroom-01",
+      "name": "욕실 1",
+      "kind": "wet",
+      "source_id": "A34A5472-B2A8-4678-971E-5D46C54D56DD",
+      "source_type": "욕실",
+      "source_type_code": 5,
+      "polygon_m": [
+        [
+          6.316646147,
+          1.601469281
+        ],
+        [
+          6.316646147,
+          0.2
+        ],
+        [
+          8.450215381,
+          0.2
+        ],
+        [
+          8.450215381,
+          1.601469281
+        ]
+      ],
+      "source_area_m2": 2.9901317409366985,
+      "polygon_area_m2": 2.990132,
+      "ceiling_height_m": 2.3,
+      "navigable": true,
+      "classification_basis": "source_room_type",
+      "room_boundary_status": "catalog_model_coordinates_not_as_built",
+      "bounds_m": [
+        6.316646,
+        0.2,
+        8.450215,
+        1.601469
+      ],
+      "bbox_width_m": 2.133569,
+      "bbox_depth_m": 1.401469,
+      "representative_point_m": [
+        7.383430764,
+        0.9007346405
+      ],
+      "walk_start_m": [
+        7.402002,
+        1.011
+      ]
+    },
+    {
+      "id": "storage-02",
+      "name": "수납 2",
+      "kind": "storage",
+      "source_id": "88B9D92B-C7F9-477C-85DC-F5759D3DFCC7",
+      "source_type": "드레스룸",
+      "source_type_code": 23,
+      "polygon_m": [
+        [
+          5.015518007,
+          0.2
+        ],
+        [
+          6.116646147,
+          0.2
+        ],
+        [
+          6.116646147,
+          1.601469281
+        ],
+        [
+          5.860960041,
+          1.601469281
+        ],
+        [
+          5.231597061,
+          1.601469281
+        ],
+        [
+          5.015518007,
+          1.601469281
+        ],
+        [
+          5.015518007,
+          1.479853742
+        ],
+        [
+          5.015518007,
+          0.75066915
+        ]
+      ],
+      "source_area_m2": 1.5431972642320653,
+      "polygon_area_m2": 1.543197,
+      "ceiling_height_m": 2.3,
+      "navigable": true,
+      "classification_basis": "source_room_type",
+      "room_boundary_status": "catalog_model_coordinates_not_as_built",
+      "bounds_m": [
+        5.015518,
+        0.2,
+        6.116646,
+        1.601469
+      ],
+      "bbox_width_m": 1.101128,
+      "bbox_depth_m": 1.401469,
+      "representative_point_m": [
+        5.566082077,
+        1.1152614459999999
+      ]
+    },
+    {
+      "id": "bathroom-02",
+      "name": "욕실 2",
+      "kind": "wet",
+      "source_id": "F005E6FF-B040-4826-B4F7-F64332FE287C",
+      "source_type": "욕실",
+      "source_type_code": 5,
+      "polygon_m": [
+        [
+          6.316646147,
+          2.794064625
+        ],
+        [
+          6.316646147,
+          3.691834503
+        ],
+        [
+          8.450215381,
+          3.691834503
+        ],
+        [
+          8.450215381,
+          2.405583109
+        ],
+        [
+          8.450215381,
+          2.368000029
+        ],
+        [
+          6.316646147,
+          2.368000029
+        ]
+      ],
+      "source_area_m2": 2.824492504864259,
+      "polygon_area_m2": 2.824493,
+      "ceiling_height_m": 2.3,
+      "navigable": true,
+      "classification_basis": "source_room_type",
+      "room_boundary_status": "catalog_model_coordinates_not_as_built",
+      "bounds_m": [
+        6.316646,
+        2.368,
+        8.450215,
+        3.691835
+      ],
+      "bbox_width_m": 2.133569,
+      "bbox_depth_m": 1.323834,
+      "representative_point_m": [
+        7.383430764,
+        3.242949564
+      ],
+      "walk_start_m": [
+        6.738353,
+        3.331834
+      ]
+    },
+    {
+      "id": "utility-01",
+      "name": "다용도실 1",
+      "kind": "utility",
+      "source_id": "78258DDE-C795-44F4-8065-55EAEC33D1E8",
+      "source_type": "NONE",
+      "source_type_code": 0,
+      "polygon_m": [
+        [
+          1.276223206,
+          1.379853742
+        ],
+        [
+          1.276223206,
+          0.2
+        ],
+        [
+          0.2,
+          0.2
+        ],
+        [
+          0.2,
+          0.48146936
+        ],
+        [
+          0.2,
+          1.189033149
+        ],
+        [
+          0.2,
+          1.379853742
+        ]
+      ],
+      "source_area_m2": 1.2697859767165203,
+      "polygon_area_m2": 1.269786,
+      "ceiling_height_m": 2.3,
+      "navigable": true,
+      "classification_basis": "untyped_region_with_source_door_connection",
+      "room_boundary_status": "catalog_model_coordinates_not_as_built",
+      "bounds_m": [
+        0.2,
+        0.2,
+        1.276223,
+        1.379854
+      ],
+      "bbox_width_m": 1.076223,
+      "bbox_depth_m": 1.179854,
+      "representative_point_m": [
+        0.738111603,
+        0.8352512544999999
+      ]
+    },
+    {
+      "id": "balcony-02",
+      "name": "발코니 2",
+      "kind": "balcony",
+      "source_id": "416BD91F-5EB9-4CC5-A5F3-7F48A52631DE",
+      "source_type": "발코니",
+      "source_type_code": 14,
+      "polygon_m": [
+        [
+          7.858811634,
+          8.802355718
+        ],
+        [
+          7.858811634,
+          8.925187635
+        ],
+        [
+          7.858811634,
+          9.208033349
+        ],
+        [
+          7.107427574,
+          9.208033349
+        ],
+        [
+          7.107427574,
+          9.979914888
+        ],
+        [
+          7.027006817,
+          9.979914888
+        ],
+        [
+          6.216646147,
+          9.979914888
+        ],
+        [
+          6.053170107,
+          9.979914888
+        ],
+        [
+          6.053170107,
+          8.802355718
+        ],
+        [
+          6.216646147,
+          8.802355718
+        ],
+        [
+          7.080122285,
+          8.802355718
+        ]
+      ],
+      "source_area_m2": 1.5462702524168956,
+      "polygon_area_m2": 1.54627,
+      "ceiling_height_m": 2.3,
+      "navigable": true,
+      "classification_basis": "source_room_type",
+      "room_boundary_status": "catalog_model_coordinates_not_as_built",
+      "bounds_m": [
+        6.05317,
+        8.802356,
+        7.858812,
+        9.979915
+      ],
+      "bbox_width_m": 1.805642,
+      "bbox_depth_m": 1.177559,
+      "representative_point_m": [
+        6.580298840499999,
+        9.5939741185
+      ]
+    },
+    {
+      "id": "balcony-03",
+      "name": "발코니 3",
+      "kind": "balcony",
+      "source_id": "FAB69AFF-71D5-4809-8D20-10F198F073B4",
+      "source_type": "발코니",
+      "source_type_code": 14,
+      "polygon_m": [
+        [
+          1.476223206,
+          8.431443346
+        ],
+        [
+          1.476223206,
+          9.417690141
+        ],
+        [
+          3.536748059,
+          9.417690141
+        ],
+        [
+          3.536748059,
+          9.245815597
+        ],
+        [
+          3.536748059,
+          8.431443346
+        ],
+        [
+          3.48395904,
+          8.431443346
+        ],
+        [
+          1.560779318,
+          8.431443346
+        ]
+      ],
+      "source_area_m2": 2.032186032295134,
+      "polygon_area_m2": 2.032186,
+      "ceiling_height_m": 2.3,
+      "navigable": true,
+      "classification_basis": "source_room_type",
+      "room_boundary_status": "catalog_model_coordinates_not_as_built",
+      "bounds_m": [
+        1.476223,
+        8.431443,
+        3.536748,
+        9.41769
+      ],
+      "bbox_width_m": 2.060525,
+      "bbox_depth_m": 0.986247,
+      "representative_point_m": [
+        2.5064856325,
+        8.8386294715
+      ]
+    },
+    {
+      "id": "bedroom-01",
+      "name": "침실 1",
+      "kind": "bedroom",
+      "source_id": "20CDDA9D-0E72-4E70-B77E-C591005E45E1",
+      "source_type": "침실",
+      "source_type_code": 4,
+      "polygon_m": [
+        [
+          8.058811634,
+          7.577489009
+        ],
+        [
+          8.058811634,
+          5.144704123
+        ],
+        [
+          10.71825648,
+          5.144704123
+        ],
+        [
+          10.71825648,
+          7.577489009
+        ],
+        [
+          10.001898074,
+          7.577489009
+        ],
+        [
+          8.550215381,
+          7.577489009
+        ]
+      ],
+      "source_area_m2": 6.469857225256656,
+      "polygon_area_m2": 6.469857,
+      "ceiling_height_m": 2.3,
+      "navigable": true,
+      "classification_basis": "source_room_type",
+      "room_boundary_status": "catalog_model_coordinates_not_as_built",
+      "bounds_m": [
+        8.058812,
+        5.144704,
+        10.718256,
+        7.577489
+      ],
+      "bbox_width_m": 2.659445,
+      "bbox_depth_m": 2.432785,
+      "representative_point_m": [
+        9.388534057000001,
+        6.3610965660000005
+      ]
+    },
+    {
+      "id": "balcony-04",
+      "name": "발코니 4",
+      "kind": "balcony",
+      "source_id": "FFEE42D4-C1D2-4ABC-87CD-FBEC6E7779E7",
+      "source_type": "발코니",
+      "source_type_code": 14,
+      "polygon_m": [
+        [
+          1.276223206,
+          3.891834503
+        ],
+        [
+          0.2,
+          3.891834503
+        ],
+        [
+          0.2,
+          4.285566153
+        ],
+        [
+          0.2,
+          7.791707551
+        ],
+        [
+          0.2,
+          8.231443346
+        ],
+        [
+          1.276223206,
+          8.231443346
+        ],
+        [
+          1.276223206,
+          7.791707551
+        ],
+        [
+          1.276223206,
+          4.285566153
+        ]
+      ],
+      "source_area_m2": 4.670387740614608,
+      "polygon_area_m2": 4.670388,
+      "ceiling_height_m": 2.3,
+      "navigable": true,
+      "classification_basis": "source_room_type",
+      "room_boundary_status": "catalog_model_coordinates_not_as_built",
+      "bounds_m": [
+        0.2,
+        3.891835,
+        1.276223,
+        8.231443
+      ],
+      "bbox_width_m": 1.076223,
+      "bbox_depth_m": 4.339609,
+      "representative_point_m": [
+        0.738111603,
+        6.038636852
+      ]
+    },
+    {
+      "id": "balcony-05",
+      "name": "발코니 5",
+      "kind": "balcony",
+      "source_id": "E65A3829-B9BC-4040-A66D-259A7D9A93E5",
+      "source_type": "발코니",
+      "source_type_code": 14,
+      "polygon_m": [
+        [
+          8.058811634,
+          8.702355718
+        ],
+        [
+          8.058811634,
+          8.825187635
+        ],
+        [
+          8.45622989,
+          8.825187635
+        ],
+        [
+          10.10013056,
+          8.825187635
+        ],
+        [
+          10.71825648,
+          8.825187635
+        ],
+        [
+          10.71825648,
+          7.777489009
+        ],
+        [
+          10.001898074,
+          7.777489009
+        ],
+        [
+          8.550215381,
+          7.777489009
+        ],
+        [
+          8.058811634,
+          7.777489009
+        ]
+      ],
+      "source_area_m2": 2.7862967106516408,
+      "polygon_area_m2": 2.786297,
+      "ceiling_height_m": 2.3,
+      "navigable": true,
+      "classification_basis": "source_room_type",
+      "room_boundary_status": "catalog_model_coordinates_not_as_built",
+      "bounds_m": [
+        8.058812,
+        7.777489,
+        10.718256,
+        8.825188
+      ],
+      "bbox_width_m": 2.659445,
+      "bbox_depth_m": 1.047699,
+      "representative_point_m": [
+        9.388534057000001,
+        8.2399223635
+      ]
+    },
+    {
+      "id": "balcony-06",
+      "name": "발코니 6",
+      "kind": "balcony",
+      "source_id": "5400A904-E550-4915-852B-52F2FFEB3C18",
+      "source_type": "발코니",
+      "source_type_code": 14,
+      "polygon_m": [
+        [
+          10.91825648,
+          7.777489009
+        ],
+        [
+          10.91825648,
+          8.825187635
+        ],
+        [
+          11.558591612,
+          8.825187635
+        ],
+        [
+          13.19563453,
+          8.825187635
+        ],
+        [
+          13.884986446,
+          8.822770335
+        ],
+        [
+          13.884986446,
+          7.777489009
+        ],
+        [
+          13.195809861,
+          7.777489009
+        ],
+        [
+          11.558591612,
+          7.777489009
+        ]
+      ],
+      "source_area_m2": 3.1074057235461807,
+      "polygon_area_m2": 3.107406,
+      "ceiling_height_m": 2.3,
+      "navigable": true,
+      "classification_basis": "source_room_type",
+      "room_boundary_status": "catalog_model_coordinates_not_as_built",
+      "bounds_m": [
+        10.918256,
+        7.777489,
+        13.884986,
+        8.825188
+      ],
+      "bbox_width_m": 2.96673,
+      "bbox_depth_m": 1.047699,
+      "representative_point_m": [
+        12.401621463,
+        8.300129672
+      ]
+    },
+    {
+      "id": "bedroom-02",
+      "name": "침실 2",
+      "kind": "bedroom",
+      "source_id": "E339C56D-A3E3-4943-AE1C-FC598EDB79DD",
+      "source_type": "침실",
+      "source_type_code": 4,
+      "polygon_m": [
+        [
+          10.91825648,
+          7.577489009
+        ],
+        [
+          10.91825648,
+          5.144704123
+        ],
+        [
+          12.135200422,
+          5.144704123
+        ],
+        [
+          12.135200422,
+          4.865816927
+        ],
+        [
+          13.884986446,
+          4.865816927
+        ],
+        [
+          13.884986446,
+          7.577489009
+        ],
+        [
+          13.195809861,
+          7.577489009
+        ],
+        [
+          11.558591612,
+          7.577489009
+        ]
+      ],
+      "source_area_m2": 7.70540873835636,
+      "polygon_area_m2": 7.705409,
+      "ceiling_height_m": 2.3,
+      "navigable": true,
+      "classification_basis": "source_room_type",
+      "room_boundary_status": "catalog_model_coordinates_not_as_built",
+      "bounds_m": [
+        10.918256,
+        4.865817,
+        13.884986,
+        7.577489
+      ],
+      "bbox_width_m": 2.96673,
+      "bbox_depth_m": 2.711672,
+      "representative_point_m": [
+        12.401621463,
+        6.3610965660000005
+      ]
+    },
+    {
+      "id": "balcony-07",
+      "name": "발코니 7",
+      "kind": "balcony",
+      "source_id": "7E2E4797-1364-47E5-8BBF-E8B4C17ADC31",
+      "source_type": "발코니",
+      "source_type_code": 14,
+      "polygon_m": [
+        [
+          1.276223206,
+          1.579853742
+        ],
+        [
+          0.2,
+          1.579853742
+        ],
+        [
+          0.2,
+          2.018449756
+        ],
+        [
+          0.2,
+          3.381684645
+        ],
+        [
+          0.2,
+          3.691834503
+        ],
+        [
+          1.276223206,
+          3.691834503
+        ],
+        [
+          1.276223206,
+          3.381684645
+        ],
+        [
+          1.276223206,
+          2.018449756
+        ]
+      ],
+      "source_area_m2": 2.2729627053593675,
+      "polygon_area_m2": 2.272963,
+      "ceiling_height_m": 2.3,
+      "navigable": true,
+      "classification_basis": "source_room_type",
+      "room_boundary_status": "catalog_model_coordinates_not_as_built",
+      "bounds_m": [
+        0.2,
+        1.579854,
+        1.276223,
+        3.691835
+      ],
+      "bbox_width_m": 1.076223,
+      "bbox_depth_m": 2.111981,
+      "representative_point_m": [
+        0.738111603,
+        2.7000672005
+      ]
+    }
+  ],
+  "openings": [
+    {
+      "id": "door-00",
+      "label": "Archisketch Entrance Door",
+      "source_id": "036A3F97-7B34-4986-99F0-CA7DDA93FE16",
+      "source_index": 0,
+      "kind": "door",
+      "axis": "x",
+      "center_m": [
+        9.756551935,
+        2.405583109
+      ],
+      "width_m": 0.9885606279407304,
+      "height_m": 2.3,
+      "bottom_m": 0.0,
+      "depth_m": 0.19771212558814608,
+      "source_rotation_radians": 3.1415926535897905,
+      "source_position": {
+        "x": 1404.6289056847377,
+        "y": 575.0,
+        "z": -1328.6021334964842
+      },
+      "source_scale": {
+        "x": 0.9885606279407304,
+        "y": 1.0,
+        "z": 0.9885606279407304
+      },
+      "source_catalog_dimensions": {
+        "width": 1000,
+        "height": 2300,
+        "depth": 200,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [],
+        [
+          "living-kitchen-hall"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "leaf_width_m": 0.948560628,
+      "leaf_height_m": 2.28,
+      "mesh_names": [
+        "door-00/jamb-left",
+        "door-00/jamb-right",
+        "door-00/head",
+        "door-00/leaf"
+      ]
+    },
+    {
+      "id": "door-02",
+      "label": "Archisketch Door 9",
+      "source_id": "61832B61-5237-4FCD-9ED8-61E334CA8E34",
+      "source_index": 1,
+      "kind": "door",
+      "axis": "x",
+      "center_m": [
+        4.1689664,
+        3.791834503
+      ],
+      "width_m": 0.9,
+      "height_m": 2.12,
+      "bottom_m": 0.0,
+      "depth_m": 0.77,
+      "source_rotation_radians": -3.141592653589793,
+      "source_position": {
+        "x": -1389.1638616458185,
+        "y": 531.0,
+        "z": -635.4764361198718
+      },
+      "source_scale": {
+        "x": -1.0,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 900,
+        "height": 2120,
+        "depth": 770,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "primary"
+        ],
+        [
+          "living-kitchen-hall"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "leaf_width_m": 0.86,
+      "leaf_height_m": 2.1,
+      "mesh_names": [
+        "door-02/jamb-left",
+        "door-02/jamb-right",
+        "door-02/head",
+        "door-02/leaf"
+      ]
+    },
+    {
+      "id": "door-03",
+      "label": "Archisketch Door 9",
+      "source_id": "E18D9BA8-056F-4DA9-B1A8-06393DA0928E",
+      "source_index": 2,
+      "kind": "door",
+      "axis": "x",
+      "center_m": [
+        0.65,
+        1.479853742
+      ],
+      "width_m": 0.9,
+      "height_m": 2.12,
+      "bottom_m": 0.0,
+      "depth_m": 0.77,
+      "source_rotation_radians": -1.2246467991473532e-16,
+      "source_position": {
+        "x": -3148.6470618549456,
+        "y": 531.0,
+        "z": -1791.4668166960298
+      },
+      "source_scale": {
+        "x": -1.0,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 900,
+        "height": 2120,
+        "depth": 770,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "utility-01"
+        ],
+        [
+          "balcony-07"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "leaf_width_m": 0.86,
+      "leaf_height_m": 2.1,
+      "mesh_names": [
+        "door-03/jamb-left",
+        "door-03/jamb-right",
+        "door-03/head",
+        "door-03/leaf"
+      ]
+    },
+    {
+      "id": "door-04",
+      "label": "Archisketch Door 9",
+      "source_id": "E4C38697-83F6-4EFF-A106-E6791BC9350B",
+      "source_index": 3,
+      "kind": "door",
+      "axis": "z",
+      "center_m": [
+        6.216646147,
+        1.151469281
+      ],
+      "width_m": 0.9,
+      "height_m": 2.12,
+      "bottom_m": 0.0,
+      "depth_m": 0.77,
+      "source_rotation_radians": -1.570796326794897,
+      "source_position": {
+        "x": -365.32398813575037,
+        "y": 531.0,
+        "z": -1955.659047004704
+      },
+      "source_scale": {
+        "x": -1.0,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 900,
+        "height": 2120,
+        "depth": 770,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "storage-02"
+        ],
+        [
+          "bathroom-01"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "leaf_width_m": 0.86,
+      "leaf_height_m": 2.1,
+      "mesh_names": [
+        "door-04/jamb-left",
+        "door-04/jamb-right",
+        "door-04/head",
+        "door-04/leaf"
+      ]
+    },
+    {
+      "id": "door-05",
+      "label": "Archisketch Door 9",
+      "source_id": "A9F25BFC-70D8-458D-BF14-D66E59167DCF",
+      "source_index": 4,
+      "kind": "door",
+      "axis": "x",
+      "center_m": [
+        8.798453489,
+        5.044704123
+      ],
+      "width_m": 0.9,
+      "height_m": 2.12,
+      "bottom_m": 0.0,
+      "depth_m": 0.77,
+      "source_rotation_radians": -1.2246467991473532e-16,
+      "source_position": {
+        "x": 925.5796824376067,
+        "y": 531.0,
+        "z": -9.041626282355082
+      },
+      "source_scale": {
+        "x": -1.0,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 900,
+        "height": 2120,
+        "depth": 770,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "living-kitchen-hall"
+        ],
+        [
+          "bedroom-01"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "leaf_width_m": 0.86,
+      "leaf_height_m": 2.1,
+      "mesh_names": [
+        "door-05/jamb-left",
+        "door-05/jamb-right",
+        "door-05/head",
+        "door-05/leaf"
+      ]
+    },
+    {
+      "id": "door-06",
+      "label": "Archisketch Door 9",
+      "source_id": "914F0569-9B03-4A59-A395-5E821EB880D4",
+      "source_index": 5,
+      "kind": "door",
+      "axis": "z",
+      "center_m": [
+        5.953170107,
+        9.252355718
+      ],
+      "width_m": 0.9,
+      "height_m": 2.12,
+      "bottom_m": 0.0,
+      "depth_m": 0.77,
+      "source_rotation_radians": 1.5707963267948963,
+      "source_position": {
+        "x": -497.0620083245031,
+        "y": 531.0,
+        "z": 2094.7841714208653
+      },
+      "source_scale": {
+        "x": -1.0,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 900,
+        "height": 2120,
+        "depth": 770,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "balcony-01"
+        ],
+        [
+          "balcony-02"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "leaf_width_m": 0.86,
+      "leaf_height_m": 2.1,
+      "mesh_names": [
+        "door-06/jamb-left",
+        "door-06/jamb-right",
+        "door-06/head",
+        "door-06/leaf"
+      ]
+    },
+    {
+      "id": "door-07",
+      "label": "Archisketch Door 9",
+      "source_id": "72305855-2143-473B-A04D-41BE27990316",
+      "source_index": 6,
+      "kind": "door",
+      "axis": "x",
+      "center_m": [
+        11.405222997,
+        5.044704123
+      ],
+      "width_m": 0.9,
+      "height_m": 2.12,
+      "bottom_m": 0.0,
+      "depth_m": 0.77,
+      "source_rotation_radians": -1.2246467991473532e-16,
+      "source_position": {
+        "x": 2228.9644364959317,
+        "y": 531.0,
+        "z": -9.041626282355082
+      },
+      "source_scale": {
+        "x": -1.0,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 900,
+        "height": 2120,
+        "depth": 770,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "living-kitchen-hall"
+        ],
+        [
+          "bedroom-02"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "leaf_width_m": 0.86,
+      "leaf_height_m": 2.1,
+      "mesh_names": [
+        "door-07/jamb-left",
+        "door-07/jamb-right",
+        "door-07/head",
+        "door-07/leaf"
+      ]
+    },
+    {
+      "id": "door-08",
+      "label": "Archisketch Door 9",
+      "source_id": "FAE80A79-3135-4CFA-B70C-FBFFDE3FD4EA",
+      "source_index": 7,
+      "kind": "door",
+      "axis": "x",
+      "center_m": [
+        7.998215381,
+        3.791834503
+      ],
+      "width_m": 0.9,
+      "height_m": 2.12,
+      "bottom_m": 0.0,
+      "depth_m": 0.77,
+      "source_rotation_radians": -3.141592653589793,
+      "source_position": {
+        "x": 525.4606286990746,
+        "y": 531.0,
+        "z": -635.4764361198718
+      },
+      "source_scale": {
+        "x": -1.0,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 900,
+        "height": 2120,
+        "depth": 770,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "bathroom-02"
+        ],
+        [
+          "living-kitchen-hall"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "leaf_width_m": 0.86,
+      "leaf_height_m": 2.1,
+      "mesh_names": [
+        "door-08/jamb-left",
+        "door-08/jamb-right",
+        "door-08/head",
+        "door-08/leaf"
+      ]
+    },
+    {
+      "id": "sliding-09",
+      "label": "ReliaBilt300 Sliding Door",
+      "source_id": "874DC6EE-FDA9-4548-B38E-45FCFD47594A",
+      "source_index": 8,
+      "kind": "sliding",
+      "axis": "x",
+      "center_m": [
+        2.522845199,
+        8.331443346
+      ],
+      "width_m": 1.795,
+      "height_m": 1.977,
+      "bottom_m": 0.0,
+      "depth_m": 0.193,
+      "source_rotation_radians": 3.141592653589793,
+      "source_position": {
+        "x": -2212.2244621151176,
+        "y": 495.0,
+        "z": 1634.327985228992
+      },
+      "source_scale": {
+        "x": 1.0,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 1795,
+        "height": 1977,
+        "depth": 193,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "living-kitchen-hall"
+        ],
+        [
+          "balcony-03"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "clear_span_m": [
+        1.695,
+        1.877
+      ],
+      "mesh_names": [
+        "sliding-09/frame-left",
+        "sliding-09/frame-right",
+        "sliding-09/frame-bottom",
+        "sliding-09/frame-top",
+        "sliding-09/glass-0",
+        "sliding-09/glass-1",
+        "sliding-09/mullion"
+      ]
+    },
+    {
+      "id": "sliding-10",
+      "label": "ReliaBilt300 Sliding Door",
+      "source_id": "A16ED17D-A948-4DD6-8191-BD6ADFE821D3",
+      "source_index": 9,
+      "kind": "sliding",
+      "axis": "x",
+      "center_m": [
+        9.276056728,
+        7.677489009
+      ],
+      "width_m": 1.4460435263970912,
+      "height_m": 1.977,
+      "bottom_m": 0.0,
+      "depth_m": 0.193,
+      "source_rotation_radians": 3.141592653589793,
+      "source_position": {
+        "x": 1164.3813020371758,
+        "y": 495.0,
+        "z": 1307.3508166198067
+      },
+      "source_scale": {
+        "x": 0.8055952793298559,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 1795,
+        "height": 1977,
+        "depth": 193,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "bedroom-01"
+        ],
+        [
+          "balcony-05"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "clear_span_m": [
+        1.346043526,
+        1.877
+      ],
+      "mesh_names": [
+        "sliding-10/frame-left",
+        "sliding-10/frame-right",
+        "sliding-10/frame-bottom",
+        "sliding-10/frame-top",
+        "sliding-10/glass-0",
+        "sliding-10/glass-1",
+        "sliding-10/mullion"
+      ]
+    },
+    {
+      "id": "sliding-11",
+      "label": "ReliaBilt300 Sliding Door",
+      "source_id": "647DA98F-227B-44D0-95B6-5955DAACEDE8",
+      "source_index": 10,
+      "kind": "sliding",
+      "axis": "x",
+      "center_m": [
+        12.377200737,
+        7.677489009
+      ],
+      "width_m": 1.6308583554606566,
+      "height_m": 1.977,
+      "bottom_m": 0.0,
+      "depth_m": 0.193,
+      "source_rotation_radians": 3.141592653589793,
+      "source_position": {
+        "x": 2714.9533064123807,
+        "y": 495.0,
+        "z": 1307.3508166198064
+      },
+      "source_scale": {
+        "x": 0.9085561868861597,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 1795,
+        "height": 1977,
+        "depth": 193,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "bedroom-02"
+        ],
+        [
+          "balcony-06"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "clear_span_m": [
+        1.530858355,
+        1.877
+      ],
+      "mesh_names": [
+        "sliding-11/frame-left",
+        "sliding-11/frame-right",
+        "sliding-11/frame-bottom",
+        "sliding-11/frame-top",
+        "sliding-11/glass-0",
+        "sliding-11/glass-1",
+        "sliding-11/mullion"
+      ]
+    },
+    {
+      "id": "sliding-12",
+      "label": "ReliaBilt300 Sliding Door",
+      "source_id": "99204FA7-E3A3-4605-9F9F-795287116193",
+      "source_index": 11,
+      "kind": "sliding",
+      "axis": "z",
+      "center_m": [
+        1.376223206,
+        2.700067201
+      ],
+      "width_m": 1.3579393036689715,
+      "height_m": 1.977,
+      "bottom_m": 0.0,
+      "depth_m": 0.193,
+      "source_rotation_radians": 1.5707963267948963,
+      "source_position": {
+        "x": -2785.5354589539756,
+        "y": 495.0,
+        "z": -1181.360087416202
+      },
+      "source_scale": {
+        "x": 0.7565121468907918,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 1795,
+        "height": 1977,
+        "depth": 193,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "balcony-07"
+        ],
+        [
+          "primary"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "clear_span_m": [
+        1.257939304,
+        1.877
+      ],
+      "mesh_names": [
+        "sliding-12/frame-left",
+        "sliding-12/frame-right",
+        "sliding-12/frame-bottom",
+        "sliding-12/frame-top",
+        "sliding-12/glass-0",
+        "sliding-12/glass-1",
+        "sliding-12/mullion"
+      ]
+    },
+    {
+      "id": "sliding-13",
+      "label": "ReliaBilt300 Sliding Door",
+      "source_id": "7269B20A-91EB-4F19-8A41-91B66633191C",
+      "source_index": 12,
+      "kind": "sliding",
+      "axis": "z",
+      "center_m": [
+        4.915518007,
+        1.115261446
+      ],
+      "width_m": 0.7263520211766971,
+      "height_m": 1.977,
+      "bottom_m": 0.0,
+      "depth_m": 0.193,
+      "source_rotation_radians": 1.5707963267948961,
+      "source_position": {
+        "x": -1015.8880585029885,
+        "y": 495.0,
+        "z": -1973.7629646292341
+      },
+      "source_scale": {
+        "x": 0.4046529365886891,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 1795,
+        "height": 1977,
+        "depth": 193,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "primary"
+        ],
+        [
+          "storage-02"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "clear_span_m": [
+        0.626352021,
+        1.877
+      ],
+      "mesh_names": [
+        "sliding-13/frame-left",
+        "sliding-13/frame-right",
+        "sliding-13/frame-bottom",
+        "sliding-13/frame-top",
+        "sliding-13/glass-0",
+        "sliding-13/glass-1",
+        "sliding-13/mullion"
+      ]
+    },
+    {
+      "id": "sliding-14",
+      "label": "ReliaBilt300 Sliding Door",
+      "source_id": "F24EEBF8-0F9D-480A-9507-077991601E3B",
+      "source_index": 13,
+      "kind": "sliding",
+      "axis": "x",
+      "center_m": [
+        5.546278551,
+        1.701469281
+      ],
+      "width_m": 0.6269181738979347,
+      "height_m": 1.977,
+      "bottom_m": 0.0,
+      "depth_m": 0.193,
+      "source_rotation_radians": 3.141592653589793,
+      "source_position": {
+        "x": -700.5077861707925,
+        "y": 495.0,
+        "z": -1680.659047004704
+      },
+      "source_scale": {
+        "x": 0.3492580355977352,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 1795,
+        "height": 1977,
+        "depth": 193,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "storage-02"
+        ],
+        [
+          "storage-01"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "clear_span_m": [
+        0.526918174,
+        1.877
+      ],
+      "mesh_names": [
+        "sliding-14/frame-left",
+        "sliding-14/frame-right",
+        "sliding-14/frame-bottom",
+        "sliding-14/frame-top",
+        "sliding-14/glass-0",
+        "sliding-14/glass-1",
+        "sliding-14/mullion"
+      ]
+    },
+    {
+      "id": "sliding-15",
+      "label": "ReliaBilt300 Sliding Door",
+      "source_id": "EABDBF15-A449-45DB-BF1D-B5718856A0EE",
+      "source_index": 14,
+      "kind": "sliding",
+      "axis": "x",
+      "center_m": [
+        6.648384216,
+        8.702355718
+      ],
+      "width_m": 0.8601219015929601,
+      "height_m": 1.977,
+      "bottom_m": 0.0,
+      "depth_m": 0.193,
+      "source_rotation_radians": 0.0,
+      "source_position": {
+        "x": -149.45495378052556,
+        "y": 495.0,
+        "z": 1819.7841714208653
+      },
+      "source_scale": {
+        "x": 0.47917654684844574,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 1795,
+        "height": 1977,
+        "depth": 193,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "living-kitchen-hall"
+        ],
+        [
+          "balcony-02"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "clear_span_m": [
+        0.760121902,
+        1.877
+      ],
+      "mesh_names": [
+        "sliding-15/frame-left",
+        "sliding-15/frame-right",
+        "sliding-15/frame-bottom",
+        "sliding-15/frame-top",
+        "sliding-15/glass-0",
+        "sliding-15/glass-1",
+        "sliding-15/mullion"
+      ]
+    },
+    {
+      "id": "window-16",
+      "label": "Archisketch Sliding Window 04",
+      "source_id": "AC5DADCA-A3AA-4217-BB20-38E32AAE2BE1",
+      "source_index": 15,
+      "kind": "window",
+      "axis": "x",
+      "center_m": [
+        5.341853317,
+        10.079914888
+      ],
+      "width_m": 0.8505389449405889,
+      "height_m": 1.75,
+      "bottom_m": 0.2749999999999999,
+      "depth_m": 0.194,
+      "source_rotation_radians": 3.141592653589793,
+      "source_position": {
+        "x": -802.7204031294074,
+        "y": 575.0,
+        "z": 2508.56375636462
+      },
+      "source_scale": {
+        "x": 0.42633531074716235,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 1995,
+        "height": 1750,
+        "depth": 194,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "balcony-01"
+        ],
+        []
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "clear_span_m": [
+        0.750538945,
+        1.65
+      ],
+      "mesh_names": [
+        "window-16/frame-left",
+        "window-16/frame-right",
+        "window-16/frame-bottom",
+        "window-16/frame-top",
+        "window-16/glass-0",
+        "window-16/glass-1",
+        "window-16/mullion"
+      ]
+    },
+    {
+      "id": "window-17",
+      "label": "Archisketch Sliding Window 04",
+      "source_id": "608424B2-A6C1-4DD8-B9F8-D236E402C29C",
+      "source_index": 16,
+      "kind": "window",
+      "axis": "x",
+      "center_m": [
+        6.621826482,
+        10.079914888
+      ],
+      "width_m": 0.8083347676650744,
+      "height_m": 1.75,
+      "bottom_m": 0.2749999999999999,
+      "depth_m": 0.194,
+      "source_rotation_radians": 3.141592653589793,
+      "source_position": {
+        "x": -162.7338208011455,
+        "y": 575.0,
+        "z": 2508.56375636462
+      },
+      "source_scale": {
+        "x": 0.4051803346692102,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 1995,
+        "height": 1750,
+        "depth": 194,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "balcony-02"
+        ],
+        []
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "clear_span_m": [
+        0.708334768,
+        1.65
+      ],
+      "mesh_names": [
+        "window-17/frame-left",
+        "window-17/frame-right",
+        "window-17/frame-bottom",
+        "window-17/frame-top",
+        "window-17/glass-0",
+        "window-17/glass-1",
+        "window-17/mullion"
+      ]
+    },
+    {
+      "id": "window-18",
+      "label": "Archisketch Sliding Window 04",
+      "source_id": "3CC1FE57-D006-47FC-892C-BB8E927E823B",
+      "source_index": 17,
+      "kind": "window",
+      "axis": "x",
+      "center_m": [
+        9.278180225,
+        8.925187635
+      ],
+      "width_m": 1.6397909185903423,
+      "height_m": 1.75,
+      "bottom_m": 0.2749999999999999,
+      "depth_m": 0.194,
+      "source_rotation_radians": 3.141592653589793,
+      "source_position": {
+        "x": 1165.443050654261,
+        "y": 575.0,
+        "z": 1931.2001295983275
+      },
+      "source_scale": {
+        "x": 0.8219503351330036,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 1995,
+        "height": 1750,
+        "depth": 194,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "balcony-05"
+        ],
+        []
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "clear_span_m": [
+        1.539790919,
+        1.65
+      ],
+      "mesh_names": [
+        "window-18/frame-left",
+        "window-18/frame-right",
+        "window-18/frame-bottom",
+        "window-18/frame-top",
+        "window-18/glass-0",
+        "window-18/glass-1",
+        "window-18/mullion"
+      ]
+    },
+    {
+      "id": "window-19",
+      "label": "Archisketch Sliding Window 04",
+      "source_id": "7A675A42-5CB8-4E31-8F8D-C79BC4F0F5C8",
+      "source_index": 18,
+      "kind": "window",
+      "axis": "x",
+      "center_m": [
+        12.379113071,
+        8.925187635
+      ],
+      "width_m": 1.632950310658318,
+      "height_m": 1.75,
+      "bottom_m": 0.2749999999999999,
+      "depth_m": 0.194,
+      "source_rotation_radians": 3.141592653589793,
+      "source_position": {
+        "x": 2715.909473708466,
+        "y": 575.0,
+        "z": 1931.2001295983273
+      },
+      "source_scale": {
+        "x": 0.8185214589766006,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 1995,
+        "height": 1750,
+        "depth": 194,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "balcony-06"
+        ],
+        []
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "clear_span_m": [
+        1.532950311,
+        1.65
+      ],
+      "mesh_names": [
+        "window-19/frame-left",
+        "window-19/frame-right",
+        "window-19/frame-bottom",
+        "window-19/frame-top",
+        "window-19/glass-0",
+        "window-19/glass-1",
+        "window-19/mullion"
+      ]
+    },
+    {
+      "id": "window-20",
+      "label": "Archisketch Sliding Window 04",
+      "source_id": "8D678F4A-5F31-410D-B2D2-003E48FC6617",
+      "source_index": 19,
+      "kind": "window",
+      "axis": "z",
+      "center_m": [
+        0.1,
+        2.700067201
+      ],
+      "width_m": 1.3598268014754655,
+      "height_m": 1.75,
+      "bottom_m": 0.2749999999999999,
+      "depth_m": 0.194,
+      "source_rotation_radians": 1.5707963267948963,
+      "source_position": {
+        "x": -3423.6470618549456,
+        "y": 575.0,
+        "z": -1181.360087416202
+      },
+      "source_scale": {
+        "x": 0.6816174443486043,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 1995,
+        "height": 1750,
+        "depth": 194,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [],
+        [
+          "balcony-07"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "clear_span_m": [
+        1.259826801,
+        1.65
+      ],
+      "mesh_names": [
+        "window-20/frame-left",
+        "window-20/frame-right",
+        "window-20/frame-bottom",
+        "window-20/frame-top",
+        "window-20/glass-0",
+        "window-20/glass-1",
+        "window-20/mullion"
+      ]
+    },
+    {
+      "id": "window-21",
+      "label": "Archisketch Sliding Window 04",
+      "source_id": "B712C73D-D408-47BF-84EB-900088474B7B",
+      "source_index": 20,
+      "kind": "window",
+      "axis": "z",
+      "center_m": [
+        0.1,
+        0.833251254
+      ],
+      "width_m": 0.705794879636703,
+      "height_m": 1.75,
+      "bottom_m": 0.2749999999999999,
+      "depth_m": 0.194,
+      "source_rotation_radians": 1.5707963267948963,
+      "source_position": {
+        "x": -3423.6470618549456,
+        "y": 575.0,
+        "z": -2114.7680607148454
+      },
+      "source_scale": {
+        "x": 0.3537818945547383,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 1995,
+        "height": 1750,
+        "depth": 194,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [],
+        [
+          "utility-01"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "clear_span_m": [
+        0.60579488,
+        1.65
+      ],
+      "mesh_names": [
+        "window-21/frame-left",
+        "window-21/frame-right",
+        "window-21/frame-bottom",
+        "window-21/frame-top",
+        "window-21/glass-0",
+        "window-21/glass-1",
+        "window-21/mullion"
+      ]
+    },
+    {
+      "id": "sliding-22",
+      "label": "Archisketch Sliding Door 06",
+      "source_id": "C22BC8A2-1FC8-474F-A0C3-F0349C4FC8DD",
+      "source_index": 21,
+      "kind": "sliding",
+      "axis": "z",
+      "center_m": [
+        0.1,
+        6.038636852
+      ],
+      "width_m": 3.4658942227792684,
+      "height_m": 2.296,
+      "bottom_m": 0.0,
+      "depth_m": 0.19,
+      "source_rotation_radians": 1.5707963267948963,
+      "source_position": {
+        "x": -3423.6470618549456,
+        "y": 575.0,
+        "z": 487.9247382690471
+      },
+      "source_scale": {
+        "x": 0.8819069269158444,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 3930,
+        "height": 2296,
+        "depth": 190,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [],
+        [
+          "balcony-04"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "clear_span_m": [
+        3.365894223,
+        2.196
+      ],
+      "mesh_names": [
+        "sliding-22/frame-left",
+        "sliding-22/frame-right",
+        "sliding-22/frame-bottom",
+        "sliding-22/frame-top",
+        "sliding-22/glass-0",
+        "sliding-22/glass-1",
+        "sliding-22/mullion"
+      ]
+    },
+    {
+      "id": "sliding-23",
+      "label": "Archisketch Sliding Door 06",
+      "source_id": "27246818-9F7B-4618-B65F-D8BB7F89C063",
+      "source_index": 22,
+      "kind": "sliding",
+      "axis": "z",
+      "center_m": [
+        1.376223206,
+        6.038636852
+      ],
+      "width_m": 3.4658942227792666,
+      "height_m": 2.296,
+      "bottom_m": 0.0,
+      "depth_m": 0.19,
+      "source_rotation_radians": 1.5707963267948963,
+      "source_position": {
+        "x": -2785.5354589539756,
+        "y": 575.0,
+        "z": 487.924738269047
+      },
+      "source_scale": {
+        "x": 0.8819069269158439,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 3930,
+        "height": 2296,
+        "depth": 190,
+        "unit": "mm"
+      },
+      "dimension_basis": "catalog_item_dimensions_x_scale",
+      "adjacent_room_ids": [
+        [
+          "balcony-04"
+        ],
+        [
+          "living-kitchen-hall"
+        ]
+      ],
+      "adjustments": [],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "clear_span_m": [
+        3.365894223,
+        2.196
+      ],
+      "mesh_names": [
+        "sliding-23/frame-left",
+        "sliding-23/frame-right",
+        "sliding-23/frame-bottom",
+        "sliding-23/frame-top",
+        "sliding-23/glass-0",
+        "sliding-23/glass-1",
+        "sliding-23/mullion"
+      ]
+    }
+  ],
+  "issues": [],
+  "wall_inference": {
+    "external_buffer_m": 0.2,
+    "opening_cut_half_depth_m": 0.25,
+    "method": "outside bands around catalog innerPoints polygons; gaps between rooms keep catalog widths",
+    "status": "assumed_external_wall_band_not_surveyed",
+    "catalog_wall_thickness_mm_scaled": [
+      200
+    ]
+  },
+  "limitations": [
+    "Catalog floorplans are drawn by Archisketch staff from sale brochures, not surveyed.",
+    "Catalog coordinates are stored at 1/2 scale; factor verified per plan from room areas.",
+    "External wall thickness is a 0.2 m outward band (builder assumption).",
+    "Untyped regions: door-connected or window-touched -> utility, >= 2 m2 without door -> open floor, smaller -> solid.",
+    "Window sill heights come from catalog item positions; catalog default places 1750 mm windows on the floor.",
+    "Furniture, fixtures, kitchen and finishes are omitted in this structural phase."
+  ],
+  "mesh_count": 425,
+  "independent_as_built_validation": false,
+  "blend_sha256": "6941417c4ae9c5eb592f95e89c45f99faf195a75a02b0dcaf2f2366458b8e282",
+  "glb_sha256": "21511015c3ccc48ca9b804be8b7cfaeefca7ac9b1edf8e3611e8174806e8d876",
+  "catalog_source": {
+    "source_kind": "archisketch_public_catalog_map",
+    "source_map_floorplan_id": "63847ac64110e7141501fc63",
+    "source_map_path": "complexes/seoul-seocho-acro-river-park/maps/114C_basic_63847ac64110e7141501fc63.json",
+    "source_planner_url": "https://planner.archisketch.com/?mapId=63847ac64110e7141501fc63&flip=0",
+    "coordinate_scale": {
+      "factor": 2.0,
+      "basis": "room area (mm2) / innerPoints polygon area",
+      "area_ratio": 4.0,
+      "rooms_checked": 20
+    },
+    "ceiling_height_policy": "catalog wall height x2.0 = 2.3 m for every room (source walls [2300] mm after scaling)"
+  },
+  "builder": {
+    "upstream": "/home/nas5/kinamkim/Repos/geonwoo/11_projects/cortex/3DProperty/tools/blender/build_acro168c_archisketch.py",
+    "upstream_sha256": "a9ba2fdd92e3e88e66f23f2a28afb70e5d0348b0c975ce807fb36c951f03a7ed",
+    "patched_lines": [
+      "out=ROOT/f'assets/models/acro-river-park/{unit_key}/{output_revision}'/variant",
+      "stem=f'acro{unit_key}-{variant}-archisketch'",
+      "top=camera('Plan',(cx,-cz,35),24.5)",
+      "iso=camera('Isometric',(cx+15,-cz-21,24),27)"
+    ],
+    "wrapper": "regional-complexes/tools/build_unit_shell.py"
+  },
+  "entrance": {
+    "opening_id": "door-00",
+    "source_id": "036A3F97-7B34-4986-99F0-CA7DDA93FE16",
+    "center_m": [
+      9.756551935,
+      2.405583109
+    ],
+    "axis": "x",
+    "width_m": 0.9885606279407304,
+    "height_m": 2.3,
+    "interior_room_ids": [
+      [],
+      [
+        "living-kitchen-hall"
+      ]
+    ]
+  },
+  "fixtures": [
+    {
+      "id": "sink-62A85396",
+      "title": "싱크대",
+      "room_id": "living-kitchen-hall",
+      "component": "kitchen_fixture",
+      "movable": false,
+      "dimension_basis": "archisketch_catalog_item",
+      "archiId": "62A85396-501C-4D2A-A3C3-4C0D4DEC6901",
+      "mesh_names": [
+        "sink-62A85396/toe-001",
+        "sink-62A85396/shadow-002",
+        "sink-62A85396/end-003",
+        "sink-62A85396/end-004",
+        "sink-62A85396/back-005",
+        "sink-62A85396/worktop-006",
+        "sink-62A85396/steel-bowl-007",
+        "sink-62A85396/drain-008",
+        "sink-62A85396/strainer-009",
+        "sink-62A85396/panel-010",
+        "sink-62A85396/handle-011",
+        "sink-62A85396/panel-012",
+        "sink-62A85396/handle-013",
+        "sink-62A85396/panel-014",
+        "sink-62A85396/handle-015",
+        "sink-62A85396/tap-016",
+        "sink-62A85396/mixer-017",
+        "sink-62A85396/lever-018",
+        "sink-62A85396/splash-019",
+        "sink-62A85396/rail-020",
+        "sink-62A85396/cabinet-021",
+        "sink-62A85396/wall-front-022",
+        "sink-62A85396/wall-front-023",
+        "sink-62A85396/wall-front-024",
+        "sink-62A85396/pelmet-025"
+      ],
+      "footprints_m": [
+        [
+          7.286871433258057,
+          7.166515827178955,
+          7.850871562957764,
+          8.587515830993652
+        ],
+        [
+          7.2453718185424805,
+          7.159515857696533,
+          7.848371505737305,
+          8.594515800476074
+        ],
+        [
+          7.251871585845947,
+          7.156515598297119,
+          7.853871822357178,
+          7.171515941619873
+        ],
+        [
+          7.251871585845947,
+          8.582515716552734,
+          7.853871822357178,
+          8.597516059875488
+        ],
+        [
+          7.837371826171875,
+          7.164015769958496,
+          7.853371620178223,
+          8.590015411376953
+        ],
+        [
+          7.213371753692627,
+          7.156015872955322,
+          7.854371547698975,
+          8.598015785217285
+        ],
+        [
+          7.303371429443359,
+          7.509515762329102,
+          7.728371620178223,
+          8.244515419006348
+        ],
+        [
+          7.476871490478516,
+          7.838015556335449,
+          7.554871559143066,
+          7.916015625
+        ],
+        [
+          7.489871501922607,
+          7.851015567779541,
+          7.541871547698975,
+          7.903015613555908
+        ],
+        [
+          7.226371765136719,
+          7.158515930175781,
+          7.248371601104736,
+          7.634182453155518
+        ],
+        [
+          7.215371608734131,
+          7.249745845794678,
+          7.229371547698975,
+          7.542952537536621
+        ],
+        [
+          7.226371765136719,
+          7.6391825675964355,
+          7.248371601104736,
+          8.114849090576172
+        ],
+        [
+          7.215371608734131,
+          7.730412483215332,
+          7.229371547698975,
+          8.023618698120117
+        ],
+        [
+          7.226371765136719,
+          8.11984920501709,
+          7.248371601104736,
+          8.595515251159668
+        ],
+        [
+          7.215371608734131,
+          8.211078643798828,
+          7.229371547698975,
+          8.50428581237793
+        ],
+        [
+          7.553371429443359,
+          7.864652156829834,
+          7.789371490478516,
+          7.889379501342773
+        ],
+        [
+          7.75137186050415,
+          7.85264253616333,
+          7.8013715744018555,
+          7.901389122009277
+        ],
+        [
+          7.767371654510498,
+          7.877015590667725,
+          7.785371780395508,
+          7.943575382232666
+        ],
+        [
+          7.84287166595459,
+          7.158015727996826,
+          7.853871822357178,
+          8.596015930175781
+        ],
+        [
+          7.820371627807617,
+          7.157515525817871,
+          7.852371692657471,
+          8.596515655517578
+        ],
+        [
+          7.523371696472168,
+          7.158515930175781,
+          7.850371837615967,
+          8.595515251159668
+        ],
+        [
+          7.499871730804443,
+          7.158515930175781,
+          7.520871639251709,
+          7.634182453155518
+        ],
+        [
+          7.499871730804443,
+          7.6391825675964355,
+          7.520871639251709,
+          8.114849090576172
+        ],
+        [
+          7.499871730804443,
+          8.11984920501709,
+          7.520871639251709,
+          8.595515251159668
+        ],
+        [
+          7.53637170791626,
+          7.175015926361084,
+          7.558371543884277,
+          8.579015731811523
+        ]
+      ],
+      "collision_footprints_m": [
+        [
+          7.2453718185424805,
+          7.159515857696533,
+          7.848371505737305,
+          8.594515800476074
+        ],
+        [
+          7.251871585845947,
+          7.156515598297119,
+          7.853871822357178,
+          7.171515941619873
+        ],
+        [
+          7.251871585845947,
+          8.582515716552734,
+          7.853871822357178,
+          8.597516059875488
+        ],
+        [
+          7.837371826171875,
+          7.164015769958496,
+          7.853371620178223,
+          8.590015411376953
+        ],
+        [
+          7.213371753692627,
+          7.156015872955322,
+          7.854371547698975,
+          8.598015785217285
+        ],
+        [
+          7.303371429443359,
+          7.509515762329102,
+          7.728371620178223,
+          8.244515419006348
+        ],
+        [
+          7.476871490478516,
+          7.838015556335449,
+          7.554871559143066,
+          7.916015625
+        ],
+        [
+          7.489871501922607,
+          7.851015567779541,
+          7.541871547698975,
+          7.903015613555908
+        ],
+        [
+          7.226371765136719,
+          7.158515930175781,
+          7.248371601104736,
+          7.634182453155518
+        ],
+        [
+          7.215371608734131,
+          7.249745845794678,
+          7.229371547698975,
+          7.542952537536621
+        ],
+        [
+          7.226371765136719,
+          7.6391825675964355,
+          7.248371601104736,
+          8.114849090576172
+        ],
+        [
+          7.215371608734131,
+          7.730412483215332,
+          7.229371547698975,
+          8.023618698120117
+        ],
+        [
+          7.226371765136719,
+          8.11984920501709,
+          7.248371601104736,
+          8.595515251159668
+        ],
+        [
+          7.215371608734131,
+          8.211078643798828,
+          7.229371547698975,
+          8.50428581237793
+        ],
+        [
+          7.553371429443359,
+          7.864652156829834,
+          7.789371490478516,
+          7.889379501342773
+        ],
+        [
+          7.75137186050415,
+          7.85264253616333,
+          7.8013715744018555,
+          7.901389122009277
+        ],
+        [
+          7.767371654510498,
+          7.877015590667725,
+          7.785371780395508,
+          7.943575382232666
+        ],
+        [
+          7.84287166595459,
+          7.158015727996826,
+          7.853871822357178,
+          8.596015930175781
+        ],
+        [
+          7.820371627807617,
+          7.157515525817871,
+          7.852371692657471,
+          8.596515655517578
+        ]
+      ],
+      "bottom_m": 0.0020000000949949026,
+      "top_m": 2.259999990463257,
+      "design_note": "도면 좌표와 축 기준. 표시 부품 규격은 설계 가정.",
+      "source_center_xzy_m": [
+        7.53387163407271,
+        7.877015718348879,
+        1.15
+      ],
+      "source_yaw_rad": 1.5707963267948963,
+      "fixture_id": "sink-62A85396",
+      "kind": "sink",
+      "front": "W",
+      "fitted_wd_m": [
+        1.4420000000000002,
+        0.641
+      ],
+      "plan_center_m": [
+        7.53387163407271,
+        7.877015718348879
+      ],
+      "upper": true,
+      "working_normal_xz": [
+        -1,
+        0
+      ],
+      "catalog_dimensions_whd_m": [
+        1.451,
+        2.3,
+        0.65
+      ],
+      "trimmed_m": null,
+      "bounds_m": [
+        7.213371753692627,
+        7.156015872955322,
+        7.854371547698975,
+        8.598015785217285
+      ],
+      "outside_room_m2": 0.0
+    },
+    {
+      "id": "hob-A5509A8A",
+      "title": "쿡탑, 오븐",
+      "room_id": "living-kitchen-hall",
+      "component": "kitchen_fixture",
+      "movable": false,
+      "dimension_basis": "archisketch_catalog_item",
+      "archiId": "A5509A8A-D60F-4846-88AA-DF885E5D5461",
+      "mesh_names": [
+        "hob-A5509A8A/toe-001",
+        "hob-A5509A8A/shadow-002",
+        "hob-A5509A8A/seal-003",
+        "hob-A5509A8A/frame-004",
+        "hob-A5509A8A/frame-005",
+        "hob-A5509A8A/oven-006",
+        "hob-A5509A8A/door-007",
+        "hob-A5509A8A/window-008",
+        "hob-A5509A8A/handle-009",
+        "hob-A5509A8A/screen-010",
+        "hob-A5509A8A/knob-011",
+        "hob-A5509A8A/knob-012",
+        "hob-A5509A8A/cooktop-013",
+        "hob-A5509A8A/rim-014",
+        "hob-A5509A8A/glass-015",
+        "hob-A5509A8A/rim-016",
+        "hob-A5509A8A/glass-017",
+        "hob-A5509A8A/rim-018",
+        "hob-A5509A8A/glass-019",
+        "hob-A5509A8A/key-020",
+        "hob-A5509A8A/key-021",
+        "hob-A5509A8A/key-022",
+        "hob-A5509A8A/key-023",
+        "hob-A5509A8A/worktop-024",
+        "hob-A5509A8A/splash-025",
+        "hob-A5509A8A/rail-026",
+        "hob-A5509A8A/hood-027",
+        "hob-A5509A8A/exhaust-028",
+        "hob-A5509A8A/extractor-029",
+        "hob-A5509A8A/flank-030",
+        "hob-A5509A8A/lamp-031",
+        "hob-A5509A8A/flank-032",
+        "hob-A5509A8A/lamp-033",
+        "hob-A5509A8A/key-034",
+        "hob-A5509A8A/key-035",
+        "hob-A5509A8A/key-036",
+        "hob-A5509A8A/key-037"
+      ],
+      "footprints_m": [
+        [
+          7.286871433258057,
+          5.681720733642578,
+          7.850871562957764,
+          6.451720714569092
+        ],
+        [
+          7.2453718185424805,
+          5.674720764160156,
+          7.848371505737305,
+          6.458720684051514
+        ],
+        [
+          7.222871780395508,
+          5.675720691680908,
+          7.251871585845947,
+          6.457720756530762
+        ],
+        [
+          7.219871520996094,
+          5.674720764160156,
+          7.248871803283691,
+          5.769720554351807
+        ],
+        [
+          7.219871520996094,
+          6.363720893859863,
+          7.248871803283691,
+          6.458720684051514
+        ],
+        [
+          7.218871593475342,
+          5.773221015930176,
+          7.249871730804443,
+          6.360220909118652
+        ],
+        [
+          7.214871406555176,
+          5.785220623016357,
+          7.22387170791626,
+          6.3482208251953125
+        ],
+        [
+          7.213371753692627,
+          5.825170516967773,
+          7.215371608734131,
+          6.308271408081055
+        ],
+        [
+          7.164008617401123,
+          5.825203895568848,
+          7.218371868133545,
+          6.308237552642822
+        ],
+        [
+          7.213371753692627,
+          5.9728007316589355,
+          7.221371650695801,
+          6.160640716552734
+        ],
+        [
+          7.198371410369873,
+          5.831048011779785,
+          7.227371692657471,
+          5.891493320465088
+        ],
+        [
+          7.198371410369873,
+          6.241948127746582,
+          7.227371692657471,
+          6.302393436431885
+        ],
+        [
+          7.269871711730957,
+          5.711561679840088,
+          7.781871795654297,
+          6.421879768371582
+        ],
+        [
+          7.3635454177856445,
+          5.789079666137695,
+          7.564459800720215,
+          5.989993572235107
+        ],
+        [
+          7.366545677185059,
+          5.792079925537109,
+          7.561459541320801,
+          5.986993789672852
+        ],
+        [
+          7.362508773803711,
+          6.149775981903076,
+          7.527036666870117,
+          6.314303874969482
+        ],
+        [
+          7.365508556365967,
+          6.152775764465332,
+          7.524036407470703,
+          6.311303615570068
+        ],
+        [
+          7.566973686218262,
+          5.997903823852539,
+          7.7046074867248535,
+          6.135537624359131
+        ],
+        [
+          7.569973468780518,
+          6.000903606414795,
+          7.701607704162598,
+          6.132537841796875
+        ],
+        [
+          7.322405815124512,
+          5.995720863342285,
+          7.3274054527282715,
+          6.017720699310303
+        ],
+        [
+          7.322405815124512,
+          6.0357208251953125,
+          7.3274054527282715,
+          6.05772066116333
+        ],
+        [
+          7.322405815124512,
+          6.07572078704834,
+          7.3274054527282715,
+          6.097720623016357
+        ],
+        [
+          7.322405815124512,
+          6.115720748901367,
+          7.3274054527282715,
+          6.137720584869385
+        ],
+        [
+          7.213371753692627,
+          5.671220779418945,
+          7.854371547698975,
+          6.462220668792725
+        ],
+        [
+          7.84287166595459,
+          5.673220634460449,
+          7.853871822357178,
+          6.460220813751221
+        ],
+        [
+          7.820371627807617,
+          5.672720909118652,
+          7.852371692657471,
+          6.460721015930176
+        ],
+        [
+          7.337871551513672,
+          5.674220561981201,
+          7.829871654510498,
+          6.459220886230469
+        ],
+        [
+          7.474371433258057,
+          5.805690765380859,
+          7.729371547698975,
+          6.3277506828308105
+        ],
+        [
+          7.5438714027404785,
+          5.880836009979248,
+          7.850871562957764,
+          6.25260591506958
+        ],
+        [
+          7.526871681213379,
+          5.674384593963623,
+          7.851871490478516,
+          5.875298976898193
+        ],
+        [
+          7.455371856689453,
+          5.718283653259277,
+          7.516371726989746,
+          5.7712836265563965
+        ],
+        [
+          7.526871681213379,
+          6.258142948150635,
+          7.851871490478516,
+          6.459056854248047
+        ],
+        [
+          7.455371856689453,
+          6.362157821655273,
+          7.516371726989746,
+          6.415157794952393
+        ],
+        [
+          7.334871768951416,
+          6.056720733642578,
+          7.340871810913086,
+          6.076720714569092
+        ],
+        [
+          7.334871768951416,
+          6.089720726013184,
+          7.340871810913086,
+          6.109720706939697
+        ],
+        [
+          7.334871768951416,
+          6.122720718383789,
+          7.340871810913086,
+          6.142720699310303
+        ],
+        [
+          7.334871768951416,
+          6.1557207107543945,
+          7.340871810913086,
+          6.175720691680908
+        ]
+      ],
+      "collision_footprints_m": [
+        [
+          7.2453718185424805,
+          5.674720764160156,
+          7.848371505737305,
+          6.458720684051514
+        ],
+        [
+          7.222871780395508,
+          5.675720691680908,
+          7.251871585845947,
+          6.457720756530762
+        ],
+        [
+          7.219871520996094,
+          5.674720764160156,
+          7.248871803283691,
+          5.769720554351807
+        ],
+        [
+          7.219871520996094,
+          6.363720893859863,
+          7.248871803283691,
+          6.458720684051514
+        ],
+        [
+          7.218871593475342,
+          5.773221015930176,
+          7.249871730804443,
+          6.360220909118652
+        ],
+        [
+          7.214871406555176,
+          5.785220623016357,
+          7.22387170791626,
+          6.3482208251953125
+        ],
+        [
+          7.213371753692627,
+          5.825170516967773,
+          7.215371608734131,
+          6.308271408081055
+        ],
+        [
+          7.164008617401123,
+          5.825203895568848,
+          7.218371868133545,
+          6.308237552642822
+        ],
+        [
+          7.213371753692627,
+          5.9728007316589355,
+          7.221371650695801,
+          6.160640716552734
+        ],
+        [
+          7.198371410369873,
+          5.831048011779785,
+          7.227371692657471,
+          5.891493320465088
+        ],
+        [
+          7.198371410369873,
+          6.241948127746582,
+          7.227371692657471,
+          6.302393436431885
+        ],
+        [
+          7.269871711730957,
+          5.711561679840088,
+          7.781871795654297,
+          6.421879768371582
+        ],
+        [
+          7.3635454177856445,
+          5.789079666137695,
+          7.564459800720215,
+          5.989993572235107
+        ],
+        [
+          7.366545677185059,
+          5.792079925537109,
+          7.561459541320801,
+          5.986993789672852
+        ],
+        [
+          7.362508773803711,
+          6.149775981903076,
+          7.527036666870117,
+          6.314303874969482
+        ],
+        [
+          7.365508556365967,
+          6.152775764465332,
+          7.524036407470703,
+          6.311303615570068
+        ],
+        [
+          7.566973686218262,
+          5.997903823852539,
+          7.7046074867248535,
+          6.135537624359131
+        ],
+        [
+          7.569973468780518,
+          6.000903606414795,
+          7.701607704162598,
+          6.132537841796875
+        ],
+        [
+          7.322405815124512,
+          5.995720863342285,
+          7.3274054527282715,
+          6.017720699310303
+        ],
+        [
+          7.322405815124512,
+          6.0357208251953125,
+          7.3274054527282715,
+          6.05772066116333
+        ],
+        [
+          7.322405815124512,
+          6.07572078704834,
+          7.3274054527282715,
+          6.097720623016357
+        ],
+        [
+          7.322405815124512,
+          6.115720748901367,
+          7.3274054527282715,
+          6.137720584869385
+        ],
+        [
+          7.213371753692627,
+          5.671220779418945,
+          7.854371547698975,
+          6.462220668792725
+        ],
+        [
+          7.84287166595459,
+          5.673220634460449,
+          7.853871822357178,
+          6.460220813751221
+        ],
+        [
+          7.820371627807617,
+          5.672720909118652,
+          7.852371692657471,
+          6.460721015930176
+        ]
+      ],
+      "bottom_m": 0.0020000000949949026,
+      "top_m": 2.259500026702881,
+      "design_note": "도면 좌표와 축 기준. 표시 부품 규격은 설계 가정.",
+      "source_center_xzy_m": [
+        7.533871634072709,
+        6.066720788271748,
+        1.15
+      ],
+      "source_yaw_rad": 1.5707963267948963,
+      "fixture_id": "hob-A5509A8A",
+      "kind": "hob",
+      "front": "W",
+      "fitted_wd_m": [
+        0.791,
+        0.641
+      ],
+      "plan_center_m": [
+        7.533871634072709,
+        6.066720788271748
+      ],
+      "upper": true,
+      "working_normal_xz": [
+        -1,
+        0
+      ],
+      "catalog_dimensions_whd_m": [
+        0.8,
+        2.3,
+        0.65
+      ],
+      "trimmed_m": null,
+      "bounds_m": [
+        7.164008617401123,
+        5.671220779418945,
+        7.854371547698975,
+        6.462220668792725
+      ],
+      "outside_room_m2": 0.0
+    },
+    {
+      "id": "wc-E74336E0",
+      "title": "양변기",
+      "room_id": "bathroom-02",
+      "component": "bathroom_fixture",
+      "movable": false,
+      "dimension_basis": "archisketch_catalog_item",
+      "archiId": "E74336E0-BF4D-4D8B-A634-A7787C21044D",
+      "mesh_names": [
+        "wc-E74336E0/tank-001",
+        "wc-E74336E0/lid-002",
+        "wc-E74336E0/flush-003",
+        "wc-E74336E0/bowl-004",
+        "wc-E74336E0/seat-005"
+      ],
+      "footprints_m": [
+        [
+          8.04321575164795,
+          2.430259943008423,
+          8.396215438842773,
+          2.5942599773406982
+        ],
+        [
+          8.039715766906738,
+          2.427259922027588,
+          8.399715423583984,
+          2.597259998321533
+        ],
+        [
+          8.184215545654297,
+          2.488759994506836,
+          8.255215644836426,
+          2.5337600708007812
+        ],
+        [
+          8.026215553283691,
+          2.5902600288391113,
+          8.413215637207031,
+          3.056040048599243
+        ],
+        [
+          8.028215408325195,
+          2.610759973526001,
+          8.411215782165527,
+          3.0455400943756104
+        ]
+      ],
+      "collision_footprints_m": [
+        [
+          8.04321575164795,
+          2.430259943008423,
+          8.396215438842773,
+          2.5942599773406982
+        ],
+        [
+          8.039715766906738,
+          2.427259922027588,
+          8.399715423583984,
+          2.597259998321533
+        ],
+        [
+          8.184215545654297,
+          2.488759994506836,
+          8.255215644836426,
+          2.5337600708007812
+        ],
+        [
+          8.026215553283691,
+          2.5902600288391113,
+          8.413215637207031,
+          3.056040048599243
+        ],
+        [
+          8.028215408325195,
+          2.610759973526001,
+          8.411215782165527,
+          3.0455400943756104
+        ]
+      ],
+      "bottom_m": 0.0010000000474974513,
+      "top_m": 0.7739999890327454,
+      "design_note": "원본 배관 기준점에서 등쪽 204mm와 나머지 전방을 사용.",
+      "source_center_xzy_m": [
+        8.219715381108067,
+        2.628260028954952,
+        0.352
+      ],
+      "source_yaw_rad": -5.684341886080827e-16,
+      "fixture_id": "wc-E74336E0",
+      "kind": "wc",
+      "front": "S",
+      "fitted_wd_m": [
+        0.391,
+        0.6357800292968749
+      ],
+      "plan_center_m": [
+        8.219715381108067,
+        2.7421500436033894
+      ],
+      "upper": false,
+      "working_normal_xz": [
+        0,
+        1
+      ],
+      "catalog_dimensions_whd_m": [
+        0.4,
+        0.77,
+        0.71
+      ],
+      "trimmed_m": null,
+      "bounds_m": [
+        8.026215553283691,
+        2.427259922027588,
+        8.413215637207031,
+        3.056040048599243
+      ],
+      "outside_room_m2": 0.0
+    },
+    {
+      "id": "wc-448FD770",
+      "title": "양변기",
+      "room_id": "bathroom-01",
+      "component": "bathroom_fixture",
+      "movable": false,
+      "dimension_basis": "archisketch_catalog_item",
+      "archiId": "448FD770-C759-4F12-AA02-045724640D57",
+      "mesh_names": [
+        "wc-448FD770/tank-001",
+        "wc-448FD770/lid-002",
+        "wc-448FD770/flush-003",
+        "wc-448FD770/bowl-004",
+        "wc-448FD770/seat-005"
+      ],
+      "footprints_m": [
+        [
+          6.563092231750488,
+          0.23250000178813934,
+          6.9160919189453125,
+          0.39649999141693115
+        ],
+        [
+          6.559592247009277,
+          0.22949999570846558,
+          6.919592380523682,
+          0.3995000123977661
+        ],
+        [
+          6.704092025756836,
+          0.29100000858306885,
+          6.775092124938965,
+          0.335999995470047
+        ],
+        [
+          6.5460920333862305,
+          0.3913084864616394,
+          6.93309211730957,
+          0.6978898644447327
+        ],
+        [
+          6.548092365264893,
+          0.4129999876022339,
+          6.931092262268066,
+          0.6873899102210999
+        ]
+      ],
+      "collision_footprints_m": [
+        [
+          6.563092231750488,
+          0.23250000178813934,
+          6.9160919189453125,
+          0.39649999141693115
+        ],
+        [
+          6.559592247009277,
+          0.22949999570846558,
+          6.919592380523682,
+          0.3995000123977661
+        ],
+        [
+          6.704092025756836,
+          0.29100000858306885,
+          6.775092124938965,
+          0.335999995470047
+        ],
+        [
+          6.5460920333862305,
+          0.3913084864616394,
+          6.93309211730957,
+          0.6978898644447327
+        ],
+        [
+          6.548092365264893,
+          0.4129999876022339,
+          6.931092262268066,
+          0.6873899102210999
+        ]
+      ],
+      "bottom_m": 0.0010000000474974513,
+      "top_m": 0.7739999890327454,
+      "design_note": "원본 배관 기준점에서 등쪽 204mm와 나머지 전방을 사용.",
+      "source_center_xzy_m": [
+        6.739592152784284,
+        0.43050000000001726,
+        0.352
+      ],
+      "source_yaw_rad": 6.821210263296465e-15,
+      "fixture_id": "wc-448FD770",
+      "kind": "wc",
+      "front": "S",
+      "fitted_wd_m": [
+        0.391,
+        0.4753898925781249
+      ],
+      "plan_center_m": [
+        6.739592152784284,
+        0.46419494628907976
+      ],
+      "upper": false,
+      "working_normal_xz": [
+        0,
+        1
+      ],
+      "catalog_dimensions_whd_m": [
+        0.4,
+        0.77,
+        0.71
+      ],
+      "trimmed_m": null,
+      "bounds_m": [
+        6.5460920333862305,
+        0.22949999570846558,
+        6.93309211730957,
+        0.6978898644447327
+      ],
+      "outside_room_m2": 0.0
+    },
+    {
+      "id": "basin-AC9BB5E6",
+      "title": "세면기",
+      "room_id": "bathroom-02",
+      "component": "bathroom_fixture",
+      "movable": false,
+      "dimension_basis": "archisketch_catalog_item",
+      "archiId": "AC9BB5E6-EF76-4B4F-889C-84ADAB0F4237",
+      "mesh_names": [
+        "basin-AC9BB5E6/support-001",
+        "basin-AC9BB5E6/porcelain-002",
+        "basin-AC9BB5E6/waste-003",
+        "basin-AC9BB5E6/swivel-004",
+        "basin-AC9BB5E6/mixer-005"
+      ],
+      "footprints_m": [
+        [
+          7.362600803375244,
+          2.44350004196167,
+          7.6472907066345215,
+          2.6644999980926514
+        ],
+        [
+          7.214446067810059,
+          2.377000093460083,
+          7.795445919036865,
+          2.819000005722046
+        ],
+        [
+          7.478945732116699,
+          2.5952725410461426,
+          7.530945777893066,
+          2.6447274684906006
+        ],
+        [
+          7.489945888519287,
+          2.4077341556549072,
+          7.519946098327637,
+          2.5412659645080566
+        ],
+        [
+          7.480946063995361,
+          2.399174690246582,
+          7.5289459228515625,
+          2.4448254108428955
+        ]
+      ],
+      "collision_footprints_m": [
+        [
+          7.362600803375244,
+          2.44350004196167,
+          7.6472907066345215,
+          2.6644999980926514
+        ],
+        [
+          7.214446067810059,
+          2.377000093460083,
+          7.795445919036865,
+          2.819000005722046
+        ],
+        [
+          7.478945732116699,
+          2.5952725410461426,
+          7.530945777893066,
+          2.6447274684906006
+        ],
+        [
+          7.489945888519287,
+          2.4077341556549072,
+          7.519946098327637,
+          2.5412659645080566
+        ],
+        [
+          7.480946063995361,
+          2.399174690246582,
+          7.5289459228515625,
+          2.4448254108428955
+        ]
+      ],
+      "bottom_m": 0.35749998688697815,
+      "top_m": 0.9900000095367432,
+      "design_note": "도면 좌표와 축 기준. 표시 부품 규격은 설계 가정.",
+      "source_center_xzy_m": [
+        7.50494586151918,
+        2.598000028954952,
+        0.49439398193359374
+      ],
+      "source_yaw_rad": -5.684341886080827e-16,
+      "fixture_id": "basin-AC9BB5E6",
+      "kind": "basin",
+      "front": "S",
+      "fitted_wd_m": [
+        0.581,
+        0.442
+      ],
+      "plan_center_m": [
+        7.50494586151918,
+        2.598000028954952
+      ],
+      "upper": false,
+      "working_normal_xz": [
+        0,
+        1
+      ],
+      "catalog_dimensions_whd_m": [
+        0.6,
+        0.985,
+        0.46
+      ],
+      "trimmed_m": null,
+      "bounds_m": [
+        7.214446067810059,
+        2.377000093460083,
+        7.795445919036865,
+        2.819000005722046
+      ],
+      "outside_room_m2": 0.0
+    },
+    {
+      "id": "basin-44C495E5",
+      "title": "세면기",
+      "room_id": "bathroom-01",
+      "component": "bathroom_fixture",
+      "movable": false,
+      "dimension_basis": "archisketch_catalog_item",
+      "archiId": "44C495E5-5879-4078-959C-4396E09DFF1E",
+      "mesh_names": [
+        "basin-44C495E5/support-001",
+        "basin-44C495E5/porcelain-002",
+        "basin-44C495E5/waste-003",
+        "basin-44C495E5/swivel-004",
+        "basin-44C495E5/mixer-005"
+      ],
+      "footprints_m": [
+        [
+          7.299660682678223,
+          0.27549999952316284,
+          7.584351062774658,
+          0.4964999854564667
+        ],
+        [
+          7.151505947113037,
+          0.20900000631809235,
+          7.732505798339844,
+          0.6510000228881836
+        ],
+        [
+          7.416006088256836,
+          0.4272725284099579,
+          7.468006134033203,
+          0.4767274558544159
+        ],
+        [
+          7.427005767822266,
+          0.23973415791988373,
+          7.457005977630615,
+          0.3732658624649048
+        ],
+        [
+          7.41800594329834,
+          0.23117464780807495,
+          7.466005802154541,
+          0.2768253684043884
+        ]
+      ],
+      "collision_footprints_m": [
+        [
+          7.299660682678223,
+          0.27549999952316284,
+          7.584351062774658,
+          0.4964999854564667
+        ],
+        [
+          7.151505947113037,
+          0.20900000631809235,
+          7.732505798339844,
+          0.6510000228881836
+        ],
+        [
+          7.416006088256836,
+          0.4272725284099579,
+          7.468006134033203,
+          0.4767274558544159
+        ],
+        [
+          7.427005767822266,
+          0.23973415791988373,
+          7.457005977630615,
+          0.3732658624649048
+        ],
+        [
+          7.41800594329834,
+          0.23117464780807495,
+          7.466005802154541,
+          0.2768253684043884
+        ]
+      ],
+      "bottom_m": 0.35749998688697815,
+      "top_m": 0.9900000095367432,
+      "design_note": "도면 좌표와 축 기준. 표시 부품 규격은 설계 가정.",
+      "source_center_xzy_m": [
+        7.442005906038213,
+        0.4300000000000218,
+        0.49439398193359374
+      ],
+      "source_yaw_rad": 6.821210263296465e-15,
+      "fixture_id": "basin-44C495E5",
+      "kind": "basin",
+      "front": "S",
+      "fitted_wd_m": [
+        0.581,
+        0.442
+      ],
+      "plan_center_m": [
+        7.442005906038213,
+        0.4300000000000218
+      ],
+      "upper": false,
+      "working_normal_xz": [
+        0,
+        1
+      ],
+      "catalog_dimensions_whd_m": [
+        0.6,
+        0.985,
+        0.46
+      ],
+      "trimmed_m": null,
+      "bounds_m": [
+        7.151505947113037,
+        0.20900000631809235,
+        7.732505798339844,
+        0.6510000228881836
+      ],
+      "outside_room_m2": 0.0
+    },
+    {
+      "id": "tub-E5EEE595",
+      "title": "욕조",
+      "room_id": "bathroom-01",
+      "component": "bathroom_fixture",
+      "movable": false,
+      "dimension_basis": "archisketch_catalog_item",
+      "archiId": "E5EEE595-5602-4EFF-B9B2-02766D8830BE",
+      "mesh_names": [
+        "tub-E5EEE595/tub-001",
+        "tub-E5EEE595/waste-002"
+      ],
+      "footprints_m": [
+        [
+          7.857081890106201,
+          0.2072380930185318,
+          8.44070053100586,
+          1.5917680263519287
+        ],
+        [
+          8.115891456604004,
+          0.868118166923523,
+          8.181891441345215,
+          0.9308879375457764
+        ]
+      ],
+      "collision_footprints_m": [
+        [
+          7.857081890106201,
+          0.2072380930185318,
+          8.44070053100586,
+          1.5917680263519287
+        ],
+        [
+          8.115891456604004,
+          0.868118166923523,
+          8.181891441345215,
+          0.9308879375457764
+        ]
+      ],
+      "bottom_m": 0.0010000000474974513,
+      "top_m": 0.5370000004768372,
+      "design_note": "도면 좌표와 축 기준. 표시 부품 규격은 설계 가정.",
+      "source_center_xzy_m": [
+        8.148891116655161,
+        0.899503057730235,
+        0.2975
+      ],
+      "source_yaw_rad": 0.0,
+      "fixture_id": "tub-E5EEE595",
+      "kind": "tub",
+      "front": "S",
+      "fitted_wd_m": [
+        0.5836187699542695,
+        1.3845299176173942
+      ],
+      "plan_center_m": [
+        8.148891116655161,
+        0.899503057730235
+      ],
+      "upper": false,
+      "working_normal_xz": [
+        0,
+        1
+      ],
+      "catalog_dimensions_whd_m": [
+        0.6026187699542696,
+        0.595,
+        1.4025299176173942
+      ],
+      "trimmed_m": null,
+      "bounds_m": [
+        7.857081890106201,
+        0.2072380930185318,
+        8.44070053100586,
+        1.5917680263519287
+      ],
+      "outside_room_m2": 0.0
+    },
+    {
+      "id": "pax-9892B0F9",
+      "title": "붙박이 수납",
+      "room_id": "living-kitchen-hall",
+      "component": "storage_fixture",
+      "movable": false,
+      "dimension_basis": "archisketch_catalog_item",
+      "archiId": "9892B0F9-248D-4FC6-A847-F2CBEC685F7B",
+      "mesh_names": [
+        "pax-9892B0F9/reveal-001",
+        "pax-9892B0F9/toe-002",
+        "pax-9892B0F9/top-003",
+        "pax-9892B0F9/end-004",
+        "pax-9892B0F9/end-005",
+        "pax-9892B0F9/door-006",
+        "pax-9892B0F9/pull-007",
+        "pax-9892B0F9/slot-008",
+        "pax-9892B0F9/door-009",
+        "pax-9892B0F9/pull-010",
+        "pax-9892B0F9/slot-011",
+        "pax-9892B0F9/door-012",
+        "pax-9892B0F9/pull-013",
+        "pax-9892B0F9/slot-014"
+      ],
+      "footprints_m": [
+        [
+          8.657535552978516,
+          2.5156826972961426,
+          9.046451568603516,
+          3.8291988372802734
+        ],
+        [
+          8.65953540802002,
+          2.5316827297210693,
+          9.00045108795166,
+          3.8131988048553467
+        ],
+        [
+          8.655035972595215,
+          2.5116827487945557,
+          9.080951690673828,
+          3.8331987857818604
+        ],
+        [
+          8.655035972595215,
+          2.5121827125549316,
+          9.080951690673828,
+          2.5271828174591064
+        ],
+        [
+          8.655035972595215,
+          3.8176989555358887,
+          9.080951690673828,
+          3.8326988220214844
+        ],
+        [
+          9.053951263427734,
+          2.5296828746795654,
+          9.071950912475586,
+          2.955521583557129
+        ],
+        [
+          9.073451042175293,
+          2.9085376262664795,
+          9.080451011657715,
+          2.9205377101898193
+        ],
+        [
+          9.071950912475586,
+          2.5366828441619873,
+          9.07595157623291,
+          2.948521375656128
+        ],
+        [
+          9.053951263427734,
+          2.959521532058716,
+          9.071950912475586,
+          3.3853602409362793
+        ],
+        [
+          9.073451042175293,
+          2.9945054054260254,
+          9.080451011657715,
+          3.006505250930786
+        ],
+        [
+          9.071950912475586,
+          2.9665215015411377,
+          9.07595157623291,
+          3.3783602714538574
+        ],
+        [
+          9.053951263427734,
+          3.389360189437866,
+          9.071950912475586,
+          3.8151988983154297
+        ],
+        [
+          9.073451042175293,
+          3.7682149410247803,
+          9.080451011657715,
+          3.78021502494812
+        ],
+        [
+          9.071950912475586,
+          3.396360158920288,
+          9.07595157623291,
+          3.808198928833008
+        ]
+      ],
+      "collision_footprints_m": [
+        [
+          8.657535552978516,
+          2.5156826972961426,
+          9.046451568603516,
+          3.8291988372802734
+        ],
+        [
+          8.655035972595215,
+          2.5121827125549316,
+          9.080951690673828,
+          2.5271828174591064
+        ],
+        [
+          8.655035972595215,
+          3.8176989555358887,
+          9.080951690673828,
+          3.8326988220214844
+        ],
+        [
+          9.053951263427734,
+          2.5296828746795654,
+          9.071950912475586,
+          2.955521583557129
+        ],
+        [
+          9.073451042175293,
+          2.9085376262664795,
+          9.080451011657715,
+          2.9205377101898193
+        ],
+        [
+          9.071950912475586,
+          2.5366828441619873,
+          9.07595157623291,
+          2.948521375656128
+        ],
+        [
+          9.053951263427734,
+          2.959521532058716,
+          9.071950912475586,
+          3.3853602409362793
+        ],
+        [
+          9.073451042175293,
+          2.9945054054260254,
+          9.080451011657715,
+          3.006505250930786
+        ],
+        [
+          9.071950912475586,
+          2.9665215015411377,
+          9.07595157623291,
+          3.3783602714538574
+        ],
+        [
+          9.053951263427734,
+          3.389360189437866,
+          9.071950912475586,
+          3.8151988983154297
+        ],
+        [
+          9.073451042175293,
+          3.7682149410247803,
+          9.080451011657715,
+          3.78021502494812
+        ],
+        [
+          9.071950912475586,
+          3.396360158920288,
+          9.07595157623291,
+          3.808198928833008
+        ]
+      ],
+      "bottom_m": 0.0010000000474974513,
+      "top_m": 2.2715001106262207,
+      "design_note": "도면 좌표와 축 기준. 표시 부품 규격은 설계 가정.",
+      "source_center_xzy_m": [
+        8.867993420066874,
+        3.1724408177480754,
+        1.15
+      ],
+      "source_yaw_rad": -1.5707963267948963,
+      "fixture_id": "pax-9892B0F9",
+      "kind": "pax",
+      "front": "E",
+      "fitted_wd_m": [
+        1.3215161162989855,
+        0.42591571122630967
+      ],
+      "plan_center_m": [
+        8.867993420066874,
+        3.1724408177480754
+      ],
+      "upper": false,
+      "working_normal_xz": [
+        1,
+        0
+      ],
+      "catalog_dimensions_whd_m": [
+        1.3305161162989854,
+        2.3022885572139304,
+        0.4349157112263097
+      ],
+      "trimmed_m": null,
+      "bounds_m": [
+        8.655035972595215,
+        2.5116827487945557,
+        9.080951690673828,
+        3.8331987857818604
+      ],
+      "outside_room_m2": 0.0
+    },
+    {
+      "id": "pax-D7B435ED",
+      "title": "붙박이 수납",
+      "room_id": "storage-02",
+      "component": "storage_fixture",
+      "movable": false,
+      "dimension_basis": "archisketch_catalog_item",
+      "archiId": "D7B435ED-C500-4EBF-AD05-D8C5787FAFC6",
+      "mesh_names": [
+        "pax-D7B435ED/reveal-001",
+        "pax-D7B435ED/toe-002",
+        "pax-D7B435ED/top-003",
+        "pax-D7B435ED/end-004",
+        "pax-D7B435ED/end-005",
+        "pax-D7B435ED/door-006",
+        "pax-D7B435ED/pull-007",
+        "pax-D7B435ED/slot-008",
+        "pax-D7B435ED/door-009",
+        "pax-D7B435ED/pull-010",
+        "pax-D7B435ED/slot-011"
+      ],
+      "footprints_m": [
+        [
+          5.025259494781494,
+          0.20730078220367432,
+          6.107032775878906,
+          0.5698565244674683
+        ],
+        [
+          5.041259765625,
+          0.20930077135562897,
+          6.0910325050354,
+          0.523856520652771
+        ],
+        [
+          5.021259784698486,
+          0.2048007845878601,
+          6.111032485961914,
+          0.6043565273284912
+        ],
+        [
+          5.021759510040283,
+          0.2048007845878601,
+          5.036759376525879,
+          0.6043565273284912
+        ],
+        [
+          6.0955328941345215,
+          0.2048007845878601,
+          6.110532760620117,
+          0.6043565273284912
+        ],
+        [
+          5.039259433746338,
+          0.5773565173149109,
+          5.564146041870117,
+          0.5953565239906311
+        ],
+        [
+          5.507257461547852,
+          0.5968565344810486,
+          5.519257545471191,
+          0.6038565039634705
+        ],
+        [
+          5.04625940322876,
+          0.5953565239906311,
+          5.557146072387695,
+          0.5993565320968628
+        ],
+        [
+          5.568146228790283,
+          0.5773565173149109,
+          6.0930328369140625,
+          0.5953565239906311
+        ],
+        [
+          5.613034725189209,
+          0.5968565344810486,
+          5.625034809112549,
+          0.6038565039634705
+        ],
+        [
+          5.575146198272705,
+          0.5953565239906311,
+          6.086032867431641,
+          0.5993565320968628
+        ]
+      ],
+      "collision_footprints_m": [
+        [
+          5.025259494781494,
+          0.20730078220367432,
+          6.107032775878906,
+          0.5698565244674683
+        ],
+        [
+          5.021759510040283,
+          0.2048007845878601,
+          5.036759376525879,
+          0.6043565273284912
+        ],
+        [
+          6.0955328941345215,
+          0.2048007845878601,
+          6.110532760620117,
+          0.6043565273284912
+        ],
+        [
+          5.039259433746338,
+          0.5773565173149109,
+          5.564146041870117,
+          0.5953565239906311
+        ],
+        [
+          5.507257461547852,
+          0.5968565344810486,
+          5.519257545471191,
+          0.6038565039634705
+        ],
+        [
+          5.04625940322876,
+          0.5953565239906311,
+          5.557146072387695,
+          0.5993565320968628
+        ],
+        [
+          5.568146228790283,
+          0.5773565173149109,
+          6.0930328369140625,
+          0.5953565239906311
+        ],
+        [
+          5.613034725189209,
+          0.5968565344810486,
+          5.625034809112549,
+          0.6038565039634705
+        ],
+        [
+          5.575146198272705,
+          0.5953565239906311,
+          6.086032867431641,
+          0.5993565320968628
+        ]
+      ],
+      "bottom_m": 0.0010000000474974513,
+      "top_m": 2.2715001106262207,
+      "design_note": "도면 좌표와 축 기준. 표시 부품 규격은 설계 가정.",
+      "source_center_xzy_m": [
+        5.566146147438413,
+        0.40457865501504964,
+        1.15
+      ],
+      "source_yaw_rad": 0.0,
+      "fixture_id": "pax-D7B435ED",
+      "kind": "pax",
+      "front": "S",
+      "fitted_wd_m": [
+        1.0897731530764319,
+        0.3995557555433744
+      ],
+      "plan_center_m": [
+        5.566146147438413,
+        0.40457865501504964
+      ],
+      "upper": false,
+      "working_normal_xz": [
+        0,
+        1
+      ],
+      "catalog_dimensions_whd_m": [
+        1.0987731530764318,
+        2.3022885572139304,
+        0.4085557555433744
+      ],
+      "trimmed_m": null,
+      "bounds_m": [
+        5.021259784698486,
+        0.2048007845878601,
+        6.111032485961914,
+        0.6043565273284912
+      ],
+      "outside_room_m2": 0.0
+    },
+    {
+      "id": "pax-632BA523",
+      "title": "붙박이 수납",
+      "room_id": "bedroom-02",
+      "component": "storage_fixture",
+      "movable": false,
+      "dimension_basis": "archisketch_catalog_item",
+      "archiId": "632BA523-9A11-45E2-9C4B-356FB1241AD5",
+      "mesh_names": [
+        "pax-632BA523/reveal-001",
+        "pax-632BA523/toe-002",
+        "pax-632BA523/top-003",
+        "pax-632BA523/end-004",
+        "pax-632BA523/end-005",
+        "pax-632BA523/door-006",
+        "pax-632BA523/pull-007",
+        "pax-632BA523/door-008",
+        "pax-632BA523/pull-009",
+        "pax-632BA523/door-010",
+        "pax-632BA523/pull-011",
+        "pax-632BA523/door-012",
+        "pax-632BA523/pull-013"
+      ],
+      "footprints_m": [
+        [
+          12.151694297790527,
+          4.873230457305908,
+          13.874723434448242,
+          5.38914680480957
+        ],
+        [
+          12.167694091796875,
+          4.87523078918457,
+          13.858723640441895,
+          5.343146800994873
+        ],
+        [
+          12.14769458770752,
+          4.870730400085449,
+          13.87872314453125,
+          5.423646926879883
+        ],
+        [
+          12.148194313049316,
+          4.870730400085449,
+          12.16319465637207,
+          5.423646926879883
+        ],
+        [
+          13.8632230758667,
+          4.870730400085449,
+          13.878223419189453,
+          5.423646926879883
+        ],
+        [
+          12.165694236755371,
+          5.396646976470947,
+          12.586451530456543,
+          5.414646625518799
+        ],
+        [
+          12.539976119995117,
+          5.416146755218506,
+          12.551976203918457,
+          5.423146724700928
+        ],
+        [
+          12.59045124053955,
+          5.396646976470947,
+          13.011208534240723,
+          5.414646625518799
+        ],
+        [
+          12.624927520751953,
+          5.416146755218506,
+          12.636927604675293,
+          5.423146724700928
+        ],
+        [
+          13.015209197998047,
+          5.396646976470947,
+          13.435965538024902,
+          5.414646625518799
+        ],
+        [
+          13.389490127563477,
+          5.416146755218506,
+          13.401490211486816,
+          5.423146724700928
+        ],
+        [
+          13.439966201782227,
+          5.396646976470947,
+          13.860723495483398,
+          5.414646625518799
+        ],
+        [
+          13.474441528320312,
+          5.416146755218506,
+          13.486441612243652,
+          5.423146724700928
+        ]
+      ],
+      "collision_footprints_m": [
+        [
+          12.151694297790527,
+          4.873230457305908,
+          13.874723434448242,
+          5.38914680480957
+        ],
+        [
+          12.148194313049316,
+          4.870730400085449,
+          12.16319465637207,
+          5.423646926879883
+        ],
+        [
+          13.8632230758667,
+          4.870730400085449,
+          13.878223419189453,
+          5.423646926879883
+        ],
+        [
+          12.165694236755371,
+          5.396646976470947,
+          12.586451530456543,
+          5.414646625518799
+        ],
+        [
+          12.539976119995117,
+          5.416146755218506,
+          12.551976203918457,
+          5.423146724700928
+        ],
+        [
+          12.59045124053955,
+          5.396646976470947,
+          13.011208534240723,
+          5.414646625518799
+        ],
+        [
+          12.624927520751953,
+          5.416146755218506,
+          12.636927604675293,
+          5.423146724700928
+        ],
+        [
+          13.015209197998047,
+          5.396646976470947,
+          13.435965538024902,
+          5.414646625518799
+        ],
+        [
+          13.389490127563477,
+          5.416146755218506,
+          13.401490211486816,
+          5.423146724700928
+        ],
+        [
+          13.439966201782227,
+          5.396646976470947,
+          13.860723495483398,
+          5.414646625518799
+        ],
+        [
+          13.474441528320312,
+          5.416146755218506,
+          13.486441612243652,
+          5.423146724700928
+        ]
+      ],
+      "bottom_m": 0.0010000000474974513,
+      "top_m": 2.2715001106262207,
+      "design_note": "도면 좌표와 축 기준. 표시 부품 규격은 설계 가정.",
+      "source_center_xzy_m": [
+        13.013208803679216,
+        5.147188716766111,
+        1.15
+      ],
+      "source_yaw_rad": 0.0,
+      "fixture_id": "pax-632BA523",
+      "kind": "pax",
+      "front": "S",
+      "fitted_wd_m": [
+        1.7310288254122705,
+        0.5529162177476387
+      ],
+      "plan_center_m": [
+        13.013208803679216,
+        5.147188716766111
+      ],
+      "upper": false,
+      "working_normal_xz": [
+        0,
+        1
+      ],
+      "catalog_dimensions_whd_m": [
+        1.7400288254122704,
+        2.3022885572139304,
+        0.5619162177476387
+      ],
+      "trimmed_m": null,
+      "bounds_m": [
+        12.14769458770752,
+        4.870730400085449,
+        13.87872314453125,
+        5.423646926879883
+      ],
+      "outside_room_m2": 0.0
+    },
+    {
+      "id": "drawer-572A3C43",
+      "title": "조리대",
+      "room_id": "living-kitchen-hall",
+      "component": "kitchen_fixture",
+      "movable": false,
+      "dimension_basis": "archisketch_catalog_item",
+      "archiId": "572A3C43-D4B1-495B-B363-2DA138FD5D66",
+      "mesh_names": [
+        "drawer-572A3C43/toe-001",
+        "drawer-572A3C43/shadow-002",
+        "drawer-572A3C43/drawer-003",
+        "drawer-572A3C43/pull-004",
+        "drawer-572A3C43/drawer-005",
+        "drawer-572A3C43/pull-006",
+        "drawer-572A3C43/drawer-007",
+        "drawer-572A3C43/pull-008",
+        "drawer-572A3C43/worktop-009",
+        "drawer-572A3C43/splash-010",
+        "drawer-572A3C43/rail-011",
+        "drawer-572A3C43/cabinet-012",
+        "drawer-572A3C43/wall-front-013",
+        "drawer-572A3C43/pelmet-014"
+      ],
+      "footprints_m": [
+        [
+          7.286871433258057,
+          6.482179641723633,
+          7.850871562957764,
+          7.1366167068481445
+        ],
+        [
+          7.2453718185424805,
+          6.475179672241211,
+          7.848371505737305,
+          7.143616676330566
+        ],
+        [
+          7.226371765136719,
+          6.475679874420166,
+          7.248371601104736,
+          7.1431169509887695
+        ],
+        [
+          7.218871593475342,
+          6.486179828643799,
+          7.227871417999268,
+          7.132616996765137
+        ],
+        [
+          7.226371765136719,
+          6.475679874420166,
+          7.248371601104736,
+          7.1431169509887695
+        ],
+        [
+          7.218871593475342,
+          6.486179828643799,
+          7.227871417999268,
+          7.132616996765137
+        ],
+        [
+          7.226371765136719,
+          6.475679874420166,
+          7.248371601104736,
+          7.1431169509887695
+        ],
+        [
+          7.218871593475342,
+          6.486179828643799,
+          7.227871417999268,
+          7.132616996765137
+        ],
+        [
+          7.213371753692627,
+          6.4716796875,
+          7.854371547698975,
+          7.147116661071777
+        ],
+        [
+          7.84287166595459,
+          6.473679542541504,
+          7.853871822357178,
+          7.145116806030273
+        ],
+        [
+          7.820371627807617,
+          6.473179817199707,
+          7.852371692657471,
+          7.1456170082092285
+        ],
+        [
+          7.523371696472168,
+          6.474179744720459,
+          7.850371837615967,
+          7.144616603851318
+        ],
+        [
+          7.499871730804443,
+          6.474179744720459,
+          7.520871639251709,
+          7.144616603851318
+        ],
+        [
+          7.53637170791626,
+          6.490679740905762,
+          7.558371543884277,
+          7.128116607666016
+        ]
+      ],
+      "collision_footprints_m": [
+        [
+          7.2453718185424805,
+          6.475179672241211,
+          7.848371505737305,
+          7.143616676330566
+        ],
+        [
+          7.226371765136719,
+          6.475679874420166,
+          7.248371601104736,
+          7.1431169509887695
+        ],
+        [
+          7.218871593475342,
+          6.486179828643799,
+          7.227871417999268,
+          7.132616996765137
+        ],
+        [
+          7.226371765136719,
+          6.475679874420166,
+          7.248371601104736,
+          7.1431169509887695
+        ],
+        [
+          7.218871593475342,
+          6.486179828643799,
+          7.227871417999268,
+          7.132616996765137
+        ],
+        [
+          7.226371765136719,
+          6.475679874420166,
+          7.248371601104736,
+          7.1431169509887695
+        ],
+        [
+          7.218871593475342,
+          6.486179828643799,
+          7.227871417999268,
+          7.132616996765137
+        ],
+        [
+          7.213371753692627,
+          6.4716796875,
+          7.854371547698975,
+          7.147116661071777
+        ],
+        [
+          7.84287166595459,
+          6.473679542541504,
+          7.853871822357178,
+          7.145116806030273
+        ],
+        [
+          7.820371627807617,
+          6.473179817199707,
+          7.852371692657471,
+          7.1456170082092285
+        ]
+      ],
+      "bottom_m": 0.0020000000949949026,
+      "top_m": 2.259999990463257,
+      "design_note": "도면 좌표와 축 기준. 표시 부품 규격은 설계 가정.",
+      "source_center_xzy_m": [
+        7.533871634072709,
+        6.809398253310316,
+        1.15
+      ],
+      "source_yaw_rad": 1.5707963267948963,
+      "fixture_id": "drawer-572A3C43",
+      "kind": "drawer",
+      "front": "W",
+      "fitted_wd_m": [
+        0.6754371774444533,
+        0.641
+      ],
+      "plan_center_m": [
+        7.533871634072709,
+        6.809398253310316
+      ],
+      "upper": true,
+      "working_normal_xz": [
+        -1,
+        0
+      ],
+      "catalog_dimensions_whd_m": [
+        0.6844371774444533,
+        2.3,
+        0.65
+      ],
+      "trimmed_m": null,
+      "bounds_m": [
+        7.213371753692627,
+        6.4716796875,
+        7.854371547698975,
+        7.147116661071777
+      ],
+      "outside_room_m2": 0.0
+    },
+    {
+      "id": "drawer-D763871E",
+      "title": "조리대",
+      "room_id": "living-kitchen-hall",
+      "component": "kitchen_fixture",
+      "movable": false,
+      "dimension_basis": "archisketch_catalog_item",
+      "archiId": "D763871E-F4DC-4BA0-B84B-394282C18223",
+      "mesh_names": [
+        "drawer-D763871E/toe-001",
+        "drawer-D763871E/shadow-002",
+        "drawer-D763871E/drawer-003",
+        "drawer-D763871E/pull-004",
+        "drawer-D763871E/drawer-005",
+        "drawer-D763871E/pull-006",
+        "drawer-D763871E/drawer-007",
+        "drawer-D763871E/pull-008",
+        "drawer-D763871E/worktop-009",
+        "drawer-D763871E/splash-010",
+        "drawer-D763871E/rail-011",
+        "drawer-D763871E/cabinet-012",
+        "drawer-D763871E/wall-front-013",
+        "drawer-D763871E/pelmet-014"
+      ],
+      "footprints_m": [
+        [
+          7.287052154541016,
+          4.996824741363525,
+          7.851052284240723,
+          5.651261806488037
+        ],
+        [
+          7.245552062988281,
+          4.9898247718811035,
+          7.848552227020264,
+          5.658261775970459
+        ],
+        [
+          7.2265520095825195,
+          4.9903244972229,
+          7.248552322387695,
+          5.657762050628662
+        ],
+        [
+          7.219052314758301,
+          5.000824928283691,
+          7.228052139282227,
+          5.647262096405029
+        ],
+        [
+          7.2265520095825195,
+          4.9903244972229,
+          7.248552322387695,
+          5.657762050628662
+        ],
+        [
+          7.219052314758301,
+          5.000824928283691,
+          7.228052139282227,
+          5.647262096405029
+        ],
+        [
+          7.2265520095825195,
+          4.9903244972229,
+          7.248552322387695,
+          5.657762050628662
+        ],
+        [
+          7.219052314758301,
+          5.000824928283691,
+          7.228052139282227,
+          5.647262096405029
+        ],
+        [
+          7.213551998138428,
+          4.986324787139893,
+          7.854552268981934,
+          5.66176176071167
+        ],
+        [
+          7.843051910400391,
+          4.9883246421813965,
+          7.8540520668029785,
+          5.659761905670166
+        ],
+        [
+          7.820552349090576,
+          4.9878249168396,
+          7.8525519371032715,
+          5.660262107849121
+        ],
+        [
+          7.523551940917969,
+          4.988824844360352,
+          7.850552082061768,
+          5.659261703491211
+        ],
+        [
+          7.500051975250244,
+          4.988824844360352,
+          7.521052360534668,
+          5.659261703491211
+        ],
+        [
+          7.5365519523620605,
+          5.005324840545654,
+          7.558552265167236,
+          5.642761707305908
+        ]
+      ],
+      "collision_footprints_m": [
+        [
+          7.245552062988281,
+          4.9898247718811035,
+          7.848552227020264,
+          5.658261775970459
+        ],
+        [
+          7.2265520095825195,
+          4.9903244972229,
+          7.248552322387695,
+          5.657762050628662
+        ],
+        [
+          7.219052314758301,
+          5.000824928283691,
+          7.228052139282227,
+          5.647262096405029
+        ],
+        [
+          7.2265520095825195,
+          4.9903244972229,
+          7.248552322387695,
+          5.657762050628662
+        ],
+        [
+          7.219052314758301,
+          5.000824928283691,
+          7.228052139282227,
+          5.647262096405029
+        ],
+        [
+          7.2265520095825195,
+          4.9903244972229,
+          7.248552322387695,
+          5.657762050628662
+        ],
+        [
+          7.219052314758301,
+          5.000824928283691,
+          7.228052139282227,
+          5.647262096405029
+        ],
+        [
+          7.213551998138428,
+          4.986324787139893,
+          7.854552268981934,
+          5.66176176071167
+        ],
+        [
+          7.843051910400391,
+          4.9883246421813965,
+          7.8540520668029785,
+          5.659761905670166
+        ],
+        [
+          7.820552349090576,
+          4.9878249168396,
+          7.8525519371032715,
+          5.660262107849121
+        ]
+      ],
+      "bottom_m": 0.0020000000949949026,
+      "top_m": 2.259999990463257,
+      "design_note": "도면 좌표와 축 기준. 표시 부품 규격은 설계 가정.",
+      "source_center_xzy_m": [
+        7.534052147275249,
+        5.324043323233182,
+        1.15
+      ],
+      "source_yaw_rad": 1.5707963267948963,
+      "fixture_id": "drawer-D763871E",
+      "kind": "drawer",
+      "front": "W",
+      "fitted_wd_m": [
+        0.6754371774444533,
+        0.641
+      ],
+      "plan_center_m": [
+        7.534052147275249,
+        5.324043323233182
+      ],
+      "upper": true,
+      "working_normal_xz": [
+        -1,
+        0
+      ],
+      "catalog_dimensions_whd_m": [
+        0.6844371774444533,
+        2.3,
+        0.65
+      ],
+      "trimmed_m": null,
+      "bounds_m": [
+        7.213551998138428,
+        4.986324787139893,
+        7.854552268981934,
+        5.66176176071167
+      ],
+      "outside_room_m2": 0.0
+    },
+    {
+      "id": "mirror-46D41BCB",
+      "title": "거울 수납장",
+      "room_id": "bathroom-01",
+      "component": "bathroom_fixture",
+      "movable": false,
+      "dimension_basis": "archisketch_catalog_item",
+      "archiId": "46D41BCB-FEDE-43A5-A895-02FA8C243919",
+      "mesh_names": [
+        "mirror-46D41BCB/case-001",
+        "mirror-46D41BCB/mirror-002",
+        "mirror-46D41BCB/mirror-003",
+        "mirror-46D41BCB/ledge-004",
+        "mirror-46D41BCB/bar-005"
+      ],
+      "footprints_m": [
+        [
+          6.482326030731201,
+          0.20999999344348907,
+          7.733325958251953,
+          0.42399999499320984
+        ],
+        [
+          6.48482608795166,
+          0.4244999885559082,
+          7.105325698852539,
+          0.44749999046325684
+        ],
+        [
+          7.110325813293457,
+          0.4244999885559082,
+          7.730825901031494,
+          0.44749999046325684
+        ],
+        [
+          6.482326030731201,
+          0.20900000631809235,
+          7.733325958251953,
+          0.45100000500679016
+        ],
+        [
+          6.56364107131958,
+          0.40700000524520874,
+          7.652010917663574,
+          0.4309999942779541
+        ]
+      ],
+      "collision_footprints_m": [
+        [
+          6.482326030731201,
+          0.20999999344348907,
+          7.733325958251953,
+          0.42399999499320984
+        ],
+        [
+          6.48482608795166,
+          0.4244999885559082,
+          7.105325698852539,
+          0.44749999046325684
+        ],
+        [
+          7.110325813293457,
+          0.4244999885559082,
+          7.730825901031494,
+          0.44749999046325684
+        ],
+        [
+          6.482326030731201,
+          0.20900000631809235,
+          7.733325958251953,
+          0.45100000500679016
+        ]
+      ],
+      "bottom_m": 1.0735000371932983,
+      "top_m": 2.05049991607666,
+      "design_note": "도면 좌표와 축 기준. 표시 부품 규격은 설계 가정.",
+      "source_center_xzy_m": [
+        7.107825906038215,
+        0.33000000000002,
+        1.7080000610351562
+      ],
+      "source_yaw_rad": 6.821210263296465e-15,
+      "fixture_id": "mirror-46D41BCB",
+      "kind": "mirror",
+      "front": "S",
+      "fitted_wd_m": [
+        1.2510000000000001,
+        0.24200000000000002
+      ],
+      "plan_center_m": [
+        7.107825906038215,
+        0.33000000000002
+      ],
+      "upper": false,
+      "working_normal_xz": [
+        0,
+        1
+      ],
+      "catalog_dimensions_whd_m": [
+        1.27,
+        1.0,
+        0.26
+      ],
+      "trimmed_m": null,
+      "bounds_m": [
+        6.482326030731201,
+        0.20900000631809235,
+        7.733325958251953,
+        0.45100000500679016
+      ],
+      "outside_room_m2": 0.0
+    },
+    {
+      "id": "mirror-25100AE4",
+      "title": "거울 수납장",
+      "room_id": "bathroom-02",
+      "component": "bathroom_fixture",
+      "movable": false,
+      "dimension_basis": "archisketch_catalog_item",
+      "archiId": "25100AE4-A35B-4BFF-AC0D-838D70ACC54A",
+      "mesh_names": [
+        "mirror-25100AE4/case-001",
+        "mirror-25100AE4/mirror-002",
+        "mirror-25100AE4/mirror-003",
+        "mirror-25100AE4/ledge-004",
+        "mirror-25100AE4/bar-005"
+      ],
+      "footprints_m": [
+        [
+          7.087055206298828,
+          2.378000020980835,
+          8.338055610656738,
+          2.5920000076293945
+        ],
+        [
+          7.089555263519287,
+          2.5924999713897705,
+          7.710055351257324,
+          2.615499973297119
+        ],
+        [
+          7.715055465698242,
+          2.5924999713897705,
+          8.335555076599121,
+          2.615499973297119
+        ],
+        [
+          7.087055206298828,
+          2.377000093460083,
+          8.338055610656738,
+          2.61899995803833
+        ],
+        [
+          7.168370246887207,
+          2.575000047683716,
+          8.25674057006836,
+          2.5989999771118164
+        ]
+      ],
+      "collision_footprints_m": [
+        [
+          7.087055206298828,
+          2.378000020980835,
+          8.338055610656738,
+          2.5920000076293945
+        ],
+        [
+          7.089555263519287,
+          2.5924999713897705,
+          7.710055351257324,
+          2.615499973297119
+        ],
+        [
+          7.715055465698242,
+          2.5924999713897705,
+          8.335555076599121,
+          2.615499973297119
+        ],
+        [
+          7.087055206298828,
+          2.377000093460083,
+          8.338055610656738,
+          2.61899995803833
+        ]
+      ],
+      "bottom_m": 1.0735000371932983,
+      "top_m": 2.05049991607666,
+      "design_note": "도면 좌표와 축 기준. 표시 부품 규격은 설계 가정.",
+      "source_center_xzy_m": [
+        7.712555381108066,
+        2.498000028954952,
+        1.7080000610351562
+      ],
+      "source_yaw_rad": -5.684341886080827e-16,
+      "fixture_id": "mirror-25100AE4",
+      "kind": "mirror",
+      "front": "S",
+      "fitted_wd_m": [
+        1.2510000000000001,
+        0.24200000000000002
+      ],
+      "plan_center_m": [
+        7.712555381108066,
+        2.498000028954952
+      ],
+      "upper": false,
+      "working_normal_xz": [
+        0,
+        1
+      ],
+      "catalog_dimensions_whd_m": [
+        1.27,
+        1.0,
+        0.26
+      ],
+      "trimmed_m": null,
+      "bounds_m": [
+        7.087055206298828,
+        2.377000093460083,
+        8.338055610656738,
+        2.61899995803833
+      ],
+      "outside_room_m2": 0.0
+    },
+    {
+      "id": "rain-C29F4B30",
+      "title": "샤워 수전",
+      "room_id": "bathroom-02",
+      "component": "bathroom_fixture",
+      "movable": false,
+      "dimension_basis": "archisketch_catalog_item",
+      "archiId": "C29F4B30-1CA6-4547-8286-3016028BD9D0",
+      "mesh_names": [
+        "rain-C29F4B30/riser-001",
+        "rain-C29F4B30/head-002",
+        "rain-C29F4B30/mixer-003",
+        "rain-C29F4B30/post-004",
+        "rain-C29F4B30/post-005"
+      ],
+      "footprints_m": [
+        [
+          6.673051834106445,
+          2.400989532470703,
+          6.693051815032959,
+          2.51227068901062
+        ],
+        [
+          6.602491855621338,
+          2.4221999645233154,
+          6.763611793518066,
+          2.583320140838623
+        ],
+        [
+          6.55800199508667,
+          2.384000062942505,
+          6.808102130889893,
+          2.447000026702881
+        ],
+        [
+          6.668551921844482,
+          2.375499963760376,
+          6.697551727294922,
+          2.4154999256134033
+        ],
+        [
+          6.668551921844482,
+          2.375499963760376,
+          6.697551727294922,
+          2.4154999256134033
+        ]
+      ],
+      "collision_footprints_m": [
+        [
+          6.673051834106445,
+          2.400989532470703,
+          6.693051815032959,
+          2.51227068901062
+        ],
+        [
+          6.55800199508667,
+          2.384000062942505,
+          6.808102130889893,
+          2.447000026702881
+        ],
+        [
+          6.668551921844482,
+          2.375499963760376,
+          6.697551727294922,
+          2.4154999256134033
+        ]
+      ],
+      "bottom_m": 0.8715000152587891,
+      "top_m": 2.0536558628082275,
+      "design_note": "도면 좌표와 축 기준. 표시 부품 규격은 설계 가정.",
+      "source_center_xzy_m": [
+        6.6830519157533415,
+        2.4805000289549524,
+        1.465
+      ],
+      "source_yaw_rad": -5.684341886080827e-16,
+      "fixture_id": "rain-C29F4B30",
+      "kind": "rain",
+      "front": "S",
+      "fitted_wd_m": [
+        0.305,
+        0.21200000000000002
+      ],
+      "plan_center_m": [
+        6.6830519157533415,
+        2.4805000289549524
+      ],
+      "upper": false,
+      "working_normal_xz": [
+        0,
+        1
+      ],
+      "catalog_dimensions_whd_m": [
+        0.324,
+        1.33,
+        0.23
+      ],
+      "trimmed_m": null,
+      "bounds_m": [
+        6.55800199508667,
+        2.375499963760376,
+        6.808102130889893,
+        2.583320140838623
+      ],
+      "outside_room_m2": 0.0
+    },
+    {
+      "id": "rain-4953078D",
+      "title": "샤워 수전",
+      "room_id": "bathroom-01",
+      "component": "bathroom_fixture",
+      "movable": false,
+      "dimension_basis": "archisketch_catalog_item",
+      "archiId": "4953078D-28E3-43EE-97CC-90286AB81AF3",
+      "mesh_names": [
+        "rain-4953078D/riser-001",
+        "rain-4953078D/head-002",
+        "rain-4953078D/mixer-003",
+        "rain-4953078D/post-004",
+        "rain-4953078D/post-005"
+      ],
+      "footprints_m": [
+        [
+          8.156061172485352,
+          0.23298943042755127,
+          8.176060676574707,
+          0.3442705571651459
+        ],
+        [
+          8.085500717163086,
+          0.2542000114917755,
+          8.246621131896973,
+          0.4153200089931488
+        ],
+        [
+          8.041010856628418,
+          0.2160000056028366,
+          8.29111099243164,
+          0.27900001406669617
+        ],
+        [
+          8.15156078338623,
+          0.20749999582767487,
+          8.180561065673828,
+          0.2475000023841858
+        ],
+        [
+          8.15156078338623,
+          0.20749999582767487,
+          8.180561065673828,
+          0.2475000023841858
+        ]
+      ],
+      "collision_footprints_m": [
+        [
+          8.156061172485352,
+          0.23298943042755127,
+          8.176060676574707,
+          0.3442705571651459
+        ],
+        [
+          8.041010856628418,
+          0.2160000056028366,
+          8.29111099243164,
+          0.27900001406669617
+        ],
+        [
+          8.15156078338623,
+          0.20749999582767487,
+          8.180561065673828,
+          0.2475000023841858
+        ]
+      ],
+      "bottom_m": 0.8715000152587891,
+      "top_m": 2.0536558628082275,
+      "design_note": "도면 좌표와 축 기준. 표시 부품 규격은 설계 가정.",
+      "source_center_xzy_m": [
+        8.166061083804847,
+        0.3125000000000273,
+        1.465
+      ],
+      "source_yaw_rad": 6.821210263296465e-15,
+      "fixture_id": "rain-4953078D",
+      "kind": "rain",
+      "front": "S",
+      "fitted_wd_m": [
+        0.305,
+        0.21200000000000002
+      ],
+      "plan_center_m": [
+        8.166061083804847,
+        0.3125000000000273
+      ],
+      "upper": false,
+      "working_normal_xz": [
+        0,
+        1
+      ],
+      "catalog_dimensions_whd_m": [
+        0.324,
+        1.33,
+        0.23
+      ],
+      "trimmed_m": null,
+      "bounds_m": [
+        8.041010856628418,
+        0.20749999582767487,
+        8.29111099243164,
+        0.4153200089931488
+      ],
+      "outside_room_m2": 0.0
+    },
+    {
+      "id": "screen-2494603D",
+      "title": "샤워 칸막이",
+      "room_id": "bathroom-02",
+      "component": "bathroom_fixture",
+      "movable": false,
+      "dimension_basis": "archisketch_catalog_item",
+      "archiId": "2494603D-F9F3-4928-A8F4-ED0126D5FCBA",
+      "mesh_names": [
+        "screen-2494603D/panel-001",
+        "screen-2494603D/jamb-002",
+        "screen-2494603D/jamb-003",
+        "screen-2494603D/bar-004",
+        "screen-2494603D/handle-005"
+      ],
+      "footprints_m": [
+        [
+          7.050121784210205,
+          2.389336109161377,
+          7.059121608734131,
+          3.1318273544311523
+        ],
+        [
+          7.045121669769287,
+          2.3795509338378906,
+          7.064121723175049,
+          2.3925509452819824
+        ],
+        [
+          7.045121669769287,
+          3.1312410831451416,
+          7.064121723175049,
+          3.1442410945892334
+        ],
+        [
+          7.042121887207031,
+          2.374223470687866,
+          7.067121982574463,
+          3.1443116664886475
+        ],
+        [
+          7.042621612548828,
+          3.050706624984741,
+          7.066621780395508,
+          3.069706439971924
+        ]
+      ],
+      "collision_footprints_m": [
+        [
+          7.050121784210205,
+          2.389336109161377,
+          7.059121608734131,
+          3.1318273544311523
+        ],
+        [
+          7.045121669769287,
+          2.3795509338378906,
+          7.064121723175049,
+          2.3925509452819824
+        ],
+        [
+          7.045121669769287,
+          3.1312410831451416,
+          7.064121723175049,
+          3.1442410945892334
+        ],
+        [
+          7.042621612548828,
+          3.050706624984741,
+          7.066621780395508,
+          3.069706439971924
+        ]
+      ],
+      "bottom_m": 0.0035000001080334187,
+      "top_m": 2.061500072479248,
+      "design_note": "부스의 출입면에 고정 유리와 손잡이만 표현. 실물 치수 미확인.",
+      "source_center_xzy_m": [
+        6.698654121846665,
+        3.0299812187948247,
+        1.1
+      ],
+      "source_yaw_rad": -1.5707963267948963,
+      "fixture_id": "screen-2494603D",
+      "kind": "screen",
+      "front": "E",
+      "fitted_wd_m": [
+        1.3141436026978803,
+        0.7399352798323566
+      ],
+      "plan_center_m": [
+        6.698654121846665,
+        3.0299812187948247
+      ],
+      "upper": false,
+      "working_normal_xz": [
+        1,
+        0
+      ],
+      "catalog_dimensions_whd_m": [
+        1.3231436026978802,
+        2.200934976625584,
+        0.7639352798323567
+      ],
+      "trimmed_m": null,
+      "bounds_m": [
+        7.042121887207031,
+        2.374223470687866,
+        7.067121982574463,
+        3.1443116664886475
+      ],
+      "outside_room_m2": 0.0
+    },
+    {
+      "id": "stone-wall-0",
+      "title": "석재 벽 마감",
+      "room_id": "bathroom-01",
+      "component": "decoration",
+      "movable": false,
+      "dimension_basis": "assumed_design_dimensions_not_surveyed",
+      "archiId": null,
+      "mesh_names": [
+        "stone-wall-0/stone-001",
+        "stone-wall-0/joint-002",
+        "stone-wall-0/joint-003",
+        "stone-wall-0/joint-004",
+        "stone-wall-0/stone-005",
+        "stone-wall-0/joint-006",
+        "stone-wall-0/joint-007",
+        "stone-wall-0/joint-008",
+        "stone-wall-0/stone-009",
+        "stone-wall-0/joint-010",
+        "stone-wall-0/joint-011",
+        "stone-wall-0/joint-012",
+        "stone-wall-0/stone-013",
+        "stone-wall-0/joint-014",
+        "stone-wall-0/joint-015",
+        "stone-wall-0/joint-016",
+        "stone-wall-0/seam-017",
+        "stone-wall-0/stone-018",
+        "stone-wall-0/joint-019",
+        "stone-wall-0/joint-020",
+        "stone-wall-0/joint-021",
+        "stone-wall-0/seam-022"
+      ],
+      "footprints_m": [
+        [
+          6.319146156311035,
+          0.21250000596046448,
+          6.324146270751953,
+          0.6960361003875732
+        ],
+        [
+          6.318796157836914,
+          0.21250000596046448,
+          6.324496269226074,
+          0.6960361003875732
+        ],
+        [
+          6.318796157836914,
+          0.21250000596046448,
+          6.324496269226074,
+          0.6960361003875732
+        ],
+        [
+          6.318796157836914,
+          0.21250000596046448,
+          6.324496269226074,
+          0.6960361003875732
+        ],
+        [
+          6.329146385192871,
+          0.20250000059604645,
+          6.477995872497559,
+          0.20749999582767487
+        ],
+        [
+          6.329146385192871,
+          0.20215000212192535,
+          6.477995872497559,
+          0.20784999430179596
+        ],
+        [
+          6.329146385192871,
+          0.20215000212192535,
+          6.477995872497559,
+          0.20784999430179596
+        ],
+        [
+          6.329146385192871,
+          0.20215000212192535,
+          6.477995872497559,
+          0.20784999430179596
+        ],
+        [
+          7.737656116485596,
+          0.20250000059604645,
+          7.850794792175293,
+          0.20749999582767487
+        ],
+        [
+          7.737656116485596,
+          0.20215000212192535,
+          7.850794792175293,
+          0.20784999430179596
+        ],
+        [
+          7.737656116485596,
+          0.20215000212192535,
+          7.850794792175293,
+          0.20784999430179596
+        ],
+        [
+          7.737656116485596,
+          0.20215000212192535,
+          7.850794792175293,
+          0.20784999430179596
+        ],
+        [
+          8.442715644836426,
+          0.21250000596046448,
+          8.447715759277344,
+          1.5889692306518555
+        ],
+        [
+          8.442365646362305,
+          0.21250000596046448,
+          8.448065757751465,
+          1.5889692306518555
+        ],
+        [
+          8.442365646362305,
+          0.21250000596046448,
+          8.448065757751465,
+          1.5889692306518555
+        ],
+        [
+          8.442365646362305,
+          0.21250000596046448,
+          8.448065757751465,
+          1.5889692306518555
+        ],
+        [
+          8.442365646362305,
+          0.899734616279602,
+          8.448065757751465,
+          0.9017346501350403
+        ],
+        [
+          6.329146385192871,
+          1.5939692258834839,
+          8.437715530395508,
+          1.5989693403244019
+        ],
+        [
+          6.329146385192871,
+          1.5936192274093628,
+          8.437715530395508,
+          1.599319338798523
+        ],
+        [
+          6.329146385192871,
+          1.5936192274093628,
+          8.437715530395508,
+          1.599319338798523
+        ],
+        [
+          6.329146385192871,
+          1.5936192274093628,
+          8.437715530395508,
+          1.599319338798523
+        ],
+        [
+          7.382430553436279,
+          1.5936192274093628,
+          7.384430885314941,
+          1.599319338798523
+        ]
+      ],
+      "collision_footprints_m": [],
+      "bottom_m": 0.006000000052154064,
+      "top_m": 2.2939999103546143,
+      "design_note": "분리된 장식 판. 구조 벽의 이름, 재질과 두께 유지.",
+      "fixture_id": "stone-wall-0",
+      "bounds_m": [
+        6.318796157836914,
+        0.20215000212192535,
+        8.448065757751465,
+        1.599319338798523
+      ],
+      "outside_room_m2": 0.0
+    },
+    {
+      "id": "stone-wall-1",
+      "title": "석재 벽 마감",
+      "room_id": "bathroom-02",
+      "component": "decoration",
+      "movable": false,
+      "dimension_basis": "assumed_design_dimensions_not_surveyed",
+      "archiId": null,
+      "mesh_names": [
+        "stone-wall-1/stone-001",
+        "stone-wall-1/joint-002",
+        "stone-wall-1/joint-003",
+        "stone-wall-1/joint-004",
+        "stone-wall-1/stone-005",
+        "stone-wall-1/joint-006",
+        "stone-wall-1/joint-007",
+        "stone-wall-1/joint-008",
+        "stone-wall-1/stone-009",
+        "stone-wall-1/joint-010",
+        "stone-wall-1/joint-011",
+        "stone-wall-1/joint-012",
+        "stone-wall-1/stone-013",
+        "stone-wall-1/joint-014",
+        "stone-wall-1/joint-015",
+        "stone-wall-1/joint-016",
+        "stone-wall-1/stone-017",
+        "stone-wall-1/joint-018",
+        "stone-wall-1/joint-019",
+        "stone-wall-1/joint-020",
+        "stone-wall-1/stone-021",
+        "stone-wall-1/joint-022",
+        "stone-wall-1/joint-023",
+        "stone-wall-1/joint-024",
+        "stone-wall-1/stone-025",
+        "stone-wall-1/joint-026",
+        "stone-wall-1/joint-027",
+        "stone-wall-1/joint-028"
+      ],
+      "footprints_m": [
+        [
+          6.319146156311035,
+          2.8065645694732666,
+          6.324146270751953,
+          3.6793344020843506
+        ],
+        [
+          6.318796157836914,
+          2.8065645694732666,
+          6.324496269226074,
+          3.6793344020843506
+        ],
+        [
+          6.318796157836914,
+          2.8065645694732666,
+          6.324496269226074,
+          3.6793344020843506
+        ],
+        [
+          6.318796157836914,
+          2.8065645694732666,
+          6.324496269226074,
+          3.6793344020843506
+        ],
+        [
+          6.329146385192871,
+          3.6843345165252686,
+          7.542782306671143,
+          3.6893343925476074
+        ],
+        [
+          6.329146385192871,
+          3.6839845180511475,
+          7.542782306671143,
+          3.6896843910217285
+        ],
+        [
+          6.329146385192871,
+          3.6839845180511475,
+          7.542782306671143,
+          3.6896843910217285
+        ],
+        [
+          6.329146385192871,
+          3.6839845180511475,
+          7.542782306671143,
+          3.6896843910217285
+        ],
+        [
+          8.442715644836426,
+          2.4180831909179688,
+          8.447715759277344,
+          3.6793344020843506
+        ],
+        [
+          8.442365646362305,
+          2.4180831909179688,
+          8.448065757751465,
+          3.6793344020843506
+        ],
+        [
+          8.442365646362305,
+          2.4180831909179688,
+          8.448065757751465,
+          3.6793344020843506
+        ],
+        [
+          8.442365646362305,
+          2.4180831909179688,
+          8.448065757751465,
+          3.6793344020843506
+        ],
+        [
+          6.329146385192871,
+          2.370500087738037,
+          6.662435531616211,
+          2.375499963760376
+        ],
+        [
+          6.329146385192871,
+          2.370150089263916,
+          6.662435531616211,
+          2.375849962234497
+        ],
+        [
+          6.329146385192871,
+          2.370150089263916,
+          6.662435531616211,
+          2.375849962234497
+        ],
+        [
+          6.329146385192871,
+          2.370150089263916,
+          6.662435531616211,
+          2.375849962234497
+        ],
+        [
+          6.703668117523193,
+          2.370500087738037,
+          7.035399436950684,
+          2.375499963760376
+        ],
+        [
+          6.703668117523193,
+          2.370150089263916,
+          7.035399436950684,
+          2.375849962234497
+        ],
+        [
+          6.703668117523193,
+          2.370150089263916,
+          7.035399436950684,
+          2.375849962234497
+        ],
+        [
+          6.703668117523193,
+          2.370150089263916,
+          7.035399436950684,
+          2.375849962234497
+        ],
+        [
+          8.342385292053223,
+          2.370500087738037,
+          8.437715530395508,
+          2.375499963760376
+        ],
+        [
+          8.342385292053223,
+          2.370150089263916,
+          8.437715530395508,
+          2.375849962234497
+        ],
+        [
+          8.342385292053223,
+          2.370150089263916,
+          8.437715530395508,
+          2.375849962234497
+        ],
+        [
+          8.342385292053223,
+          2.370150089263916,
+          8.437715530395508,
+          2.375849962234497
+        ],
+        [
+          6.319146156311035,
+          2.380500078201294,
+          6.324146270751953,
+          2.781564712524414
+        ],
+        [
+          6.318796157836914,
+          2.380500078201294,
+          6.324496269226074,
+          2.781564712524414
+        ],
+        [
+          6.318796157836914,
+          2.380500078201294,
+          6.324496269226074,
+          2.781564712524414
+        ],
+        [
+          6.318796157836914,
+          2.380500078201294,
+          6.324496269226074,
+          2.781564712524414
+        ]
+      ],
+      "collision_footprints_m": [],
+      "bottom_m": 0.006000000052154064,
+      "top_m": 2.2939999103546143,
+      "design_note": "분리된 장식 판. 구조 벽의 이름, 재질과 두께 유지.",
+      "fixture_id": "stone-wall-1",
+      "bounds_m": [
+        6.318796157836914,
+        2.370150089263916,
+        8.448065757751465,
+        3.6896843910217285
+      ],
+      "outside_room_m2": 0.0
+    },
+    {
+      "id": "downlight-0",
+      "title": "매입등",
+      "room_id": "living-kitchen-hall",
+      "component": "decoration",
+      "movable": false,
+      "dimension_basis": "assumed_design_dimensions_not_surveyed",
+      "archiId": null,
+      "mesh_names": [
+        "downlight-0/trim-001",
+        "downlight-0/lens-002"
+      ],
+      "footprints_m": [
+        [
+          6.477871417999268,
+          7.761015892028809,
+          6.709871768951416,
+          7.993015766143799
+        ],
+        [
+          6.4928717613220215,
+          7.776015758514404,
+          6.694871425628662,
+          7.978015899658203
+        ]
+      ],
+      "collision_footprints_m": [],
+      "bottom_m": 2.2720000743865967,
+      "top_m": 2.2990000247955322,
+      "design_note": "등기구 외형. 광원 없음.",
+      "fixture_id": "downlight-0",
+      "kind": "lighting",
+      "bounds_m": [
+        6.477871417999268,
+        7.761015892028809,
+        6.709871768951416,
+        7.993015766143799
+      ],
+      "outside_room_m2": 0.0
+    },
+    {
+      "id": "downlight-1",
+      "title": "매입등",
+      "room_id": "bathroom-02",
+      "component": "decoration",
+      "movable": false,
+      "dimension_basis": "assumed_design_dimensions_not_surveyed",
+      "archiId": null,
+      "mesh_names": [
+        "downlight-1/trim-001",
+        "downlight-1/lens-002"
+      ],
+      "footprints_m": [
+        [
+          7.250682353973389,
+          3.3935344219207764,
+          7.482682228088379,
+          3.6255345344543457
+        ],
+        [
+          7.265682220458984,
+          3.408534526824951,
+          7.467682361602783,
+          3.610534429550171
+        ]
+      ],
+      "collision_footprints_m": [],
+      "bottom_m": 2.2720000743865967,
+      "top_m": 2.2990000247955322,
+      "design_note": "등기구 외형. 광원 없음.",
+      "fixture_id": "downlight-1",
+      "kind": "lighting",
+      "bounds_m": [
+        7.250682353973389,
+        3.3935344219207764,
+        7.482682228088379,
+        3.6255345344543457
+      ],
+      "outside_room_m2": 0.0
+    },
+    {
+      "id": "downlight-2",
+      "title": "매입등",
+      "room_id": "bathroom-01",
+      "component": "decoration",
+      "movable": false,
+      "dimension_basis": "assumed_design_dimensions_not_surveyed",
+      "archiId": null,
+      "mesh_names": [
+        "downlight-2/trim-001",
+        "downlight-2/lens-002"
+      ],
+      "footprints_m": [
+        [
+          7.326005935668945,
+          1.253999948501587,
+          7.5580058097839355,
+          1.4859999418258667
+        ],
+        [
+          7.341005802154541,
+          1.2690000534057617,
+          7.54300594329834,
+          1.4709999561309814
+        ]
+      ],
+      "collision_footprints_m": [],
+      "bottom_m": 2.2720000743865967,
+      "top_m": 2.2990000247955322,
+      "design_note": "등기구 외형. 광원 없음.",
+      "fixture_id": "downlight-2",
+      "kind": "lighting",
+      "bounds_m": [
+        7.326005935668945,
+        1.253999948501587,
+        7.5580058097839355,
+        1.4859999418258667
+      ],
+      "outside_room_m2": 0.0
+    }
+  ],
+  "floor_assignments": {
+    "balcony-01": {
+      "source": "F Tile A 05 col",
+      "name": "Review / balcony floor",
+      "source_index": 1,
+      "material_index": 1,
+      "split": false,
+      "applied": "168C / VR polished stone floor"
+    },
+    "living-kitchen-hall": {
+      "source": "F Wood A 01 col",
+      "name": "Review / living floor",
+      "source_index": 2,
+      "material_index": 2,
+      "split": false,
+      "applied": "168C / Bedroom light oak"
+    },
+    "primary": {
+      "source": "A wood 20200316",
+      "name": "Review / bedroom floor",
+      "source_index": 3,
+      "material_index": 3,
+      "split": false,
+      "applied": "168C / Bedroom light oak"
+    },
+    "storage-01": {
+      "source": "A wood 20200316",
+      "name": "Review / storage floor",
+      "source_index": 4,
+      "material_index": 4,
+      "split": false,
+      "applied": "168C / Bedroom light oak"
+    },
+    "bathroom-01": {
+      "source": "F Tile A 02 col",
+      "name": "Review / wet floor",
+      "source_index": 5,
+      "material_index": 5,
+      "split": false,
+      "applied": "168C / VR polished stone floor"
+    },
+    "storage-02": {
+      "source": "A wood 20200316",
+      "name": "Review / storage floor",
+      "source_index": 4,
+      "material_index": 4,
+      "split": false,
+      "applied": "168C / Bedroom light oak"
+    },
+    "bathroom-02": {
+      "source": "F Tile A 02 col",
+      "name": "Review / wet floor",
+      "source_index": 5,
+      "material_index": 5,
+      "split": false,
+      "applied": "168C / VR polished stone floor"
+    },
+    "utility-01": {
+      "source": "F Tile A 05 col",
+      "name": "Review / utility floor",
+      "source_index": 6,
+      "material_index": 6,
+      "split": false,
+      "applied": "168C / VR polished stone floor"
+    },
+    "balcony-02": {
+      "source": "F Tile A 05 col",
+      "name": "Review / balcony floor",
+      "source_index": 1,
+      "material_index": 1,
+      "split": false,
+      "applied": "168C / VR polished stone floor"
+    },
+    "balcony-03": {
+      "source": "F Tile A 05 col",
+      "name": "Review / balcony floor",
+      "source_index": 1,
+      "material_index": 1,
+      "split": false,
+      "applied": "168C / VR polished stone floor"
+    },
+    "bedroom-01": {
+      "source": "A wood 20200316",
+      "name": "Review / bedroom floor",
+      "source_index": 3,
+      "material_index": 3,
+      "split": false,
+      "applied": "168C / Bedroom light oak"
+    },
+    "balcony-04": {
+      "source": "F Tile A 05 col",
+      "name": "Review / balcony floor",
+      "source_index": 1,
+      "material_index": 1,
+      "split": false,
+      "applied": "168C / VR polished stone floor"
+    },
+    "balcony-05": {
+      "source": "F Tile A 05 col",
+      "name": "Review / balcony floor",
+      "source_index": 1,
+      "material_index": 1,
+      "split": false,
+      "applied": "168C / VR polished stone floor"
+    },
+    "balcony-06": {
+      "source": "F Tile A 05 col",
+      "name": "Review / balcony floor",
+      "source_index": 1,
+      "material_index": 1,
+      "split": false,
+      "applied": "168C / VR polished stone floor"
+    },
+    "bedroom-02": {
+      "source": "A wood 20200316",
+      "name": "Review / bedroom floor",
+      "source_index": 3,
+      "material_index": 3,
+      "split": false,
+      "applied": "168C / Bedroom light oak"
+    },
+    "balcony-07": {
+      "source": "F Tile A 05 col",
+      "name": "Review / balcony floor",
+      "source_index": 1,
+      "material_index": 1,
+      "split": false,
+      "applied": "168C / VR polished stone floor"
+    }
+  },
+  "walk_start_adjustments": [
+    {
+      "room_id": "bathroom-01",
+      "original_m": [
+        7.383430764,
+        0.9007346405
+      ],
+      "walk_start_m": [
+        7.402002,
+        1.011
+      ],
+      "before_finish_clearance_m": 0.24973461761181637,
+      "after_finish_clearance_m": 0.3599999999999999,
+      "clearance_m": 0.3599999999999999
+    },
+    {
+      "room_id": "bathroom-02",
+      "original_m": [
+        7.383430764,
+        3.242949564
+      ],
+      "walk_start_m": [
+        6.738353,
+        3.331834
+      ],
+      "before_finish_clearance_m": 0.3342179311257349,
+      "after_finish_clearance_m": 0.3595805470337404,
+      "clearance_m": 0.3595805470337404
+    }
+  ],
+  "finish_version": "finish-v1",
+  "finish_revision": "finish-v1",
+  "source_items": [
+    {
+      "archiId": "036A3F97-7B34-4986-99F0-CA7DDA93FE16",
+      "kind": "opening",
+      "name": "Archisketch Entrance Door",
+      "room_id": "living-kitchen-hall",
+      "center_xzy_m": [
+        9.756551935079392,
+        2.4055831085141803,
+        1.15
+      ],
+      "width_height_depth_m": [
+        0.9885606279407304,
+        2.3,
+        0.19771212558814608
+      ],
+      "source_whd_m": [
+        0.9885606279407304,
+        2.3,
+        0.19771212558814608
+      ],
+      "yaw_rad": 3.1415926535897905,
+      "front": "S",
+      "action": "preserved_structural_opening",
+      "opening_id": "door-00"
+    },
+    {
+      "archiId": "61832B61-5237-4FCD-9ED8-61E334CA8E34",
+      "kind": "opening",
+      "name": "Archisketch Door 9",
+      "room_id": "living-kitchen-hall",
+      "center_xzy_m": [
+        4.168966400418277,
+        3.7918345032674052,
+        1.062
+      ],
+      "width_height_depth_m": [
+        0.9,
+        2.12,
+        0.77
+      ],
+      "source_whd_m": [
+        0.9,
+        2.12,
+        0.77
+      ],
+      "yaw_rad": -3.141592653589793,
+      "front": "S",
+      "action": "preserved_structural_opening",
+      "opening_id": "door-02"
+    },
+    {
+      "archiId": "E18D9BA8-056F-4DA9-B1A8-06393DA0928E",
+      "kind": "opening",
+      "name": "Archisketch Door 9",
+      "room_id": "balcony-07",
+      "center_xzy_m": [
+        0.6500000000000237,
+        1.479853742115089,
+        1.062
+      ],
+      "width_height_depth_m": [
+        0.9,
+        2.12,
+        0.77
+      ],
+      "source_whd_m": [
+        0.9,
+        2.12,
+        0.77
+      ],
+      "yaw_rad": -1.2246467991473532e-16,
+      "front": "N",
+      "action": "preserved_structural_opening",
+      "opening_id": "door-03"
+    },
+    {
+      "archiId": "E4C38697-83F6-4EFF-A106-E6791BC9350B",
+      "kind": "opening",
+      "name": "Archisketch Door 9",
+      "room_id": "bathroom-01",
+      "center_xzy_m": [
+        6.216646147438414,
+        1.1514692814977407,
+        1.062
+      ],
+      "width_height_depth_m": [
+        0.9,
+        2.12,
+        0.77
+      ],
+      "source_whd_m": [
+        0.9,
+        2.12,
+        0.77
+      ],
+      "yaw_rad": -1.570796326794897,
+      "front": "E",
+      "action": "preserved_structural_opening",
+      "opening_id": "door-04"
+    },
+    {
+      "archiId": "A9F25BFC-70D8-458D-BF14-D66E59167DCF",
+      "kind": "opening",
+      "name": "Archisketch Door 9",
+      "room_id": "living-kitchen-hall",
+      "center_xzy_m": [
+        8.798453488585128,
+        5.044704122942439,
+        1.062
+      ],
+      "width_height_depth_m": [
+        0.9,
+        2.12,
+        0.77
+      ],
+      "source_whd_m": [
+        0.9,
+        2.12,
+        0.77
+      ],
+      "yaw_rad": -1.2246467991473532e-16,
+      "front": "N",
+      "action": "preserved_structural_opening",
+      "opening_id": "door-05"
+    },
+    {
+      "archiId": "914F0569-9B03-4A59-A395-5E821EB880D4",
+      "kind": "opening",
+      "name": "Archisketch Door 9",
+      "room_id": "balcony-02",
+      "center_xzy_m": [
+        5.953170107060909,
+        9.252355718348879,
+        1.062
+      ],
+      "width_height_depth_m": [
+        0.9,
+        2.12,
+        0.77
+      ],
+      "source_whd_m": [
+        0.9,
+        2.12,
+        0.77
+      ],
+      "yaw_rad": 1.5707963267948963,
+      "front": "W",
+      "action": "preserved_structural_opening",
+      "opening_id": "door-06"
+    },
+    {
+      "archiId": "72305855-2143-473B-A04D-41BE27990316",
+      "kind": "opening",
+      "name": "Archisketch Door 9",
+      "room_id": "living-kitchen-hall",
+      "center_xzy_m": [
+        11.405222996701777,
+        5.044704122942439,
+        1.062
+      ],
+      "width_height_depth_m": [
+        0.9,
+        2.12,
+        0.77
+      ],
+      "source_whd_m": [
+        0.9,
+        2.12,
+        0.77
+      ],
+      "yaw_rad": -1.2246467991473532e-16,
+      "front": "N",
+      "action": "preserved_structural_opening",
+      "opening_id": "door-07"
+    },
+    {
+      "archiId": "FAE80A79-3135-4CFA-B70C-FBFFDE3FD4EA",
+      "kind": "opening",
+      "name": "Archisketch Door 9",
+      "room_id": "living-kitchen-hall",
+      "center_xzy_m": [
+        7.998215381108064,
+        3.7918345032674052,
+        1.062
+      ],
+      "width_height_depth_m": [
+        0.9,
+        2.12,
+        0.77
+      ],
+      "source_whd_m": [
+        0.9,
+        2.12,
+        0.77
+      ],
+      "yaw_rad": -3.141592653589793,
+      "front": "S",
+      "action": "preserved_structural_opening",
+      "opening_id": "door-08"
+    },
+    {
+      "archiId": "874DC6EE-FDA9-4548-B38E-45FCFD47594A",
+      "kind": "opening",
+      "name": "ReliaBilt300 Sliding Door",
+      "room_id": "living-kitchen-hall",
+      "center_xzy_m": [
+        2.5228451994796797,
+        8.331443345965134,
+        0.99
+      ],
+      "width_height_depth_m": [
+        1.795,
+        1.977,
+        0.193
+      ],
+      "source_whd_m": [
+        1.795,
+        1.977,
+        0.193
+      ],
+      "yaw_rad": 3.141592653589793,
+      "front": "S",
+      "action": "preserved_structural_opening",
+      "opening_id": "sliding-09"
+    },
+    {
+      "archiId": "A16ED17D-A948-4DD6-8191-BD6ADFE821D3",
+      "kind": "opening",
+      "name": "ReliaBilt300 Sliding Door",
+      "room_id": "bedroom-01",
+      "center_xzy_m": [
+        9.276056727784267,
+        7.677489008746762,
+        0.99
+      ],
+      "width_height_depth_m": [
+        1.4460435263970912,
+        1.977,
+        0.193
+      ],
+      "source_whd_m": [
+        1.4460435263970912,
+        1.977,
+        0.193
+      ],
+      "yaw_rad": 3.141592653589793,
+      "front": "S",
+      "action": "preserved_structural_opening",
+      "opening_id": "sliding-10"
+    },
+    {
+      "archiId": "647DA98F-227B-44D0-95B6-5955DAACEDE8",
+      "kind": "opening",
+      "name": "ReliaBilt300 Sliding Door",
+      "room_id": "bedroom-02",
+      "center_xzy_m": [
+        12.377200736534677,
+        7.677489008746761,
+        0.99
+      ],
+      "width_height_depth_m": [
+        1.6308583554606566,
+        1.977,
+        0.193
+      ],
+      "source_whd_m": [
+        1.6308583554606566,
+        1.977,
+        0.193
+      ],
+      "yaw_rad": 3.141592653589793,
+      "front": "S",
+      "action": "preserved_structural_opening",
+      "opening_id": "sliding-11"
+    },
+    {
+      "archiId": "99204FA7-E3A3-4605-9F9F-795287116193",
+      "kind": "opening",
+      "name": "ReliaBilt300 Sliding Door",
+      "room_id": "balcony-07",
+      "center_xzy_m": [
+        1.3762232058019637,
+        2.7000672006747446,
+        0.99
+      ],
+      "width_height_depth_m": [
+        1.3579393036689715,
+        1.977,
+        0.193
+      ],
+      "source_whd_m": [
+        1.3579393036689715,
+        1.977,
+        0.193
+      ],
+      "yaw_rad": 1.5707963267948963,
+      "front": "W",
+      "action": "preserved_structural_opening",
+      "opening_id": "sliding-12"
+    },
+    {
+      "archiId": "7269B20A-91EB-4F19-8A41-91B66633191C",
+      "kind": "opening",
+      "name": "ReliaBilt300 Sliding Door",
+      "room_id": "primary",
+      "center_xzy_m": [
+        4.915518006703938,
+        1.1152614462486803,
+        0.99
+      ],
+      "width_height_depth_m": [
+        0.7263520211766971,
+        1.977,
+        0.193
+      ],
+      "source_whd_m": [
+        0.7263520211766971,
+        1.977,
+        0.193
+      ],
+      "yaw_rad": 1.5707963267948961,
+      "front": "W",
+      "action": "preserved_structural_opening",
+      "opening_id": "sliding-13"
+    },
+    {
+      "archiId": "F24EEBF8-0F9D-480A-9507-077991601E3B",
+      "kind": "opening",
+      "name": "ReliaBilt300 Sliding Door",
+      "room_id": "storage-01",
+      "center_xzy_m": [
+        5.546278551368331,
+        1.7014692814977406,
+        0.99
+      ],
+      "width_height_depth_m": [
+        0.6269181738979347,
+        1.977,
+        0.193
+      ],
+      "source_whd_m": [
+        0.6269181738979347,
+        1.977,
+        0.193
+      ],
+      "yaw_rad": 3.141592653589793,
+      "front": "S",
+      "action": "preserved_structural_opening",
+      "opening_id": "sliding-14"
+    },
+    {
+      "archiId": "EABDBF15-A449-45DB-BF1D-B5718856A0EE",
+      "kind": "opening",
+      "name": "ReliaBilt300 Sliding Door",
+      "room_id": "balcony-02",
+      "center_xzy_m": [
+        6.648384216148863,
+        8.70235571834888,
+        0.99
+      ],
+      "width_height_depth_m": [
+        0.8601219015929601,
+        1.977,
+        0.193
+      ],
+      "source_whd_m": [
+        0.8601219015929601,
+        1.977,
+        0.193
+      ],
+      "yaw_rad": 0.0,
+      "front": "N",
+      "action": "preserved_structural_opening",
+      "opening_id": "sliding-15"
+    },
+    {
+      "archiId": "AC5DADCA-A3AA-4217-BB20-38E32AAE2BE1",
+      "kind": "opening",
+      "name": "Archisketch Sliding Window 04",
+      "room_id": "balcony-01",
+      "center_xzy_m": [
+        5.3418533174511005,
+        10.079914888236388,
+        1.15
+      ],
+      "width_height_depth_m": [
+        0.8505389449405889,
+        1.75,
+        0.194
+      ],
+      "source_whd_m": [
+        0.8505389449405889,
+        1.75,
+        0.194
+      ],
+      "yaw_rad": 3.141592653589793,
+      "front": "S",
+      "action": "preserved_structural_opening",
+      "opening_id": "window-16"
+    },
+    {
+      "archiId": "608424B2-A6C1-4DD8-B9F8-D236E402C29C",
+      "kind": "opening",
+      "name": "Archisketch Sliding Window 04",
+      "room_id": "balcony-02",
+      "center_xzy_m": [
+        6.621826482107624,
+        10.079914888236388,
+        1.15
+      ],
+      "width_height_depth_m": [
+        0.8083347676650744,
+        1.75,
+        0.194
+      ],
+      "source_whd_m": [
+        0.8083347676650744,
+        1.75,
+        0.194
+      ],
+      "yaw_rad": 3.141592653589793,
+      "front": "S",
+      "action": "preserved_structural_opening",
+      "opening_id": "window-17"
+    },
+    {
+      "archiId": "3CC1FE57-D006-47FC-892C-BB8E927E823B",
+      "kind": "opening",
+      "name": "Archisketch Sliding Window 04",
+      "room_id": "balcony-05",
+      "center_xzy_m": [
+        9.278180225018437,
+        8.925187634703803,
+        1.15
+      ],
+      "width_height_depth_m": [
+        1.6397909185903423,
+        1.75,
+        0.194
+      ],
+      "source_whd_m": [
+        1.6397909185903423,
+        1.75,
+        0.194
+      ],
+      "yaw_rad": 3.141592653589793,
+      "front": "S",
+      "action": "preserved_structural_opening",
+      "opening_id": "window-18"
+    },
+    {
+      "archiId": "7A675A42-5CB8-4E31-8F8D-C79BC4F0F5C8",
+      "kind": "opening",
+      "name": "Archisketch Sliding Window 04",
+      "room_id": "balcony-06",
+      "center_xzy_m": [
+        12.379113071126847,
+        8.925187634703803,
+        1.15
+      ],
+      "width_height_depth_m": [
+        1.632950310658318,
+        1.75,
+        0.194
+      ],
+      "source_whd_m": [
+        1.632950310658318,
+        1.75,
+        0.194
+      ],
+      "yaw_rad": 3.141592653589793,
+      "front": "S",
+      "action": "preserved_structural_opening",
+      "opening_id": "window-19"
+    },
+    {
+      "archiId": "8D678F4A-5F31-410D-B2D2-003E48FC6617",
+      "kind": "opening",
+      "name": "Archisketch Sliding Window 04",
+      "room_id": "balcony-07",
+      "center_xzy_m": [
+        0.10000000000002365,
+        2.7000672006747446,
+        1.15
+      ],
+      "width_height_depth_m": [
+        1.3598268014754655,
+        1.75,
+        0.194
+      ],
+      "source_whd_m": [
+        1.3598268014754655,
+        1.75,
+        0.194
+      ],
+      "yaw_rad": 1.5707963267948963,
+      "front": "W",
+      "action": "preserved_structural_opening",
+      "opening_id": "window-20"
+    },
+    {
+      "archiId": "B712C73D-D408-47BF-84EB-900088474B7B",
+      "kind": "opening",
+      "name": "Archisketch Sliding Window 04",
+      "room_id": "utility-01",
+      "center_xzy_m": [
+        0.10000000000002365,
+        0.8332512540774578,
+        1.15
+      ],
+      "width_height_depth_m": [
+        0.705794879636703,
+        1.75,
+        0.194
+      ],
+      "source_whd_m": [
+        0.705794879636703,
+        1.75,
+        0.194
+      ],
+      "yaw_rad": 1.5707963267948963,
+      "front": "W",
+      "action": "preserved_structural_opening",
+      "opening_id": "window-21"
+    },
+    {
+      "archiId": "C22BC8A2-1FC8-474F-A0C3-F0349C4FC8DD",
+      "kind": "opening",
+      "name": "Archisketch Sliding Door 06",
+      "room_id": "balcony-04",
+      "center_xzy_m": [
+        0.10000000000002365,
+        6.038636852045244,
+        1.15
+      ],
+      "width_height_depth_m": [
+        3.4658942227792684,
+        2.296,
+        0.19
+      ],
+      "source_whd_m": [
+        3.4658942227792684,
+        2.296,
+        0.19
+      ],
+      "yaw_rad": 1.5707963267948963,
+      "front": "W",
+      "action": "preserved_structural_opening",
+      "opening_id": "sliding-22"
+    },
+    {
+      "archiId": "27246818-9F7B-4618-B65F-D8BB7F89C063",
+      "kind": "opening",
+      "name": "Archisketch Sliding Door 06",
+      "room_id": "balcony-04",
+      "center_xzy_m": [
+        1.3762232058019637,
+        6.038636852045243,
+        1.15
+      ],
+      "width_height_depth_m": [
+        3.4658942227792666,
+        2.296,
+        0.19
+      ],
+      "source_whd_m": [
+        3.4658942227792666,
+        2.296,
+        0.19
+      ],
+      "yaw_rad": 1.5707963267948963,
+      "front": "W",
+      "action": "preserved_structural_opening",
+      "opening_id": "sliding-23"
+    },
+    {
+      "archiId": "AC9BB5E6-EF76-4B4F-889C-84ADAB0F4237",
+      "kind": "basin",
+      "name": "Archisketch Bath Sink 2",
+      "room_id": "bathroom-02",
+      "center_xzy_m": [
+        7.50494586151918,
+        2.598000028954952,
+        0.49439398193359374
+      ],
+      "width_height_depth_m": [
+        0.6,
+        0.985,
+        0.46
+      ],
+      "source_whd_m": [
+        0.6,
+        0.985,
+        0.46
+      ],
+      "yaw_rad": -5.684341886080827e-16,
+      "front": "S",
+      "fitted_wd_m": [
+        0.581,
+        0.442
+      ],
+      "plan_center_m": [
+        7.50494586151918,
+        2.598000028954952
+      ],
+      "upper": false,
+      "level": 1,
+      "action": "modeled",
+      "fixture_id": "basin-AC9BB5E6"
+    },
+    {
+      "archiId": "E74336E0-BF4D-4D8B-A634-A7787C21044D",
+      "kind": "wc",
+      "name": "Archisketch Toilet",
+      "room_id": "bathroom-02",
+      "center_xzy_m": [
+        8.219715381108067,
+        2.628260028954952,
+        0.352
+      ],
+      "width_height_depth_m": [
+        0.4,
+        0.77,
+        0.71
+      ],
+      "source_whd_m": [
+        0.4,
+        0.77,
+        0.71
+      ],
+      "yaw_rad": -5.684341886080827e-16,
+      "front": "S",
+      "fitted_wd_m": [
+        0.391,
+        0.6357800292968749
+      ],
+      "plan_center_m": [
+        8.219715381108067,
+        2.7421500436033894
+      ],
+      "upper": false,
+      "level": 1,
+      "action": "modeled",
+      "fixture_id": "wc-E74336E0"
+    },
+    {
+      "archiId": "2494603D-F9F3-4928-A8F4-ED0126D5FCBA",
+      "kind": "screen",
+      "name": "샤워부스",
+      "room_id": "bathroom-02",
+      "center_xzy_m": [
+        6.698654121846665,
+        3.0299812187948247,
+        1.1
+      ],
+      "width_height_depth_m": [
+        1.3231436026978802,
+        2.200934976625584,
+        0.7639352798323567
+      ],
+      "source_whd_m": [
+        1.3231436026978802,
+        2.200934976625584,
+        0.7639352798323567
+      ],
+      "yaw_rad": -1.5707963267948963,
+      "front": "E",
+      "fitted_wd_m": [
+        1.3141436026978803,
+        0.7399352798323566
+      ],
+      "plan_center_m": [
+        6.698654121846665,
+        3.0299812187948247
+      ],
+      "upper": false,
+      "level": 1,
+      "action": "modeled",
+      "fixture_id": "screen-2494603D"
+    },
+    {
+      "archiId": "C29F4B30-1CA6-4547-8286-3016028BD9D0",
+      "kind": "rain",
+      "name": "Archisketch Rain Shower",
+      "room_id": "bathroom-02",
+      "center_xzy_m": [
+        6.6830519157533415,
+        2.4805000289549524,
+        1.465
+      ],
+      "width_height_depth_m": [
+        0.324,
+        1.33,
+        0.23
+      ],
+      "source_whd_m": [
+        0.324,
+        1.33,
+        0.23
+      ],
+      "yaw_rad": -5.684341886080827e-16,
+      "front": "S",
+      "fitted_wd_m": [
+        0.305,
+        0.21200000000000002
+      ],
+      "plan_center_m": [
+        6.6830519157533415,
+        2.4805000289549524
+      ],
+      "upper": false,
+      "level": 1,
+      "action": "modeled",
+      "fixture_id": "rain-C29F4B30"
+    },
+    {
+      "archiId": "44C495E5-5879-4078-959C-4396E09DFF1E",
+      "kind": "basin",
+      "name": "Archisketch Bath Sink 2",
+      "room_id": "bathroom-01",
+      "center_xzy_m": [
+        7.442005906038213,
+        0.4300000000000218,
+        0.49439398193359374
+      ],
+      "width_height_depth_m": [
+        0.6,
+        0.985,
+        0.46
+      ],
+      "source_whd_m": [
+        0.6,
+        0.985,
+        0.46
+      ],
+      "yaw_rad": 6.821210263296465e-15,
+      "front": "S",
+      "fitted_wd_m": [
+        0.581,
+        0.442
+      ],
+      "plan_center_m": [
+        7.442005906038213,
+        0.4300000000000218
+      ],
+      "upper": false,
+      "level": 1,
+      "action": "modeled",
+      "fixture_id": "basin-44C495E5"
+    },
+    {
+      "archiId": "448FD770-C759-4F12-AA02-045724640D57",
+      "kind": "wc",
+      "name": "Archisketch Toilet",
+      "room_id": "bathroom-01",
+      "center_xzy_m": [
+        6.739592152784284,
+        0.43050000000001726,
+        0.352
+      ],
+      "width_height_depth_m": [
+        0.4,
+        0.77,
+        0.71
+      ],
+      "source_whd_m": [
+        0.4,
+        0.77,
+        0.71
+      ],
+      "yaw_rad": 6.821210263296465e-15,
+      "front": "S",
+      "fitted_wd_m": [
+        0.391,
+        0.4753898925781249
+      ],
+      "plan_center_m": [
+        6.739592152784284,
+        0.46419494628907976
+      ],
+      "upper": false,
+      "level": 1,
+      "action": "modeled",
+      "fixture_id": "wc-448FD770"
+    },
+    {
+      "archiId": "46D41BCB-FEDE-43A5-A895-02FA8C243919",
+      "kind": "mirror",
+      "name": "Archisketch Bath Cabinet",
+      "room_id": "bathroom-01",
+      "center_xzy_m": [
+        7.107825906038215,
+        0.33000000000002,
+        1.7080000610351562
+      ],
+      "width_height_depth_m": [
+        1.27,
+        1.0,
+        0.26
+      ],
+      "source_whd_m": [
+        1.27,
+        1.0,
+        0.26
+      ],
+      "yaw_rad": 6.821210263296465e-15,
+      "front": "S",
+      "fitted_wd_m": [
+        1.2510000000000001,
+        0.24200000000000002
+      ],
+      "plan_center_m": [
+        7.107825906038215,
+        0.33000000000002
+      ],
+      "upper": false,
+      "level": 1,
+      "action": "modeled",
+      "fixture_id": "mirror-46D41BCB"
+    },
+    {
+      "archiId": "E5EEE595-5602-4EFF-B9B2-02766D8830BE",
+      "kind": "tub",
+      "name": "Archisketch Bathtub 1",
+      "room_id": "bathroom-01",
+      "center_xzy_m": [
+        8.148891116655161,
+        0.899503057730235,
+        0.2975
+      ],
+      "width_height_depth_m": [
+        0.6026187699542696,
+        0.595,
+        1.4025299176173942
+      ],
+      "source_whd_m": [
+        0.6026187699542696,
+        0.595,
+        1.4025299176173942
+      ],
+      "yaw_rad": 0.0,
+      "front": "S",
+      "fitted_wd_m": [
+        0.5836187699542695,
+        1.3845299176173942
+      ],
+      "plan_center_m": [
+        8.148891116655161,
+        0.899503057730235
+      ],
+      "upper": false,
+      "level": 1,
+      "action": "modeled",
+      "fixture_id": "tub-E5EEE595"
+    },
+    {
+      "archiId": "4953078D-28E3-43EE-97CC-90286AB81AF3",
+      "kind": "rain",
+      "name": "Archisketch Rain Shower",
+      "room_id": "bathroom-01",
+      "center_xzy_m": [
+        8.166061083804847,
+        0.3125000000000273,
+        1.465
+      ],
+      "width_height_depth_m": [
+        0.324,
+        1.33,
+        0.23
+      ],
+      "source_whd_m": [
+        0.324,
+        1.33,
+        0.23
+      ],
+      "yaw_rad": 6.821210263296465e-15,
+      "front": "S",
+      "fitted_wd_m": [
+        0.305,
+        0.21200000000000002
+      ],
+      "plan_center_m": [
+        8.166061083804847,
+        0.3125000000000273
+      ],
+      "upper": false,
+      "level": 1,
+      "action": "modeled",
+      "fixture_id": "rain-4953078D"
+    },
+    {
+      "archiId": "62A85396-501C-4D2A-A3C3-4C0D4DEC6901",
+      "kind": "sink",
+      "name": "Sink top + bottom cabinet set (sink)",
+      "room_id": "living-kitchen-hall",
+      "center_xzy_m": [
+        7.53387163407271,
+        7.877015718348879,
+        1.15
+      ],
+      "width_height_depth_m": [
+        1.451,
+        2.3,
+        0.65
+      ],
+      "source_whd_m": [
+        1.451,
+        2.3,
+        0.65
+      ],
+      "yaw_rad": 1.5707963267948963,
+      "front": "W",
+      "fitted_wd_m": [
+        1.4420000000000002,
+        0.641
+      ],
+      "plan_center_m": [
+        7.53387163407271,
+        7.877015718348879
+      ],
+      "upper": true,
+      "level": 1,
+      "action": "modeled",
+      "fixture_id": "sink-62A85396"
+    },
+    {
+      "archiId": "572A3C43-D4B1-495B-B363-2DA138FD5D66",
+      "kind": "drawer",
+      "name": "Sink upper + lower cabinet set (one door)",
+      "room_id": "living-kitchen-hall",
+      "center_xzy_m": [
+        7.533871634072709,
+        6.809398253310316,
+        1.15
+      ],
+      "width_height_depth_m": [
+        0.6844371774444533,
+        2.3,
+        0.65
+      ],
+      "source_whd_m": [
+        0.6844371774444533,
+        2.3,
+        0.65
+      ],
+      "yaw_rad": 1.5707963267948963,
+      "front": "W",
+      "fitted_wd_m": [
+        0.6754371774444533,
+        0.641
+      ],
+      "plan_center_m": [
+        7.533871634072709,
+        6.809398253310316
+      ],
+      "upper": true,
+      "level": 1,
+      "action": "modeled",
+      "fixture_id": "drawer-572A3C43"
+    },
+    {
+      "archiId": "A5509A8A-D60F-4846-88AA-DF885E5D5461",
+      "kind": "hob",
+      "name": "Sink upper + lower cabinet set (gas stove)",
+      "room_id": "living-kitchen-hall",
+      "center_xzy_m": [
+        7.533871634072709,
+        6.066720788271748,
+        1.15
+      ],
+      "width_height_depth_m": [
+        0.8,
+        2.3,
+        0.65
+      ],
+      "source_whd_m": [
+        0.8,
+        2.3,
+        0.65
+      ],
+      "yaw_rad": 1.5707963267948963,
+      "front": "W",
+      "fitted_wd_m": [
+        0.791,
+        0.641
+      ],
+      "plan_center_m": [
+        7.533871634072709,
+        6.066720788271748
+      ],
+      "upper": true,
+      "level": 1,
+      "action": "modeled",
+      "fixture_id": "hob-A5509A8A"
+    },
+    {
+      "archiId": "D763871E-F4DC-4BA0-B84B-394282C18223",
+      "kind": "drawer",
+      "name": "Sink upper + lower cabinet set (one door)",
+      "room_id": "living-kitchen-hall",
+      "center_xzy_m": [
+        7.534052147275249,
+        5.324043323233182,
+        1.15
+      ],
+      "width_height_depth_m": [
+        0.6844371774444533,
+        2.3,
+        0.65
+      ],
+      "source_whd_m": [
+        0.6844371774444533,
+        2.3,
+        0.65
+      ],
+      "yaw_rad": 1.5707963267948963,
+      "front": "W",
+      "fitted_wd_m": [
+        0.6754371774444533,
+        0.641
+      ],
+      "plan_center_m": [
+        7.534052147275249,
+        5.324043323233182
+      ],
+      "upper": true,
+      "level": 1,
+      "action": "modeled",
+      "fixture_id": "drawer-D763871E"
+    },
+    {
+      "archiId": "9892B0F9-248D-4FC6-A847-F2CBEC685F7B",
+      "kind": "pax",
+      "name": "Archisketch White Door PAX (White)",
+      "room_id": "living-kitchen-hall",
+      "center_xzy_m": [
+        8.867993420066874,
+        3.1724408177480754,
+        1.15
+      ],
+      "width_height_depth_m": [
+        1.3305161162989854,
+        2.3022885572139304,
+        0.4349157112263097
+      ],
+      "source_whd_m": [
+        1.3305161162989854,
+        2.3022885572139304,
+        0.4349157112263097
+      ],
+      "yaw_rad": -1.5707963267948963,
+      "front": "E",
+      "fitted_wd_m": [
+        1.3215161162989855,
+        0.42591571122630967
+      ],
+      "plan_center_m": [
+        8.867993420066874,
+        3.1724408177480754
+      ],
+      "upper": false,
+      "level": 1,
+      "action": "modeled",
+      "fixture_id": "pax-9892B0F9"
+    },
+    {
+      "archiId": "D7B435ED-C500-4EBF-AD05-D8C5787FAFC6",
+      "kind": "pax",
+      "name": "Archisketch White Door PAX (White)",
+      "room_id": "storage-02",
+      "center_xzy_m": [
+        5.566146147438413,
+        0.40457865501504964,
+        1.15
+      ],
+      "width_height_depth_m": [
+        1.0987731530764318,
+        2.3022885572139304,
+        0.4085557555433744
+      ],
+      "source_whd_m": [
+        1.0987731530764318,
+        2.3022885572139304,
+        0.4085557555433744
+      ],
+      "yaw_rad": 0.0,
+      "front": "S",
+      "fitted_wd_m": [
+        1.0897731530764319,
+        0.3995557555433744
+      ],
+      "plan_center_m": [
+        5.566146147438413,
+        0.40457865501504964
+      ],
+      "upper": false,
+      "level": 1,
+      "action": "modeled",
+      "fixture_id": "pax-D7B435ED"
+    },
+    {
+      "archiId": "632BA523-9A11-45E2-9C4B-356FB1241AD5",
+      "kind": "pax",
+      "name": "Archisketch White Door PAX (White)",
+      "room_id": "bedroom-02",
+      "center_xzy_m": [
+        13.013208803679216,
+        5.147188716766111,
+        1.15
+      ],
+      "width_height_depth_m": [
+        1.7400288254122704,
+        2.3022885572139304,
+        0.5619162177476387
+      ],
+      "source_whd_m": [
+        1.7400288254122704,
+        2.3022885572139304,
+        0.5619162177476387
+      ],
+      "yaw_rad": 0.0,
+      "front": "S",
+      "fitted_wd_m": [
+        1.7310288254122705,
+        0.5529162177476387
+      ],
+      "plan_center_m": [
+        13.013208803679216,
+        5.147188716766111
+      ],
+      "upper": false,
+      "level": 1,
+      "action": "modeled",
+      "fixture_id": "pax-632BA523"
+    },
+    {
+      "archiId": "25100AE4-A35B-4BFF-AC0D-838D70ACC54A",
+      "kind": "mirror",
+      "name": "Archisketch Bath Cabinet",
+      "room_id": "bathroom-02",
+      "center_xzy_m": [
+        7.712555381108066,
+        2.498000028954952,
+        1.7080000610351562
+      ],
+      "width_height_depth_m": [
+        1.27,
+        1.0,
+        0.26
+      ],
+      "source_whd_m": [
+        1.27,
+        1.0,
+        0.26
+      ],
+      "yaw_rad": -5.684341886080827e-16,
+      "front": "S",
+      "fitted_wd_m": [
+        1.2510000000000001,
+        0.24200000000000002
+      ],
+      "plan_center_m": [
+        7.712555381108066,
+        2.498000028954952
+      ],
+      "upper": false,
+      "level": 1,
+      "action": "modeled",
+      "fixture_id": "mirror-25100AE4"
+    }
+  ],
+  "unused_items": [],
+  "source_glb_sha256": "b4b2119f3043690c2b9e90caca8b5c1d088e53be85d69efc7714614a31c920ac",
+  "source_spec_sha256": "6bf5f7277fceec9d136a2623e53697ef07a4b11f6de717a9cf1cd0136484d6f4",
+  "source_blend_sha256": "ff62b9fc0fcf8fd7c15f033ebae321d6c3fe115b72efe8e62124c1b211d35e24",
+  "source_model_info_sha256": "f83ec8691df3ff6132db698d76292cd51c3e5d5dbc1366d3d4280855102035bf",
+  "source_map_sha256": "5001a6badc03ebd7e0cd7900f5e5dbb7868b8ad8b621426d0499288deda966e1",
+  "source_preview_sha256": "d5fcf3fd993e14363c04cf170209c99bbf815480f7bc382fd53a0b3d9d17944a",
+  "app_baseline": "a608997c8ffaa8e9d4b83cb23b907b60af395ad1",
+  "app_at_build": {
+    "head": "65d7e85ea0b1dae4cf34bfb14ee1a7caed91df1c",
+    "changed_from_baseline": [
+      "src/walkthrough/variants.js"
+    ]
+  },
+  "floor_finish_sources": {
+    "balcony-01": "F Tile A 05 col",
+    "living-kitchen-hall": "F Wood A 01 col",
+    "primary": "A wood 20200316",
+    "storage-01": "A wood 20200316",
+    "bathroom-01": "F Tile A 02 col",
+    "storage-02": "A wood 20200316",
+    "bathroom-02": "F Tile A 02 col",
+    "utility-01": "F Tile A 05 col",
+    "balcony-02": "F Tile A 05 col",
+    "balcony-03": "F Tile A 05 col",
+    "bedroom-01": "A wood 20200316",
+    "balcony-04": "F Tile A 05 col",
+    "balcony-05": "F Tile A 05 col",
+    "balcony-06": "F Tile A 05 col",
+    "bedroom-02": "A wood 20200316",
+    "balcony-07": "F Tile A 05 col"
+  },
+  "material_sources": {
+    "model": "/home/nas5/kinamkim/Repos/geonwoo/11_projects/cortex/3DProperty-nl/assets/models/acro-river-park/168c/archisketch-vr-kitchen-v2/expanded/acro168c-expanded.glb",
+    "sha256": "70e3cc01b52497c2323d8dee3788fa1e7b2934d04c71a62d6aaa52245e4480a1",
+    "images": {
+      "oak": "79bb366583971c1b37db5b5756408e118518dc4c291d0a54fdca81c501d73849",
+      "S2 / floor-normal": "e63bec467df1cf5c92f3c3b3971a80f5c4a24a7740ae75ef76b3acdd78b32c0d",
+      "limestone": "cabbd3a60f44505294d67d66eff52df7c79121860d7bcf94fbb0e9f7121c0847",
+      "S2 / floor-metallicRoughness": "7f86fc2a2b71170370b730a9b044664297c9be0e82b63247bde30b0174849000",
+      "S2 / counter-normal": "b82c6669c73136f26298d34b40452be98cfdd7cc3f6a8a84129abb7b1bcc33f5",
+      "S2 / counter-metallicRoughness": "ee794cf7ee94105491b2321e042377fcd574fe158682f903cfe162137f2d9e75",
+      "S2 / counter-basecolor": "a83da8378bded5e014dbf27828178709c0f97b4fe6772ec7363ac39ded33a919",
+      "S2 / front-normal": "3537087b0b73abb7ee33ccea490821901eb2bdcc03d07b475882596fbc28cfa0",
+      "S2 / front-metallicRoughness": "ffcdec39254a90aaad2b9a2da15008900e68a90e7db7b5c48e3e6cd1646cf1a9",
+      "S2 / front-basecolor": "13b31dd09ae5cf553d62068019dfaa7dc323c9cb292d436143c42c4a48c48769",
+      "S2 / wall-normal": "5a46b3d5202b130911e31987f9ff266e819ef31a27e27b498af4e6aae4fec3f4",
+      "S2 / wall-metallicRoughness": "cb3eebae848c71f9393df673aa363807757722927ae766d2d138db5222abbabe"
+    },
+    "encoding": {
+      "oak": {
+        "source_sha256": "f4deddef41cee87ea509f8aea4add749da37881fa4cb830b1a1805d3b6a70334",
+        "source_bytes": 2337537,
+        "embedded_bytes": 414866,
+        "source_resolution": [
+          1254,
+          1254
+        ],
+        "encoding": "JPEG q2 4:4:4, same pixel dimensions, lossy sRGB"
+      },
+      "limestone": {
+        "source_sha256": "7ef821e2c0c5858344ea6e07141863b2128ca3716244f3ec417e5d776c91e7dd",
+        "source_bytes": 3022304,
+        "embedded_bytes": 525660,
+        "source_resolution": [
+          1254,
+          1254
+        ],
+        "encoding": "JPEG q2 4:4:4, same pixel dimensions, lossy sRGB"
+      }
+    }
+  },
+  "vr_references": [],
+  "vr_use": "개별 평형 VR 미사용. 기존 168C의 재질 맵을 도면에 맞춰 적용.",
+  "finish_scope": "설비 배치와 마감 검토용. 기존 limitations는 구조 생성 단계의 기록.",
+  "floor_policy": "원본 목재와 타일 구분 우선. 불명확한 방은 원래 구조 모델의 용도에 맞춤. 기존 이름과 XZ 미터 UV 유지.",
+  "entrance_path_xz_m": [
+    [
+      9.756551935,
+      2.405583109
+    ],
+    [
+      9.536551934999999,
+      3.5605831090000004
+    ],
+    [
+      9.206551934999998,
+      4.165583109
+    ],
+    [
+      7.006551934999999,
+      4.770583109
+    ],
+    [
+      4.66751742,
+      6.311096566
+    ]
+  ],
+  "assumptions": [
+    "카탈로그 위치와 회전축 기준. 도면 좌표 배율 2 및 기존 원점과 천장 높이 2.3m 유지. 실제 시공 내역 및 실측치 미확인.",
+    "세부 제품 외형과 높이, 수도 배관과 전면 방향은 가정. 폭과 깊이는 벽·개폐·인접 설비 간섭에 맞춰 조정. 원본과 적용치를 함께 기록.",
+    "중첩되는 코너장은 접합부에서 겹친 구간을 잘라내고 변위는 trimmed_m에 기록. 완전히 중복된 경우 별도 미사용 사유를 기록.",
+    "세면대 및 욕조 위의 장과 샤워는 높이를 분리. 욕실 칸막이는 모델 안쪽 유리와 부속만 표현. 현관 수납장과 키큰장은 전면만 표현.",
+    "창이나 아일랜드에 걸리는 상부장은 생략. 독립형 냉장고나 이동 가구는 추가하지 않음. 주방의 상판 높이 0.879m는 설계 가정.",
+    "등기구는 형상만 저장. 욕실 타일은 별도 장식판. 명칭과 설비 위치가 다른 방도 원본 방 ID와 분류를 보존.",
+    "168C 색상 2맵만 같은 해상도로 JPEG 인코딩. 나머지 PNG는 무변경. 각 방 바닥의 원래 재질과 분리 여부를 floor_assignments에 기록.",
+    "walk_start_m은 기존 대표점과 새 고정 설비 거리가 0.5m 미만일 때만 추가. 원래 대표점은 보존."
+  ]
+}
