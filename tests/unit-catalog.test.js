@@ -129,7 +129,8 @@ test('types with one catalog layout fall back to it, and duplex types open their
   }
   const duplex = ACRO_STRUCTURE_MODELS.filter((model) => model.levels > 1);
   assert.equal(duplex.length, 8);
-  assert.ok(duplex.every((model) => model.modelDir.endsWith('/catalog-duplex-v1') && model.glbName.endsWith('-duplex.glb')));
+  // 12/14: 복층 8개는 마감본(finish-v1)을 연다. 구조본(catalog-duplex-v1)은 저장소에 그대로 있다.
+  assert.ok(duplex.every((model) => model.finished && model.modelDir.endsWith('/finish-v1') && model.glbName.endsWith('-finish.glb')));
 });
 
 test('floor lookup agrees with every source unit and accepts only exact floor values', () => {

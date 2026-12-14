@@ -111,23 +111,23 @@ test('a 집들이 applies to 마포 84A 기본형 with its furniture, walls and 
   await expect(page.locator('#tour-toast')).toContainText('마포래미안푸르지오 84A 기본형에 적용했어요');
   await expect(page.locator('#tour-toast')).toContainText('우리 집(168C 확장형)은 그대로예요');
   // Walls take the palette's stone grey, living room and bedroom floors the walnut planks;
-  // the ceiling, balcony and bathroom floors stay as modelled.
+  // the ceiling, balcony and bathroom floors stay as modelled. 12/14: 마포 84A 기본형은 마감본(finish-v1)이라
+  // 바닥마다 원래 무늬(마루, 타일)가 있다. 발코니와 욕실 바닥은 되돌린 뒤와 같은지로 본다.
   await expect.poll(async () => (await surfaces(page)).wall.color, { timeout: 30000 }).toBe('#3c3d3f');
   const themed = await surfaces(page);
   expect(themed.wall.material).toBe('Regional wall');
   expect(themed.ceiling.color).not.toBe('#3c3d3f');
   expect(themed['floor:living-kitchen-hall'].textured).toBe(true);
   expect(themed['floor:bedroom-01'].textured).toBe(true);
-  expect(themed['floor:balcony-01'].textured).toBe(false);
-  expect(themed['floor:bathroom-01'].textured).toBe(false);
   expect(await page.evaluate(() => window.__walkthrough.getState().finish)).toBe('walnut');
   // 되돌리기: no theme furniture, the model's own colours again.
   await page.locator('#tour-toast .tt-undo').click();
   await expect.poll(async () => (await kinds(page)).filter((kind) => kind.startsWith('sw')).length, { timeout: 30000 }).toBe(0);
-  await expect.poll(async () => (await surfaces(page))['floor:living-kitchen-hall'].textured, { timeout: 30000 }).toBe(false);
+  await expect.poll(async () => (await surfaces(page))['floor:living-kitchen-hall'].color, { timeout: 30000 }).not.toBe(themed['floor:living-kitchen-hall'].color);
   const restored = await surfaces(page);
   expect(restored.wall.color).toBe(restored.ceiling.color);
-  expect(restored['floor:living-kitchen-hall'].color).not.toBe(themed['floor:living-kitchen-hall'].color);
+  expect(restored['floor:balcony-01']).toEqual(themed['floor:balcony-01']);
+  expect(restored['floor:bathroom-01']).toEqual(themed['floor:bathroom-01']);
   expect(await page.evaluate(() => window.__walkthrough.getState().finish)).toBe('original');
   // 우리 집 is as it was.
   await page.locator('#nav-plan').click();
