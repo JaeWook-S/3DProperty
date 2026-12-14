@@ -25,6 +25,7 @@ import { myHomeUrl, readHome } from './my-home.js';
 import { createFurnitureDialog } from './furniture-dialog.js';
 import { createFurnitureProcessing } from './furniture-processing.js';
 import { fetchGeneratedAssets, generatedKind, installGeneratedTemplate, loadGeneratedModel } from './generated-furniture.js';
+import { createFurnitureDemoAsset } from './furniture-demo.js';
 import { CATALOG_FURNITURE, installCatalogTemplate } from './catalog-furniture.js';
 import { createInteriorStudio } from '../interior/interior-studio.js';
 import { createNaturalLanguageStudio } from '../natural-language/index.js';
@@ -864,7 +865,23 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     }
     return imported;
   }
+  // 우리 집에 놓기가 바깥 창을 새로 열었을 때(placeGenerated): 화면이 다 열리면 그 가구를 인테리어 → 가구에 놓는다.
+  async function placeAfterReload(token){
+    await new Promise(resolve=>{const check=()=>document.body.dataset.loadState==='ready'&&mode==='overview'?resolve():setTimeout(check,200);check();});
+    let asset=null;
+    if(token.startsWith('demo:'))asset=createFurnitureDemoAsset(token.slice(5));
+    else{try{asset=(await fetchGeneratedAssets()).find(a=>a.asset_id===token)??null;}catch{asset=null;}}
+    if(!asset){status('놓으려던 가구를 찾지 못했어요. 인테리어 → 가구 → 내 가구에서 골라 주세요.');return;}
+    enterInterior('furniture');
+    await importGeneratedAssets([asset],false);
+    await interior.api.addFurniture(generatedKind(asset),null);
+  }
   async function initializeGeneratedAssets(){
+    const pendingPlace=new URLSearchParams(location.search).get('placeFurniture');
+    if(pendingPlace){
+      const clean=new URL(location.href);clean.searchParams.delete('placeFurniture');history.replaceState(history.state,'',clean);
+      placeAfterReload(pendingPlace).catch(error=>status(error.message));
+    }
     const requested=new URLSearchParams(location.search).get('furnitureAsset');
     if(import.meta.env.VITE_FURNITURE_MEASUREMENT_ENABLED==='0'&&!requested)return;
     try{
@@ -957,6 +974,13 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     // Into the space picked in 인테리어 → 가구, else 거실 (spec 2026-12-01). Opening 우리 집's
     // interior clears the pick, so it is read first; a space this plan does not have falls back.
     async placeGenerated(asset){
+      // 12/14: 지도 서비스 안(iframe)이나 단지를 골라 들어온 화면에서는 우리 집이 바깥 창을 새로 연다(goHome).
+      // 그러면 놓을 가구를 잊으므로 주소에 실어 보내고, 새 화면이 열린 뒤 인테리어 → 가구에 놓는다.
+      if(parent!==window||serviceSelection.locationId||initialParams.has('embedded')){
+        const url=myHomeUrl(location.href);
+        url.searchParams.set('placeFurniture',asset.demo_sample?`demo:${asset.demo_sample}`:asset.asset_id);
+        window.top.location.href=url.href;return false;
+      }
       const picked=interior.navigation.roomId;
       if(await goHome({after:()=>enterInterior('furniture')})===false)return false;
       await importGeneratedAssets([asset],false);

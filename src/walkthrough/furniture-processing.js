@@ -7,7 +7,7 @@ import { displayText } from '../display-text.js';
 import { backFromStudioPage, openStudioPage } from '../house-tours/page-route.js';
 import { bindFurnitureForm } from './furniture-dialog.js';
 import { createFurnitureJobs } from './furniture-jobs.js';
-import { createFurnitureDemoJobs } from './furniture-demo.js';
+import { createFurnitureBuildVisual, createFurnitureDemoJobs } from './furniture-demo.js';
 import { dismissFurnitureJob, fetchFurnitureJob, fetchFurnitureJobs, furnitureFormMarkup, furnitureStageLabel, setupFurnitureRegistrationForm } from './furniture-registration.js';
 
 const FORM_IDS = { pick: 'fp-pick', input: 'fp-file', preview: 'fp-preview', name: 'fp-name', metadata: 'fp-metadata',
@@ -92,6 +92,13 @@ export function createFurnitureProcessing({ ui, furnitureEvents, installGenerate
     return element('ol', { class: 'fp-steps', 'aria-hidden': 'true' }, ...names.map((name, index) =>
       element('li', { 'data-state': job.status === 'queued' || at < 0 ? 'todo' : index < at ? 'done' : index === at ? 'current' : 'todo', text: name })));
   }
+  // 예시 작업의 처리 장면(재질 읽기, 뼈대, 3D가 차오르는 모습). 목록을 새로 그려도 같은 장면을 옮겨 붙인다.
+  const visuals = new Map();
+  function visualFor(job) {
+    if (!job.demo || job.status === 'failed') return null;
+    if (!visuals.has(job.job_id)) visuals.set(job.job_id, createFurnitureBuildVisual(job.demo));
+    return visuals.get(job.job_id).element;
+  }
   function item(job) {
     const label = furnitureStageLabel(job), failed = job.status === 'failed';
     return element('li', { class: 'fp-job', 'data-job-id': job.job_id, 'data-status': job.status },
@@ -101,7 +108,8 @@ export function createFurnitureProcessing({ ui, furnitureEvents, installGenerate
         element('span', { class: 'fp-mode', text: job.mode === 'dimensions_text' ? '치수 직접 입력' : '사진에서 치수 추정' }),
         element('span', { class: 'fp-stage', text: failed ? `실패: ${job.error || '이유를 알 수 없어요.'}` : label }),
         failed ? null : steps(job, label)),
-      failed ? element('button', { type: 'button', class: 'fp-dismiss', text: '지우기', onclick: () => dismiss(job.job_id) }) : null);
+      failed ? element('button', { type: 'button', class: 'fp-dismiss', text: '지우기', onclick: () => dismiss(job.job_id) }) : null,
+      visualFor(job));
   }
   function render(current) {
     const active = current.filter((job) => job.status === 'queued' || job.status === 'running').length;
@@ -110,6 +118,8 @@ export function createFurnitureProcessing({ ui, furnitureEvents, installGenerate
     navButton.setAttribute('aria-label', active ? `가구 처리, ${active}개 처리 중` : '가구 처리');
     count.textContent = current.length ? String(current.length) : '';
     list.replaceChildren(...current.map(item));
+    const listed = new Set(current.map((job) => job.job_id));
+    for (const [id, visual] of visuals) if (!listed.has(id)) { visual.dispose(); visuals.delete(id); }
     empty.hidden = current.length > 0 || !offline.hidden;
   }
   async function dismiss(id) {

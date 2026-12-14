@@ -14,15 +14,20 @@ const files = import.meta.glob('../../../assets/demo/floorplans/*/*.{png,jpg,glb
 export const FLOORPLAN_SAMPLES = Object.entries(manifests).map(([path, manifest]) => {
   const dir = path.slice(0, path.lastIndexOf('/') + 1);
   const url = (name) => files[dir + name];
-  return { ...manifest, checkUrls: manifest.checks.map(url), overviewUrl: url(manifest.overview), modelUrl: url(manifest.model) };
+  // 결과 화면 3D는 manifest.display(같은 평형의 단지 마감 모델, 사용자 결정 12/14)가 있으면 그것을 띄운다.
+  // 검사 그림과 벽, 문, 창 개수는 업로드한 도면을 실제로 처리한 결과(model.glb) 그대로다.
+  return { ...manifest, checkUrls: manifest.checks.map(url), overviewUrl: url(manifest.overview), modelUrl: url(manifest.model),
+    displayUrl: (manifest.display && url(manifest.display.model)) || url(manifest.model) };
 });
 
 const STEPS = [
   { id: 'read', label: '도면 읽기', detail: '치수선과 축척을 읽고 있어요.', ms: 2600 },
   { id: 'draft', label: '벽과 문 찾기', detail: '벽, 문, 창의 위치를 찾아 초안을 만들고 있어요.', ms: 4200 },
   { id: 'check', label: '검사하고 고치기', detail: '초안을 도면에 겹쳐 보고 맞지 않는 벽을 고치고 있어요.', ms: 6600 },
-  { id: 'build', label: '3D 만들기', detail: '벽 높이와 문, 창을 넣어 3D로 만들고 있어요.', ms: 3200 },
+  { id: 'build', label: '3D 만들기', detail: '벽 높이와 문, 창을 넣어 3D로 만들고 있어요.', ms: 5600 },
 ];
+const ORBIT_HINT = '끌어서 돌리고, 휠이나 두 손가락으로 확대해요.';
+const WALK_HINT = '끌어서 둘러보고, 바닥을 누르면 그곳으로 걸어가요. 방향키로도 움직여요. Esc를 누르면 밖으로 나와요.';
 const LEGEND = '<span class="fpd-key ok">도면과 맞는 벽</span><span class="fpd-key extra">도면에 없는 벽</span><span class="fpd-key miss">빠진 벽</span>';
 
 async function sha256(file) {
@@ -44,8 +49,15 @@ function element(tag, className, html) {
   return node;
 }
 
-function createViewer(host, url, onReady) {
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+const clamp01 = (t) => Math.min(1, Math.max(0, t));
+
+// build: true면 모델을 바닥 높이에서 잘라 둔 채 기다렸다가 build(ms)에서 짓는 장면을 보여 준다.
+// 도면처럼 거의 위에서 내려다본 시점에서 시작해 벽, 문, 창이 바닥부터 차오르고(잘라 내는 높이를 올림),
+// 그 높이를 따라 파란 스캔 면이 올라간 뒤, 카메라가 비스듬한 3D 시점으로 내려온다.
+function createViewer(host, url, { onReady, build = false } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.localClippingEnabled = build;
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -67,14 +79,34 @@ function createViewer(host, url, onReady) {
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.bias = -0.0004;
-  scene.add(sun, sun.target, new THREE.HemisphereLight('#ffffff', '#d9d4ca', 0.5));
-  let frame = 0, disposed = false;
+  const hemi = new THREE.HemisphereLight('#ffffff', '#d9d4ca', 0.5);
+  scene.add(sun, sun.target, hemi);
+  let frame = 0, disposed = false, scene3 = null, anim = null, pendingBuild = null, model = null;
+  const cut = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
   new GLTFLoader().load(url, (gltf) => {
     if (disposed) return;
     const root = gltf.scene;
-    root.traverse((node) => { if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; } });
+    root.traverse((node) => {
+      if (!node.isMesh) return;
+      node.castShadow = true; node.receiveShadow = true;
+      if (build) for (const material of [node.material].flat()) Object.assign(material, { clippingPlanes: [cut], clipShadows: true, needsUpdate: true });
+    });
     scene.add(root);
+    // 안에서 둘러보기용: 노드 이름으로 바닥(floor_*)과 문짝(door_N, door_N_panel, 손잡이)을 나누고,
+    // 나머지(벽, 창, 문틀, 기둥)는 지나갈 수 없게 한다.
+    // 마감 모델은 Floor/방, Ceiling/방, door-NN/leaf, sliding-NN/glass-0 식 이름이다. 천장과 매달린 조명은 밖에서 볼 때 숨긴다.
+    const label = (node) => { for (let o = node; o && o !== root; o = o.parent) if (/^(wall|window|door|floor|column|sliding|ceiling)/i.test(o.name)) return o.name.toLowerCase(); return ''; };
+    model = { floors: [], obstacles: [], doorParts: [], ceilings: [] };
+    root.traverse((node) => {
+      if (!node.isMesh) return;
+      const name = (node.userData.label = label(node));
+      if (name.startsWith('floor')) model.floors.push(node);
+      else if (name.startsWith('ceiling') || /pendant|light panel|downlight/i.test(`${node.name} ${node.parent?.name}`)) { model.ceilings.push(node); model.obstacles.push(node); node.visible = false; }
+      else if ((name.startsWith('door') && !/frame|jamb|head/.test(name)) || /^sliding-\d+\/(glass|mullion)/.test(name)) model.doorParts.push(node);
+      else model.obstacles.push(node);
+    });
     const box = new THREE.Box3().setFromObject(root);
+    model.top = box.max.y;
     const center = box.getCenter(new THREE.Vector3());
     const size = box.getSize(new THREE.Vector3());
     const radius = Math.hypot(size.x, size.z) / 2;
@@ -88,12 +120,228 @@ function createViewer(host, url, onReady) {
     Object.assign(sun.shadow.camera, { left: -radius * 1.3, right: radius * 1.3, top: radius * 1.3, bottom: -radius * 1.3, near: 0.1, far: radius * 6 });
     sun.shadow.camera.updateProjectionMatrix();
     controls.target.set(center.x, box.min.y + size.y * 0.2, center.z);
-    camera.position.copy(controls.target).add(new THREE.Vector3(-0.38, 1.2, 1).normalize().multiplyScalar(radius * (host.clientWidth / Math.max(1, host.clientHeight) < 1.4 ? 3.1 : 2.5)));
+    const distance = radius * (host.clientWidth / Math.max(1, host.clientHeight) < 1.4 ? 3.1 : 2.5);
+    camera.position.copy(controls.target).add(new THREE.Vector3(-0.38, 1.2, 1).normalize().multiplyScalar(distance));
     controls.minDistance = radius * 0.6;
     controls.maxDistance = radius * 5;
     controls.update();
+    if (build) {
+      const end = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+      const start = new THREE.Spherical(distance * 1.12, 0.32, 0);
+      const scan = new THREE.Group();
+      const sheet = new THREE.Mesh(new THREE.PlaneGeometry(size.x * 1.06, size.z * 1.06),
+        new THREE.MeshBasicMaterial({ color: '#3d7bfd', transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide }));
+      const [hx, hz] = [size.x * 0.53, size.z * 0.53];
+      const edge = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]].map(([x, z]) => new THREE.Vector3(x, 0, z))),
+        new THREE.LineBasicMaterial({ color: '#2f6bf0', transparent: true, opacity: 0.9 }));
+      sheet.rotation.x = -Math.PI / 2;
+      scan.add(sheet, edge);
+      scan.position.set(center.x, box.min.y, center.z);
+      scan.visible = false;
+      scene.add(scan);
+      cut.constant = box.min.y + 0.001;
+      controls.enabled = false;
+      controls.autoRotate = false;
+      camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(start));
+      camera.lookAt(controls.target);
+      scene3 = { box, size, scan, sheet, edge, start, end, radius };
+      if (pendingBuild) startBuild(pendingBuild);
+    }
     onReady?.();
   });
+  function startBuild(ms) {
+    pendingBuild = ms;
+    if (!scene3 || anim) return;
+    // 숨긴 채 불러와 화면 비율을 몰랐으니, 보이기 시작한 지금 크기와 비율로 맞춘다(첫 장면이 늘어나 보이지 않게).
+    resize();
+    const distance = scene3.radius * (host.clientWidth / Math.max(1, host.clientHeight) < 1.4 ? 3.1 : 2.5);
+    scene3.end.radius = distance;
+    scene3.start.radius = distance * 1.12;
+    anim = { begin: performance.now(), ms };
+    scene3.scan.visible = true;
+  }
+  function stepBuild(now) {
+    const { box, size, scan, sheet, edge, start, end } = scene3;
+    const t = clamp01((now - anim.begin) / anim.ms);
+    const rise = ease(clamp01(t / 0.7));
+    cut.constant = box.min.y + (size.y + 0.02) * rise;
+    scan.position.y = cut.constant;
+    const fade = 1 - clamp01((t - 0.7) / 0.12);
+    sheet.material.opacity = 0.14 * fade;
+    edge.material.opacity = 0.9 * fade;
+    const move = ease(clamp01((t - 0.32) / 0.68));
+    const view = new THREE.Spherical(start.radius + (end.radius - start.radius) * move,
+      start.phi + (end.phi - start.phi) * move, start.theta + (end.theta - start.theta) * move);
+    camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(view));
+    camera.lookAt(controls.target);
+    if (t < 1) return;
+    anim = null;
+    scene3.scan.visible = false;
+    cut.constant = box.max.y + 10;
+    controls.enabled = true;
+    controls.autoRotate = true;
+    controls.update();
+  }
+  // 안에서 둘러보기: 거실 바닥에서 벽과 가장 먼 곳, 눈높이 1.5m에서 시작한다. 끌어서 둘러보고,
+  // 바닥을 누르면 그곳으로 걷고, 방향키(위아래 앞뒤, 좌우 회전)와 WASD로도 움직인다. 문짝은 열어 둔 것처럼 숨긴다.
+  const EYE = 1.5, SPEED = 1.6, BODY = 0.28, WALK_FOV = 68;
+  const ray = new THREE.Raycaster(), DOWN = new THREE.Vector3(0, -1, 0), keys = new Set();
+  let walk = null, saved = null, lastNow = 0, drag = null;
+  function floorAt(x, z, list = model.floors) {
+    ray.set(new THREE.Vector3(x, model.top + 1, z), DOWN); ray.far = Infinity;
+    return ray.intersectObjects(list, false)[0]?.point.y ?? null;
+  }
+  function wallDistance(origin, direction, far, list = model.obstacles) {
+    ray.set(origin, direction); ray.far = far;
+    return ray.intersectObjects(list, false)[0]?.distance ?? Infinity;
+  }
+  function blocked(x, z, nx, nz) {
+    const dx = nx - x, dz = nz - z, length = Math.hypot(dx, dz);
+    if (!length) return false;
+    const direction = new THREE.Vector3(dx / length, 0, dz / length);
+    if ([0.35, 1.1].some((h) => wallDistance(new THREE.Vector3(x, walk.floorY + h, z), direction, length + BODY) < Infinity)) return true;
+    const y = floorAt(nx, nz);
+    return y === null || Math.abs(y - walk.floorY) > 0.35;
+  }
+  function moveBy(dx, dz) {
+    const { x, z } = camera.position;
+    let nx = x + dx, nz = z + dz;
+    if (blocked(x, z, nx, nz)) {
+      if (dx && !blocked(x, z, x + dx, z)) nz = z;
+      else if (dz && !blocked(x, z, x, z + dz)) nx = x;
+      else return false;
+    }
+    walk.floorY = floorAt(nx, nz) ?? walk.floorY;
+    camera.position.set(nx, walk.floorY + EYE, nz);
+    return true;
+  }
+  function spawnPoint() {
+    const rooms = model.floors.filter((mesh) => !/slab|foundation/.test(mesh.userData.label));
+    const area = (mesh) => { const s = new THREE.Box3().setFromObject(mesh).getSize(new THREE.Vector3()); return s.x * s.z; };
+    const living = rooms.find((mesh) => /living/.test(mesh.userData.label)) ?? rooms.find((mesh) => /main$/.test(mesh.userData.label))
+      ?? [...rooms].sort((a, b) => area(b) - area(a))[0] ?? model.floors[0];
+    if (!living) return null;
+    const bounds = new THREE.Box3().setFromObject(living);
+    const directions = Array.from({ length: 8 }, (_, i) => new THREE.Vector3(Math.cos((i * Math.PI) / 4), 0, Math.sin((i * Math.PI) / 4)));
+    let best = null;
+    for (let i = 1; i < 14; i += 1) for (let j = 1; j < 14; j += 1) {
+      const x = bounds.min.x + ((bounds.max.x - bounds.min.x) * i) / 14, z = bounds.min.z + ((bounds.max.z - bounds.min.z) * j) / 14;
+      const y = floorAt(x, z, [living]);
+      if (y === null) continue;
+      // 시작 방향은 닫힌 문도 막힌 것으로 보고 가장 멀리 트인 쪽(거실을 가로지르는 쪽)을 본다.
+      const reach = directions.map((d) => Math.min(30, wallDistance(new THREE.Vector3(x, y + 1.1, z), d, 30, [...model.obstacles, ...model.doorParts])));
+      const clear = Math.min(...reach);
+      if (!best || clear > best.clear) {
+        const far = directions[reach.indexOf(Math.max(...reach))];
+        best = { x, y, z, clear, yaw: Math.atan2(-far.x, -far.z) };
+      }
+    }
+    return best;
+  }
+  const walkQuaternion = () => new THREE.Quaternion().setFromEuler(new THREE.Euler(walk.pitch, walk.yaw, 0, 'YXZ'));
+  function setWalking(on) {
+    if (!model || anim || Boolean(walk) === on) return Boolean(walk);
+    if (on) {
+      const spot = spawnPoint();
+      if (!spot) return false;
+      saved = { position: camera.position.clone(), quaternion: camera.quaternion.clone(), fov: camera.fov, autoRotate: controls.autoRotate };
+      controls.enabled = false;
+      controls.autoRotate = false;
+      for (const part of model.doorParts) part.visible = false;
+      // 안에서는 천장을 덮고, 해 그림자 대신 고른 실내 밝기로 본다.
+      for (const ceiling of model.ceilings) ceiling.visible = true;
+      sun.castShadow = false;
+      hemi.intensity = 1.25;
+      walk = { floorY: spot.y, yaw: spot.yaw, pitch: -0.06, target: null, turnTo: null,
+        fly: { begin: performance.now(), from: camera.position.clone(), fromQ: camera.quaternion.clone(), fromFov: camera.fov, to: new THREE.Vector3(spot.x, spot.y + EYE, spot.z) } };
+      renderer.domElement.style.cursor = 'pointer';
+    } else {
+      walk = null;
+      keys.clear();
+      for (const part of model.doorParts) part.visible = true;
+      for (const ceiling of model.ceilings) ceiling.visible = false;
+      sun.castShadow = true;
+      hemi.intensity = 0.5;
+      camera.position.copy(saved.position);
+      camera.quaternion.copy(saved.quaternion);
+      camera.fov = saved.fov;
+      camera.updateProjectionMatrix();
+      controls.enabled = true;
+      controls.autoRotate = saved.autoRotate;
+      controls.update();
+      renderer.domElement.style.cursor = '';
+    }
+    return Boolean(walk);
+  }
+  function stepWalk(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - lastNow) / 1000));
+    if (walk.fly) {
+      const t = clamp01((now - walk.fly.begin) / 1400), e = ease(t);
+      camera.position.lerpVectors(walk.fly.from, walk.fly.to, e);
+      camera.quaternion.slerpQuaternions(walk.fly.fromQ, walkQuaternion(), e);
+      camera.fov = walk.fly.fromFov + (WALK_FOV - walk.fly.fromFov) * e;
+      camera.updateProjectionMatrix();
+      if (t >= 1) walk.fly = null;
+      return;
+    }
+    const forward = new THREE.Vector3(-Math.sin(walk.yaw), 0, -Math.cos(walk.yaw)), right = new THREE.Vector3(-forward.z, 0, forward.x);
+    const move = new THREE.Vector3();
+    if (keys.has('ArrowUp') || keys.has('KeyW')) move.add(forward);
+    if (keys.has('ArrowDown') || keys.has('KeyS')) move.sub(forward);
+    if (keys.has('KeyD')) move.add(right);
+    if (keys.has('KeyA')) move.sub(right);
+    if (keys.has('ArrowLeft')) walk.yaw += 1.6 * dt;
+    if (keys.has('ArrowRight')) walk.yaw -= 1.6 * dt;
+    if (move.lengthSq()) {
+      walk.target = null;
+      move.normalize().multiplyScalar(SPEED * dt);
+      moveBy(move.x, move.z);
+    } else if (walk.target) {
+      const dx = walk.target.x - camera.position.x, dz = walk.target.z - camera.position.z, distance = Math.hypot(dx, dz);
+      const turn = Math.atan2(Math.sin(walk.turnTo - walk.yaw), Math.cos(walk.turnTo - walk.yaw));
+      walk.yaw += turn * Math.min(1, dt * 5);
+      const step = Math.min(distance, SPEED * dt);
+      if (distance < 0.05 || !moveBy((dx / distance) * step, (dz / distance) * step)) walk.target = null;
+    }
+    camera.quaternion.copy(walkQuaternion());
+  }
+  const canvas = renderer.domElement;
+  canvas.addEventListener('pointerdown', (event) => {
+    if (!walk) return;
+    drag = { x: event.clientX, y: event.clientY, lastX: event.clientX, lastY: event.clientY, moved: false };
+    canvas.setPointerCapture?.(event.pointerId);
+  });
+  canvas.addEventListener('pointermove', (event) => {
+    if (!walk || !drag || walk.fly) return;
+    if (Math.abs(event.clientX - drag.x) + Math.abs(event.clientY - drag.y) > 5) drag.moved = true;
+    if (drag.moved) {
+      walk.yaw += (event.clientX - drag.lastX) * 0.0045;
+      walk.pitch = Math.max(-1, Math.min(0.9, walk.pitch + (event.clientY - drag.lastY) * 0.0035));
+      walk.target = null;
+    }
+    drag.lastX = event.clientX; drag.lastY = event.clientY;
+  });
+  canvas.addEventListener('pointerup', (event) => {
+    if (!walk || !drag) return;
+    const moved = drag.moved;
+    drag = null;
+    if (moved || walk.fly) return;
+    const rect = canvas.getBoundingClientRect();
+    ray.setFromCamera(new THREE.Vector2(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1), camera);
+    ray.far = 40;
+    const hit = ray.intersectObjects([...model.floors, ...model.obstacles], false)[0];
+    if (!hit || !model.floors.includes(hit.object)) return;
+    walk.target = hit.point.clone();
+    walk.turnTo = Math.atan2(-(hit.point.x - camera.position.x), -(hit.point.z - camera.position.z));
+  });
+  const WALK_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD'];
+  const onKey = (event) => {
+    if (!walk || host.hidden || !WALK_KEYS.includes(event.code) || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName)) return;
+    event.preventDefault();
+    if (event.type === 'keydown') keys.add(event.code); else keys.delete(event.code);
+  };
+  addEventListener('keydown', onKey);
+  addEventListener('keyup', onKey);
   const resize = () => {
     const { clientWidth: width, clientHeight: height } = host;
     if (!width || !height) return;
@@ -104,11 +352,23 @@ function createViewer(host, url, onReady) {
   const observer = new ResizeObserver(resize);
   observer.observe(host);
   resize();
-  const loop = () => { frame = requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); };
+  const loop = (now) => {
+    frame = requestAnimationFrame(loop);
+    if (host.hidden || !host.clientWidth) return;
+    const time = now ?? performance.now();
+    if (anim) stepBuild(time); else if (walk) stepWalk(time); else controls.update();
+    lastNow = time;
+    renderer.render(scene, camera);
+  };
   loop();
   return {
+    build: startBuild,
+    walk: setWalking,
+    get walking() { return Boolean(walk); },
     dispose() {
       disposed = true;
+      removeEventListener('keydown', onKey);
+      removeEventListener('keyup', onKey);
       cancelAnimationFrame(frame);
       observer.disconnect();
       controls.dispose();
@@ -146,7 +406,7 @@ export function mountFloorplanDemo({ card, workspace, samples = FLOORPLAN_SAMPLE
   const viewerHost = $('.fpd-viewer');
   const result = $('.fpd-result');
   const bar = $('.fpd-progress span');
-  let timers = [], viewer = null, uploadUrl = null, current = null;
+  let timers = [], viewer = null, uploadUrl = null, current = null, syncWalk = () => {};
 
   function clearRun() {
     for (const timer of timers) clearTimeout(timer);
@@ -181,15 +441,27 @@ export function mountFloorplanDemo({ card, workspace, samples = FLOORPLAN_SAMPLE
     bar.style.width = '100%';
     $('.fpd-figure').hidden = true;
     viewerHost.hidden = false;
-    viewer = createViewer(viewerHost, sample.modelUrl);
+    viewer ??= createViewer(viewerHost, sample.displayUrl);
     const [width, depth] = sample.dimensionsM;
     const { walls, swingDoors, slidingDoors, windows } = sample.counts;
     result.hidden = false;
-    result.innerHTML = `<div><strong>3D 모델을 만들었어요</strong><p>전체 ${width.toFixed(1)}m × ${depth.toFixed(1)}m, 천장 높이 ${sample.wallHeightM}m</p><ul><li>벽 ${walls}개</li><li>여닫이문 ${swingDoors}개</li><li>미닫이문 ${slidingDoors}개</li><li>창 ${windows}개</li></ul></div><div class="fpd-tabs" role="group" aria-label="결과 보기"><button type="button" data-view="3d" aria-pressed="true">3D</button><button type="button" data-view="check" aria-pressed="false">도면과 비교</button><button type="button" data-view="plan" aria-pressed="false">원본 도면</button></div><p class="fpd-hint">끌어서 돌리고, 휠이나 두 손가락으로 확대해요.</p>`;
+    result.innerHTML = `<div><strong>3D 모델을 만들었어요</strong><p>전체 ${width.toFixed(1)}m × ${depth.toFixed(1)}m, 천장 높이 ${sample.wallHeightM}m</p><ul><li>벽 ${walls}개</li><li>여닫이문 ${swingDoors}개</li><li>미닫이문 ${slidingDoors}개</li><li>창 ${windows}개</li></ul></div><div class="fpd-tabs" role="group" aria-label="결과 보기"><button type="button" data-view="3d" aria-pressed="true">3D</button><button type="button" data-view="check" aria-pressed="false">도면과 비교</button><button type="button" data-view="plan" aria-pressed="false">원본 도면</button></div><button type="button" class="fpd-walk" aria-pressed="false">안에서 둘러보기</button><p class="fpd-hint">${ORBIT_HINT}</p>`;
+    const walkButton = result.querySelector('.fpd-walk'), hint = result.querySelector('.fpd-hint');
+    syncWalk = (on) => {
+      walkButton.textContent = on ? '밖에서 보기' : '안에서 둘러보기';
+      walkButton.setAttribute('aria-pressed', String(on));
+      hint.textContent = on ? WALK_HINT : ORBIT_HINT;
+    };
+    const show3d = () => {
+      result.querySelectorAll('[data-view]').forEach((other) => other.setAttribute('aria-pressed', String(other.dataset.view === '3d')));
+      $('.fpd-figure').hidden = true; viewerHost.hidden = false;
+    };
+    walkButton.addEventListener('click', () => { show3d(); syncWalk(viewer.walk(!viewer.walking)); });
     result.querySelectorAll('[data-view]').forEach((button) => button.addEventListener('click', () => {
       result.querySelectorAll('[data-view]').forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
       const view = button.dataset.view;
-      if (view === '3d') { $('.fpd-figure').hidden = true; viewerHost.hidden = false; }
+      if (view !== '3d' && viewer?.walking) syncWalk(viewer.walk(false));
+      if (view === '3d') show3d();
       else if (view === 'check') show(sample.checkUrls.at(-1), `완성된 모델을 도면에 겹친 결과 ${LEGEND}`);
       else show(uploadUrl, '올린 도면');
     }));
@@ -209,6 +481,8 @@ export function mountFloorplanDemo({ card, workspace, samples = FLOORPLAN_SAMPLE
     let elapsed = 0;
     const at = (ms, fn) => timers.push(setTimeout(fn, ms));
     const checks = sample.checkUrls;
+    // 3D 모델은 처음부터 받아 두고(화면에는 숨김) 4단계에서 짓는 장면을 보여 준다.
+    viewer = createViewer(viewerHost, sample.displayUrl, { build: true });
     STEPS.forEach((step, index) => {
       const start = elapsed;
       at(start, () => { mark(index); bar.style.width = `${Math.round((start / total) * 100)}%`; });
@@ -216,7 +490,7 @@ export function mountFloorplanDemo({ card, workspace, samples = FLOORPLAN_SAMPLE
       if (step.id === 'draft') at(start, () => show(checks[0], `초안을 도면에 겹친 결과 ${LEGEND}`));
       if (step.id === 'check') checks.slice(1).forEach((src, i, rest) => at(start + (step.ms / rest.length) * i,
         () => show(src, `${i + 1}차 수정 후 도면과 비교 ${LEGEND}`)));
-      if (step.id === 'build') at(start, () => show(sample.overviewUrl, '3D 모델을 만드는 중'));
+      if (step.id === 'build') at(start, () => { $('.fpd-figure').hidden = true; viewerHost.hidden = false; viewer.build(step.ms - 400); });
       elapsed += step.ms;
     });
     at(total, () => finish(sample));
@@ -236,6 +510,9 @@ export function mountFloorplanDemo({ card, workspace, samples = FLOORPLAN_SAMPLE
   card.addEventListener('dragleave', () => card.classList.remove('dragging'));
   card.addEventListener('drop', (event) => { event.preventDefault(); card.classList.remove('dragging'); accept(event.dataTransfer?.files?.[0]); });
   $('.fpd-close').addEventListener('click', close);
-  addEventListener('keydown', (event) => { if (event.key === 'Escape' && !stage.hidden) close(); });
+  addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || stage.hidden) return;
+    if (viewer?.walking) syncWalk(viewer.walk(false)); else close();
+  });
   return { close, accept, get current() { return current; } };
 }
