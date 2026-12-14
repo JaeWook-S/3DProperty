@@ -94,15 +94,18 @@ function createViewer(host, url, { onReady, build = false } = {}) {
     scene.add(root);
     // 안에서 둘러보기용: 노드 이름으로 바닥(floor_*)과 문짝(door_N, door_N_panel, 손잡이)을 나누고,
     // 나머지(벽, 창, 문틀, 기둥)는 지나갈 수 없게 한다.
-    // 마감 모델은 Floor/방, Ceiling/방, door-NN/leaf, sliding-NN/glass-0 식 이름이다. 천장과 매달린 조명은 밖에서 볼 때 숨긴다.
+    // 마감 모델은 Floor/방, Ceiling/방, door-NN/leaf, sliding-NN/glass-0 식 이름인데, three.js가 이름의 '/'를 지워 sliding-NNglass-0처럼 읽힌다.
+    // 천장과 매달린 조명은 밖에서 볼 때 숨긴다.
     const label = (node) => { for (let o = node; o && o !== root; o = o.parent) if (/^(wall|window|door|floor|column|sliding|ceiling)/i.test(o.name)) return o.name.toLowerCase(); return ''; };
+    // 문 묶음 이름: door-NN, sliding-NN, door_N(생성 모델), living-balcony-door처럼 방 이름이 앞에 붙은 것(168C 마감 모델).
+    const doorKey = (node) => { for (const o of [node, node.parent]) { const m = o && /^((?:door|sliding)[-_]\d+|[a-z0-9-]+-door)/i.exec(o.name); if (m) return m[1].toLowerCase(); } return null; };
     model = { floors: [], obstacles: [], doorParts: [], ceilings: [] };
     root.traverse((node) => {
       if (!node.isMesh) return;
-      const name = (node.userData.label = label(node));
+      const name = (node.userData.label = label(node)), door = (node.userData.door = doorKey(node));
       if (name.startsWith('floor')) model.floors.push(node);
       else if (name.startsWith('ceiling') || /pendant|light panel|downlight/i.test(`${node.name} ${node.parent?.name}`)) { model.ceilings.push(node); model.obstacles.push(node); node.visible = false; }
-      else if ((name.startsWith('door') && !/frame|jamb|head/.test(name)) || /^sliding-\d+\/(glass|mullion)/.test(name)) model.doorParts.push(node);
+      else if (door && !/frame|jamb|head/i.test(`${node.parent?.name}|${node.name}`)) model.doorParts.push(node);
       else model.obstacles.push(node);
     });
     const box = new THREE.Box3().setFromObject(root);
@@ -201,7 +204,106 @@ function createViewer(host, url, { onReady, build = false } = {}) {
     const direction = new THREE.Vector3(dx / length, 0, dz / length);
     if ([0.35, 1.1].some((h) => wallDistance(new THREE.Vector3(x, walk.floorY + h, z), direction, length + BODY) < Infinity)) return true;
     const y = floorAt(nx, nz);
-    return y === null || Math.abs(y - walk.floorY) > 0.35;
+    if (y === null) {
+      // 마감 모델은 방마다 바닥이 따로라 문 아래(벽 두께)에는 바닥 면이 없다. 바로 앞에 바닥이 이어지면 문턱으로 보고 지나간다.
+      const ahead = floorAt(nx + direction.x * 0.4, nz + direction.z * 0.4);
+      return ahead === null || Math.abs(ahead - walk.floorY) > 0.35;
+    }
+    return Math.abs(y - walk.floorY) > 0.35;
+  }
+  // 문 열린 곳: 문마다 문틀(문짝 뺀 부분) 가운데에서 양쪽으로 0.5m 나간 두 지점. 바닥을 눌렀을 때 다른 방으로 가는 길을 찾는 데 쓴다.
+  function doorways() {
+    if (model.doorways) return model.doorways;
+    const groups = new Map();
+    for (const mesh of [...model.obstacles, ...model.doorParts]) {
+      const key = mesh.userData.door;
+      if (!key) continue;
+      if (!groups.has(key)) groups.set(key, { frame: new THREE.Box3(), all: new THREE.Box3() });
+      const box = new THREE.Box3().setFromObject(mesh), group = groups.get(key);
+      group.all.union(box);
+      if (!model.doorParts.includes(mesh)) group.frame.union(box);
+    }
+    model.doorways = [];
+    for (const { frame, all } of groups.values()) {
+      const box = frame.isEmpty() ? all : frame, center = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
+      const normal = size.x < size.z ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1);
+      const sides = [-1, 1].map((k) => {
+        const p = center.clone().addScaledVector(normal, 0.5 * k), y = floorAt(p.x, p.z);
+        return y === null ? null : new THREE.Vector3(p.x, y, p.z);
+      });
+      if (sides.every(Boolean)) model.doorways.push(sides);
+    }
+    return model.doorways;
+  }
+  function clearLine(a, b) {
+    const direction = new THREE.Vector3(b.x - a.x, 0, b.z - a.z), length = direction.length();
+    if (length < 1e-3) return true;
+    direction.divideScalar(length);
+    // 몸 가운데 선만 보면 문틀을 스치는 길도 트였다고 보고, 걷다가 문틀에 걸려 옆으로 밀린다. 좌우 0.15m 선까지 본다.
+    const side = new THREE.Vector3(-direction.z, 0, direction.x);
+    return [0, -0.15, 0.15].every((k) => [0.35, 1.1].every((h) => wallDistance(new THREE.Vector3(a.x + side.x * k, a.y + h, a.z + side.z * k), direction, length) === Infinity));
+  }
+  // 문 없이 트인 복도나 모퉁이를 돌아가는 길: 바닥 위 0.6m 간격 격자 중 벽과 가구에서 0.3m 넘게 떨어진 지점(모델마다 한 번 계산).
+  function gridPoints() {
+    if (model.gridPoints) return model.gridPoints;
+    const box = new THREE.Box3();
+    for (const floor of model.floors) box.expandByObject(floor);
+    const dirs = Array.from({ length: 8 }, (_, i) => new THREE.Vector3(Math.cos((i * Math.PI) / 4), 0, Math.sin((i * Math.PI) / 4)));
+    model.gridPoints = [];
+    for (let x = box.min.x + 0.3; x < box.max.x; x += 0.6) for (let z = box.min.z + 0.3; z < box.max.z; z += 0.6) {
+      const y = floorAt(x, z);
+      if (y === null) continue;
+      if (dirs.every((d) => [0.35, 1.1].every((h) => wallDistance(new THREE.Vector3(x, y + h, z), d, 0.3) === Infinity))) model.gridPoints.push(new THREE.Vector3(x, y, z));
+    }
+    return model.gridPoints;
+  }
+  // 눌린 바닥까지 곧장 갈 수 없으면 문 지점만으로 먼저 길을 찾고, 없으면 격자 지점까지 넣어 찾는다(A*, 직선 통과 여부는 모델마다 저장).
+  function routeTo(target) {
+    const start = new THREE.Vector3(camera.position.x, walk.floorY, camera.position.z);
+    if (clearLine(start, target)) return [target];
+    const doors = doorways().flat();
+    const found = search(start, target, doors, doors.length) ?? search(start, target, [...doors, ...gridPoints()], doors.length);
+    if (!found) return null;
+    // 격자를 따라 꺾이지 않게, 곧장 갈 수 있는 가장 먼 지점으로 건너뛴다.
+    const path = [];
+    for (let from = start, i = 0; i < found.length;) {
+      let j = found.length - 1;
+      while (j > i && !clearLine(from, found[j])) j -= 1;
+      path.push(found[j]); from = found[j]; i = j + 1;
+    }
+    return path;
+  }
+  function search(start, target, points, doorCount) {
+    const nodes = [start, target, ...points], count = nodes.length, grid = points.length > doorCount;
+    const cost = new Float64Array(count).fill(Infinity), prev = new Int32Array(count).fill(-1), done = new Uint8Array(count);
+    const flat = (i, j) => Math.hypot(nodes[i].x - nodes[j].x, nodes[i].z - nodes[j].z);
+    const isDoor = (i) => i >= 2 && i < 2 + doorCount;
+    model.lineCache ??= new Map();
+    const reach = (i, j) => (!grid ? Infinity : i < 2 || j < 2 ? 3 : isDoor(i) || isDoor(j) ? 1.6 : 1.3);
+    const linked = (i, j) => {
+      if (i < 2 || j < 2) return clearLine(nodes[i], nodes[j]);
+      if (isDoor(i) && isDoor(j) && (i - 2) >> 1 === (j - 2) >> 1) return true;
+      const key = i < j ? `${i},${j}` : `${j},${i}`;
+      if (!model.lineCache.has(key)) model.lineCache.set(key, clearLine(nodes[i], nodes[j]));
+      return model.lineCache.get(key);
+    };
+    cost[0] = 0;
+    for (;;) {
+      let u = -1, best = Infinity;
+      for (let i = 0; i < count; i += 1) if (!done[i] && cost[i] < Infinity && cost[i] + flat(i, 1) < best) { best = cost[i] + flat(i, 1); u = i; }
+      if (u < 0) return null;
+      if (u === 1) break;
+      done[u] = 1;
+      for (let v = 0; v < count; v += 1) {
+        if (done[v]) continue;
+        const d = flat(u, v), samePair = isDoor(u) && isDoor(v) && (u - 2) >> 1 === (v - 2) >> 1;
+        if (!samePair && d > reach(u, v)) continue;
+        if (cost[u] + d < cost[v] && linked(u, v)) { cost[v] = cost[u] + d; prev[v] = u; }
+      }
+    }
+    const path = [];
+    for (let i = 1; i !== 0; i = prev[i]) path.unshift(nodes[i]);
+    return path;
   }
   function moveBy(dx, dz) {
     const { x, z } = camera.position;
@@ -230,7 +332,9 @@ function createViewer(host, url, { onReady, build = false } = {}) {
       if (y === null) continue;
       // 시작 방향은 닫힌 문도 막힌 것으로 보고 가장 멀리 트인 쪽(거실을 가로지르는 쪽)을 본다.
       const reach = directions.map((d) => Math.min(30, wallDistance(new THREE.Vector3(x, y + 1.1, z), d, 30, [...model.obstacles, ...model.doorParts])));
-      const clear = Math.min(...reach);
+      // 소파처럼 1.1m보다 낮은 가구 안에 서지 않도록 무릎 높이(0.35m)도 본다(168C 마감 모델은 거실 소파 안에서 시작해 움직이지 못했다).
+      const knee = directions.map((d) => wallDistance(new THREE.Vector3(x, y + 0.35, z), d, 30));
+      const clear = Math.min(...reach, ...knee);
       if (!best || clear > best.clear) {
         const far = directions[reach.indexOf(Math.max(...reach))];
         best = { x, y, z, clear, yaw: Math.atan2(-far.x, -far.z) };
@@ -252,7 +356,7 @@ function createViewer(host, url, { onReady, build = false } = {}) {
       for (const ceiling of model.ceilings) ceiling.visible = true;
       sun.castShadow = false;
       hemi.intensity = 1.25;
-      walk = { floorY: spot.y, yaw: spot.yaw, pitch: -0.06, target: null, turnTo: null,
+      walk = { floorY: spot.y, yaw: spot.yaw, pitch: -0.06, path: null,
         fly: { begin: performance.now(), from: camera.position.clone(), fromQ: camera.quaternion.clone(), fromFov: camera.fov, to: new THREE.Vector3(spot.x, spot.y + EYE, spot.z) } };
       renderer.domElement.style.cursor = 'pointer';
     } else {
@@ -293,15 +397,18 @@ function createViewer(host, url, { onReady, build = false } = {}) {
     if (keys.has('ArrowLeft')) walk.yaw += 1.6 * dt;
     if (keys.has('ArrowRight')) walk.yaw -= 1.6 * dt;
     if (move.lengthSq()) {
-      walk.target = null;
+      walk.path = null;
       move.normalize().multiplyScalar(SPEED * dt);
       moveBy(move.x, move.z);
-    } else if (walk.target) {
-      const dx = walk.target.x - camera.position.x, dz = walk.target.z - camera.position.z, distance = Math.hypot(dx, dz);
-      const turn = Math.atan2(Math.sin(walk.turnTo - walk.yaw), Math.cos(walk.turnTo - walk.yaw));
-      walk.yaw += turn * Math.min(1, dt * 5);
+    } else if (walk.path?.length) {
+      const next = walk.path[0], dx = next.x - camera.position.x, dz = next.z - camera.position.z, distance = Math.hypot(dx, dz);
+      if (distance > 0.3) {
+        const turnTo = Math.atan2(-dx, -dz), turn = Math.atan2(Math.sin(turnTo - walk.yaw), Math.cos(turnTo - walk.yaw));
+        walk.yaw += turn * Math.min(1, dt * 5);
+      }
       const step = Math.min(distance, SPEED * dt);
-      if (distance < 0.05 || !moveBy((dx / distance) * step, (dz / distance) * step)) walk.target = null;
+      if (distance < 0.05) walk.path.shift();
+      else if (!moveBy((dx / distance) * step, (dz / distance) * step)) walk.path = null;
     }
     camera.quaternion.copy(walkQuaternion());
   }
@@ -317,7 +424,7 @@ function createViewer(host, url, { onReady, build = false } = {}) {
     if (drag.moved) {
       walk.yaw += (event.clientX - drag.lastX) * 0.0045;
       walk.pitch = Math.max(-1, Math.min(0.9, walk.pitch + (event.clientY - drag.lastY) * 0.0035));
-      walk.target = null;
+      walk.path = null;
     }
     drag.lastX = event.clientX; drag.lastY = event.clientY;
   });
@@ -331,8 +438,7 @@ function createViewer(host, url, { onReady, build = false } = {}) {
     ray.far = 40;
     const hit = ray.intersectObjects([...model.floors, ...model.obstacles], false)[0];
     if (!hit || !model.floors.includes(hit.object)) return;
-    walk.target = hit.point.clone();
-    walk.turnTo = Math.atan2(-(hit.point.x - camera.position.x), -(hit.point.z - camera.position.z));
+    walk.path = routeTo(hit.point.clone()) ?? [hit.point.clone()];
   });
   const WALK_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD'];
   const onKey = (event) => {
@@ -361,6 +467,28 @@ function createViewer(host, url, { onReady, build = false } = {}) {
     renderer.render(scene, camera);
   };
   loop();
+  // 개발 서버에서만: 브라우저 검사 스크립트가 방마다 걸어 들어가는지 확인할 수 있게 연다(배포 빌드에서는 빠진다).
+  if (import.meta.env.DEV) host.fpdWalkDebug = {
+    rooms: () => model?.floors.filter((m) => !/slab|foundation/.test(m.userData.label)).map((m) => {
+      // 방에서 가구와 벽에서 가장 먼 바닥 지점(사람이 실제로 누를 만한 곳)
+      const b = new THREE.Box3().setFromObject(m), dirs = Array.from({ length: 8 }, (_, i) => new THREE.Vector3(Math.cos((i * Math.PI) / 4), 0, Math.sin((i * Math.PI) / 4)));
+      let best = { label: m.userData.label, clear: -1 };
+      for (let i = 1; i < 12; i += 1) for (let j = 1; j < 12; j += 1) {
+        const x = b.min.x + ((b.max.x - b.min.x) * i) / 12, z = b.min.z + ((b.max.z - b.min.z) * j) / 12, y = floorAt(x, z, [m]);
+        if (y === null || floorAt(x, z) !== y) continue;
+        const clear = Math.min(...dirs.map((d) => Math.min(3, wallDistance(new THREE.Vector3(x, y + 0.35, z), d, 3))));
+        if (clear > best.clear) best = { label: m.userData.label, x, y, z, clear };
+      }
+      return best;
+    }),
+    route: (x, y, z) => (walk ? routeTo(new THREE.Vector3(x, y, z))?.length ?? -1 : null),
+    walkTo: (x, y, z) => { if (walk) walk.path = routeTo(new THREE.Vector3(x, y, z)) ?? [new THREE.Vector3(x, y, z)]; return walk?.path?.length ?? 0; },
+    state: () => {
+      const { x, z } = camera.position;
+      ray.set(new THREE.Vector3(x, model.top + 1, z), DOWN); ray.far = Infinity;
+      return { x, z, moving: Boolean(walk?.path?.length), room: ray.intersectObjects(model.floors, false)[0]?.object.userData.label ?? null };
+    },
+  };
   return {
     build: startBuild,
     walk: setWalking,
