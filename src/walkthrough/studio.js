@@ -200,7 +200,7 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   hero.querySelector('img').onerror=()=>{$('photo-error').hidden=false;};
   const rail=document.createElement('div');rail.id='floor-rail';rail.hidden=true;rail.setAttribute('aria-label','층 선택 목록');
   for(let n=LOCATION.maxFloor;n>=1;n--){const b=document.createElement('button');b.textContent=`${n}F`;b.dataset.floor=n;b.onclick=()=>selectFloor(n);rail.append(b);}ui.append(rail);
-  const badge=document.createElement('p');badge.id='exterior-note';badge.hidden=true;badge.textContent='창밖: 아크로 리버파크 공식 참고 사진 실제 세대 조망이 아닙니다.';ui.append(badge);
+  const badge=document.createElement('p');badge.id='exterior-note';badge.hidden=true;badge.textContent='창밖: 아크로 리버파크 공식 참고 사진';ui.append(badge);
 
   $('room-picker').append($('view-settings'));
   const warningControl=document.createElement('div');warningControl.innerHTML='<label class="placement-toggle"><input id="allow-overlap" type="checkbox" checked> 겹침 허용 경고로 확인</label><div id="placement-warnings" role="status" aria-live="polite"></div>';$('editor-tools').append(warningControl);

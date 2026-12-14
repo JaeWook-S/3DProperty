@@ -67,7 +67,7 @@ const formLabel = (form) => (form === 'basic' ? '기본형' : '확장형');
 // unitOnly: 그 타입 호수를 골랐을 때만 평면 목록에 넣는다.
 for (const model of ACRO_STRUCTURE_MODELS) {
   const definition = lazyDefinition({ dir: model.modelDir, glbName: model.glbName, unitType: model.label, label: formLabel(model.form),
-    unitOnly: true, area: { supplyM2: model.supplyM2, exclusiveM2: model.exclusiveM2 },
+    unitOnly: true, bakedLighting: !model.finished, area: { supplyM2: model.supplyM2, exclusiveM2: model.exclusiveM2 },
     duplex: model.levels > 1,
     note: `아크로리버파크 ${model.label} ${formLabel(model.form)}. 아키스케치 도면 좌표로 만든 구조${model.finished ? '에 바닥, 벽, 주방, 욕실 마감을 넣었습니다. 주방과 일부 설비 위치는 가정값입니다' : '입니다'}. 천장 ${model.ceilingM}m.${model.levels > 1 ? ' 복층이며 두 층의 외곽을 맞춰 층고 2.9m(가정)로 쌓았고 계단은 단순화했습니다.' : ''}` });
   if (definition) definitions[model.variant] = definition;

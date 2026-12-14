@@ -87,7 +87,7 @@ export function createExterior(scene,invalidate,onChange,initialLighting='day') 
     const entries=references.get(reference)||[];
     const status=entries.some(e=>e.status==='loading')?'loading':entries.some(e=>e.status==='ready')?'ready':'error';
     const label=lighting==='night'?'밤 참고 사진':lighting==='sunset'?'낮 참고 사진 저녁 촬영본 없음':'낮 참고 사진';
-    const note=overrideNote??(status==='ready'?`${VIEW_CREDIT} ${label} 실제 세대 조망이 아닙니다.`:status==='error'?'창밖 사진을 불러오지 못해 하늘 배경을 표시해요.':'창밖 참고 사진을 불러오는 중…');
+    const note=overrideNote??(status==='ready'?`${VIEW_CREDIT} ${label}`:status==='error'?'창밖 사진을 불러오지 못해 하늘 배경을 표시해요.':'창밖 참고 사진을 불러오는 중…');
     return {lighting,reference,status,custom:Boolean(overrideNote),note};
   }
   function syncReference(){

@@ -366,7 +366,8 @@ async function boot() {
     }
     collectPickMeshes();
     let batching = batchStaticMeshes(model);
-    const bakedLighting = createBakedLighting(gltf, lightingModelId(definition.unitType, definition.info.variant), {
+    // 마감 모델(12/14)은 구조 모델로 구운 조명 지도와 맞지 않아(천장이 어둡고 벽에 얼룩) 실시간 조명만 쓴다.
+    const bakedLighting = createBakedLighting(gltf, definition.bakedLighting === false ? null : lightingModelId(definition.unitType, definition.info.variant), {
       invalidate: () => { needsRender = true; },
       rebuild: () => {
         batching.restore(); guardBakedGeometry(model); batching = batchStaticMeshes(model); result.batching = batching;

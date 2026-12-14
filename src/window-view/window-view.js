@@ -38,7 +38,8 @@ export function createWindowView(hooks) {
   section.id = 'window-view';
   section.className = 'wv';
   // 12/13: 데모에서 숨긴다. 주소에 windowPhoto=1을 붙이면 보인다(테스트용).
-  section.hidden = new URLSearchParams(location.search).get('windowPhoto') !== '1';
+  const allowed = new URLSearchParams(location.search).get('windowPhoto') === '1';
+  section.hidden = !allowed;
   section.innerHTML = `
     <summary>내 360° 사진으로 창밖 바꾸기</summary>
     <label class="wv-file">360° 사진 선택 (2:1)<input id="wv-file" type="file" accept="image/*"></label>
@@ -86,6 +87,6 @@ export function createWindowView(hooks) {
   }
 
   return {
-    onMode(mode) { section.hidden = mode !== 'tour'; },
+    onMode(mode) { section.hidden = mode !== 'tour' || !allowed; },
   };
 }
