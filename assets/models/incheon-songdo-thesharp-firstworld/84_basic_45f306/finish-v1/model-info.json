@@ -12,11 +12,11 @@
   "source_boundary_repairs": [],
   "source_snapshot_kind": "catalog_map_detail_read",
   "source_project_updated_at": "2025-03-25T20:29:19.750Z",
-  "spec_sha256": "a84042b7e7adaac26ffc12af38b83065c645f233e077681cbea9514ebf215989",
+  "spec_sha256": "1983d16f37c89637d301dd01afbe933fc8c40bbac5c8b697369375913e3596df",
   "source_summary_sha256": "6bab76f4a0254328cde3aad46fbc26a95890079c397613af0450d40846ac0bfe",
   "unit_area": {
     "catalog_model_area_m2": 109.28,
-    "active_floor_polygon_union_m2": 107.49713267562609,
+    "active_floor_polygon_union_m2": 104.11582904564578,
     "all_room_polygon_sum_m2": 109.27909858396815
   },
   "bounds_m": [
@@ -54,6 +54,7 @@
       "source_area_m2": 2.9689812098354103,
       "polygon_area_m2": 2.968981,
       "ceiling_height_m": 2.6,
+      "source_room_height_m": 2.6,
       "navigable": true,
       "classification_basis": "untyped_region_with_source_door_connection",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -102,6 +103,7 @@
       "source_area_m2": 5.730844084582448,
       "polygon_area_m2": 5.730844,
       "ceiling_height_m": 2.6,
+      "source_room_height_m": 2.6,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -116,54 +118,10 @@
       "representative_point_m": [
         10.488526780499999,
         3.372521752
-      ]
-    },
-    {
-      "id": "living-fragment-01",
-      "name": "거실 부속 1",
-      "kind": "living",
-      "source_id": "08a7d710-7f4b-4438-b10c-d4286ed0e142",
-      "source_type": "NONE",
-      "source_type_code": 0,
-      "polygon_m": [
-        [
-          8.8377803,
-          1.208901036
-        ],
-        [
-          11.526807853,
-          1.200336897
-        ],
-        [
-          11.526807853,
-          2.462063663
-        ],
-        [
-          9.350245703,
-          2.46206378
-        ],
-        [
-          8.8377803,
-          2.462063809
-        ]
       ],
-      "source_area_m2": 3.3813036298764945,
-      "polygon_area_m2": 3.381304,
-      "ceiling_height_m": 2.6,
-      "navigable": true,
-      "classification_basis": "untyped_large_region_treated_as_open_floor",
-      "room_boundary_status": "catalog_model_coordinates_not_as_built",
-      "bounds_m": [
-        8.83778,
-        1.200337,
-        11.526808,
-        2.462064
-      ],
-      "bbox_width_m": 2.689028,
-      "bbox_depth_m": 1.261727,
-      "representative_point_m": [
-        10.1822940765,
-        1.8354823494999999
+      "walk_start_m": [
+        10.73,
+        3.373
       ]
     },
     {
@@ -198,6 +156,7 @@
       "source_area_m2": 7.4489800229585175,
       "polygon_area_m2": 7.44898,
       "ceiling_height_m": 2.6,
+      "source_room_height_m": 2.6,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -250,6 +209,7 @@
       "source_area_m2": 12.953592321574211,
       "polygon_area_m2": 12.953592,
       "ceiling_height_m": 2.6,
+      "source_room_height_m": 2.6,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -294,6 +254,7 @@
       "source_area_m2": 5.065210617187739,
       "polygon_area_m2": 5.065211,
       "ceiling_height_m": 2.6,
+      "source_room_height_m": 2.6,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -338,6 +299,7 @@
       "source_area_m2": 4.982341068566203,
       "polygon_area_m2": 4.982341,
       "ceiling_height_m": 2.6,
+      "source_room_height_m": 2.6,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -386,6 +348,7 @@
       "source_area_m2": 3.8033300395727156,
       "polygon_area_m2": 3.80333,
       "ceiling_height_m": 2.6,
+      "source_room_height_m": 2.6,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -438,6 +401,7 @@
       "source_area_m2": 6.638875572605253,
       "polygon_area_m2": 6.638876,
       "ceiling_height_m": 2.6,
+      "source_room_height_m": 2.6,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -486,6 +450,7 @@
       "source_area_m2": 7.491360972838282,
       "polygon_area_m2": 7.491361,
       "ceiling_height_m": 2.6,
+      "source_room_height_m": 2.6,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -542,6 +507,7 @@
       "source_area_m2": 5.797722980110049,
       "polygon_area_m2": 5.797723,
       "ceiling_height_m": 2.6,
+      "source_room_height_m": 2.6,
       "navigable": true,
       "classification_basis": "untyped_region_with_source_door_connection",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -642,6 +608,7 @@
       "source_area_m2": 37.22593148538649,
       "polygon_area_m2": 37.225931,
       "ceiling_height_m": 2.6,
+      "source_room_height_m": 2.6,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -694,6 +661,7 @@
       "source_area_m2": 4.008658665372849,
       "polygon_area_m2": 4.008659,
       "ceiling_height_m": 2.6,
+      "source_room_height_m": 2.6,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -708,24 +676,28 @@
       "representative_point_m": [
         0.6716110255,
         4.5880907925
+      ],
+      "walk_start_m": [
+        0.712,
+        4.624
       ]
     }
   ],
   "openings": [
     {
-      "id": "window-01",
+      "id": "sliding-01",
       "label": "Archisketch Sliding Window 05",
       "source_id": "3c02976d-b993-4d59-8350-3f225cae21a9",
       "source_index": 0,
-      "kind": "window",
+      "kind": "sliding",
       "axis": "x",
       "center_m": [
         5.365354181,
         10.675693774
       ],
       "width_m": 1.995,
-      "height_m": 1.75,
-      "bottom_m": 0.0003649900000000095,
+      "height_m": 2.1,
+      "bottom_m": 0.0,
       "depth_m": 0.194,
       "source_rotation_radians": 3.141592653589793,
       "source_position": {
@@ -753,36 +725,39 @@
           "balcony-02"
         ]
       ],
-      "adjustments": [],
+      "adjustments": [
+        "rule 2026-12-14: catalog Sliding Window drawn at floor level between two walkable rooms, read as a balcony sliding door; height 1.75 -> 2.10 m so a walker fits (catalog window height is not a door height)"
+      ],
       "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "source_opening_kind": "window",
       "clear_span_m": [
         1.895,
-        1.65
+        2.0
       ],
       "mesh_names": [
-        "window-01/frame-left",
-        "window-01/frame-right",
-        "window-01/frame-bottom",
-        "window-01/frame-top",
-        "window-01/glass-0",
-        "window-01/glass-1",
-        "window-01/mullion"
+        "sliding-01/frame-left",
+        "sliding-01/frame-right",
+        "sliding-01/frame-bottom",
+        "sliding-01/frame-top",
+        "sliding-01/glass-0",
+        "sliding-01/glass-1",
+        "sliding-01/mullion"
       ]
     },
     {
-      "id": "window-02",
+      "id": "sliding-02",
       "label": "Archisketch Sliding Window 05",
       "source_id": "f3354b7d-b0d5-40b4-8348-c028270d4c0b",
       "source_index": 1,
-      "kind": "window",
+      "kind": "sliding",
       "axis": "x",
       "center_m": [
         9.440007317,
         10.658481443
       ],
       "width_m": 1.995,
-      "height_m": 1.75,
-      "bottom_m": 0.0003649900000000095,
+      "height_m": 2.1,
+      "bottom_m": 0.0,
       "depth_m": 0.194,
       "source_rotation_radians": -0.008771723833696642,
       "source_position": {
@@ -810,20 +785,23 @@
           "balcony-01"
         ]
       ],
-      "adjustments": [],
+      "adjustments": [
+        "rule 2026-12-14: catalog Sliding Window drawn at floor level between two walkable rooms, read as a balcony sliding door; height 1.75 -> 2.10 m so a walker fits (catalog window height is not a door height)"
+      ],
       "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "source_opening_kind": "window",
       "clear_span_m": [
         1.895,
-        1.65
+        2.0
       ],
       "mesh_names": [
-        "window-02/frame-left",
-        "window-02/frame-right",
-        "window-02/frame-bottom",
-        "window-02/frame-top",
-        "window-02/glass-0",
-        "window-02/glass-1",
-        "window-02/mullion"
+        "sliding-02/frame-left",
+        "sliding-02/frame-right",
+        "sliding-02/frame-bottom",
+        "sliding-02/frame-top",
+        "sliding-02/glass-0",
+        "sliding-02/glass-1",
+        "sliding-02/mullion"
       ]
     },
     {
@@ -1426,14 +1404,15 @@
     "Catalog floorplans are drawn by Archisketch staff from sale brochures, not surveyed.",
     "Catalog coordinates are stored at 1/2 scale; factor verified per plan from room areas.",
     "External wall thickness is a 0.2 m outward band (builder assumption).",
-    "Untyped regions: door-connected -> utility, >= 2 m2 without door -> open floor, smaller -> solid.",
+    "Untyped regions: door-connected or window-touched -> utility, >= 2 m2 without door -> open floor, smaller -> solid; per-plan overrides may mark sealed regions solid or drop outside strips.",
+    "Floor-level catalog Sliding Windows between two walkable rooms are built as sliding doors 2.1 m high (catalog window 1.75 m leaves no head room).",
     "Window sill heights come from catalog item positions; catalog default places 1750 mm windows on the floor.",
     "Furniture, fixtures, kitchen and finishes are omitted in this structural phase."
   ],
-  "mesh_count": 363,
+  "mesh_count": 358,
   "independent_as_built_validation": false,
-  "blend_sha256": "9b621dac68487d445da1ec2526abe27c2e4b3079e557292e585b8cfd4dbbea13",
-  "glb_sha256": "1cc13a9a31e34c2347112f054a7f0255ad77733757fa3c2324d16a8f578b87fd",
+  "blend_sha256": "6cdb6cf7990a2e351175f5135dd048514773f772460d59eb16cac73bd60ffad7",
+  "glb_sha256": "82c710cc76534cacb2347dda1fc13ae6f63018fcf196b52c9a47a347fa68cb17",
   "catalog_source": {
     "source_kind": "archisketch_public_catalog_map",
     "source_map_floorplan_id": "5f448df6a79511674545f306",
@@ -1445,7 +1424,7 @@
       "area_ratio": 4.000000000000057,
       "rooms_checked": 15
     },
-    "ceiling_height_policy": "catalog wall height x2.0 = 2.6 m for every room (source walls [2600] mm after scaling)"
+    "ceiling_height_policy": "most common catalog wall height x2.0 = 2.6 m for every room (source walls [2600] mm after scaling); per-room catalog heights kept as source_room_height_m"
   },
   "builder": {
     "upstream": "/home/nas5/kinamkim/Repos/geonwoo/11_projects/cortex/3DProperty/tools/blender/build_acro168c_archisketch.py",
@@ -1477,6 +1456,7 @@
       ]
     ]
   },
+  "builder_rules": "2026-12-14",
   "finish_version": "finish-v1",
   "finish_revision": "finish-v1",
   "fixtures": [
@@ -4510,7 +4490,7 @@
       ],
       "yaw_rad": 3.141592653589793,
       "action": "preserved_structural_opening",
-      "opening_id": "window-01"
+      "opening_id": "sliding-01"
     },
     {
       "archiId": "f3354b7d-b0d5-40b4-8348-c028270d4c0b",
@@ -4527,7 +4507,7 @@
       ],
       "yaw_rad": -0.008771723833696642,
       "action": "preserved_structural_opening",
-      "opening_id": "window-02"
+      "opening_id": "sliding-02"
     },
     {
       "archiId": "7428ed78-6250-49fb-ab4d-05f2b1ad49c5",
@@ -4730,8 +4710,8 @@
         0.71
       ],
       "yaw_rad": 1.6920000000000006,
-      "action": "modeled",
-      "fixture_id": "wc-1"
+      "fixture_id": "wc-1",
+      "action": "modeled"
     },
     {
       "archiId": "ca4238a8-87d3-4da6-aef3-ae5594760a8d",
@@ -4747,8 +4727,8 @@
         0.45999999999999996
       ],
       "yaw_rad": -1.74956,
-      "action": "modeled",
-      "fixture_id": "vanity-1"
+      "fixture_id": "vanity-1",
+      "action": "modeled"
     },
     {
       "archiId": "af9c2dc1-aa3f-4427-afad-faa11a7c7413",
@@ -4764,8 +4744,8 @@
         0.71
       ],
       "yaw_rad": -1.5713600000000003,
-      "action": "modeled",
-      "fixture_id": "wc-2"
+      "fixture_id": "wc-2",
+      "action": "modeled"
     },
     {
       "archiId": "ccac9120-9947-4ca0-80aa-359a36bdd4cb",
@@ -4781,26 +4761,25 @@
         0.45999999999999996
       ],
       "yaw_rad": -1.6068200000000001,
-      "action": "modeled",
-      "fixture_id": "vanity-2"
+      "fixture_id": "vanity-2",
+      "action": "modeled"
     }
   ],
   "unused_items": [],
-  "source_glb_sha256": "3756193722272a74502745c8a85188118b8dec73115c7fe58fbb7213b4f2d86a",
-  "source_spec_sha256": "a84042b7e7adaac26ffc12af38b83065c645f233e077681cbea9514ebf215989",
-  "source_blend_sha256": "8fc4a11d36b292988a591c9524b8250ab2696666785513957dcccf837fc9fe7b",
-  "source_model_info_sha256": "f87581cc964d8eb589fda05592a15bcf6636b4fdb26411eb16c52303526642b9",
+  "source_glb_sha256": "dadf7463d24283e3f82fe6424c02d53f697e9ab4e1209c2d68b149c4d55aacd0",
+  "source_spec_sha256": "1983d16f37c89637d301dd01afbe933fc8c40bbac5c8b697369375913e3596df",
+  "source_blend_sha256": "ca2b4268ace1000a8c15560950a2b1d55464d3fce2557169395631d2ee37ff69",
+  "source_model_info_sha256": "5441c2a0daff1a26d6498b91831ddea69c9f1fd6b98008145c17151cd268d56f",
   "source_map_sha256": "6bab76f4a0254328cde3aad46fbc26a95890079c397613af0450d40846ac0bfe",
   "source_preview_sha256": "c6bc2cf4e0846cc54098510ccbce85ebc4a5794566b4511f7c9247932599b7bb",
   "app_baseline": "a608997c8ffaa8e9d4b83cb23b907b60af395ad1",
   "app_at_build": {
-    "head": "a608997c8ffaa8e9d4b83cb23b907b60af395ad1",
-    "changed_from_baseline": []
+    "head": "c47e16553555d8a487fb09c3bb18a7929e663d03",
+    "adapter": "a608997c8ffaa8e9d4b83cb23b907b60af395ad1"
   },
   "floor_finish_sources": {
     "utility-01": null,
     "bathroom-01": "F Tile A 02 col",
-    "living-fragment-01": null,
     "bedroom-01": "A wood 20200316",
     "primary": "A wood 20200316",
     "balcony-01": "F Tile A 05 col",
@@ -4842,5 +4821,17 @@
     "앱의 문 회전 및 이동 계산은 a608997 기준. 설비 개폐 미구현.",
     "거실 남쪽 긴 창 앞은 집들이 거실·식탁 구역. 현관 남쪽 서벽에 일자 소형 주방을 가정. 현관 바깥 보조실에 신발장 설치.",
     "욕실 1의 세면대는 원본 축을 유지하고 벽을 등지도록 수전과 배수구의 앞뒤를 정함."
-  ]
+  ],
+  "source_glb_path": "/home/nas5/kinamkim/Repos/geonwoo/11_projects/cortex/AisideProject/datasets/regional-complexes/complexes/incheon-songdo-thesharp-firstworld/model/84_basic_45f306/incheon-songdo-thesharp-firstworld-84_basic_45f306.glb",
+  "source_model_info_path": "/home/nas5/kinamkim/Repos/geonwoo/11_projects/cortex/AisideProject/datasets/regional-complexes/complexes/incheon-songdo-thesharp-firstworld/model/84_basic_45f306/model-info.json",
+  "refinish_32": {
+    "task": "CORTEX-REFINISH-ACRO27-REGIONAL5",
+    "prior_glb_sha256": "1ced5adf90664fe32aa0dac62426fa75c7bdcd2e1db8ca325f62c446b3a5df33",
+    "prior_commit": null,
+    "removed_rooms": [],
+    "updated_openings": [
+      "sliding-01",
+      "sliding-02"
+    ]
+  }
 }

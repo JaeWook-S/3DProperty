@@ -12,7 +12,7 @@
   "source_boundary_repairs": [],
   "source_snapshot_kind": "catalog_map_detail_read",
   "source_project_updated_at": "2025-03-27T01:40:32.507Z",
-  "spec_sha256": "0a75a0b3f5cf3c8caeba50feb738a4761fd881986d4b36a97626ba32b7633ce0",
+  "spec_sha256": "cdbb565cbb7b05a4de2083cd0e34719a15a4b9926b90186d555a7e0dc454f175",
   "source_summary_sha256": "90320af76f2277632eb392020bc910508f00c4bc1773b26fcf7f4be0a317db4b",
   "unit_area": {
     "catalog_model_area_m2": 152.77,
@@ -1524,19 +1524,19 @@
       ]
     },
     {
-      "id": "window-07",
+      "id": "sliding-07",
       "label": "Archisketch Sliding Window 04",
       "source_id": "835F8253-B454-4977-9395-C4CDCB5221DC",
       "source_index": 6,
-      "kind": "window",
+      "kind": "sliding",
       "axis": "x",
       "center_m": [
         14.633132831,
         1.305071372
       ],
       "width_m": 1.3465944765070625,
-      "height_m": 1.75,
-      "bottom_m": 0.2749999999999999,
+      "height_m": 2.1,
+      "bottom_m": 0.0,
       "depth_m": 0.194,
       "source_rotation_radians": -2.6002103531133102e-14,
       "source_position": {
@@ -1564,20 +1564,23 @@
           "bedroom-02"
         ]
       ],
-      "adjustments": [],
+      "adjustments": [
+        "override 2026-12-14: catalog Sliding Window with a 0.27 m sill is the only way into the outer room; built as a floor-level sliding door 2.10 m high"
+      ],
       "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "source_opening_kind": "window",
       "clear_span_m": [
         1.246594477,
-        1.65
+        2.0
       ],
       "mesh_names": [
-        "window-07/frame-left",
-        "window-07/frame-right",
-        "window-07/frame-bottom",
-        "window-07/frame-top",
-        "window-07/glass-0",
-        "window-07/glass-1",
-        "window-07/mullion"
+        "sliding-07/frame-left",
+        "sliding-07/frame-right",
+        "sliding-07/frame-bottom",
+        "sliding-07/frame-top",
+        "sliding-07/glass-0",
+        "sliding-07/glass-1",
+        "sliding-07/mullion"
       ]
     },
     {
@@ -2511,14 +2514,16 @@
     "Catalog floorplans are drawn by Archisketch staff from sale brochures, not surveyed.",
     "Catalog coordinates are stored at 1/2 scale; factor verified per plan from room areas.",
     "External wall thickness is a 0.2 m outward band (builder assumption).",
-    "Untyped regions: door-connected or window-touched -> utility, >= 2 m2 without door -> open floor, smaller -> solid.",
+    "Untyped regions: door-connected or window-touched -> utility, >= 2 m2 without door -> open floor, smaller -> solid; per-plan overrides may mark sealed regions solid or drop outside strips.",
+    "Floor-level catalog Sliding Windows between two walkable rooms are built as sliding doors 2.1 m high (catalog window 1.75 m leaves no head room).",
     "Window sill heights come from catalog item positions; catalog default places 1750 mm windows on the floor.",
-    "Furniture, fixtures, kitchen and finishes are omitted in this structural phase."
+    "Furniture, fixtures, kitchen and finishes are omitted in this structural phase.",
+    "Per-plan overrides (S12 12/14) seal small doorless regions as solid, add catalog doors to sealed rooms at estimated positions, and open sill windows that are the only way into an outer balcony."
   ],
-  "mesh_count": 472,
+  "mesh_count": 478,
   "independent_as_built_validation": false,
-  "blend_sha256": "1baff0d73d537cddceafdf609c0f8b841f526508f4cbe2a904446ad9c21a77b4",
-  "glb_sha256": "bb2bdf9999ce4a9c05b6a0001fcadcc6275131fe43e7151d94d44518f196d72a",
+  "blend_sha256": "fbf06e5caeb603e7f62e928a98c53a7a523741bc18ab98bf8abaf8e3e1f86ecd",
+  "glb_sha256": "83c5902a2723bb6c1aab688baa54b77d64e893879f7c18a534a5101c70ffbcc3",
   "catalog_source": {
     "source_kind": "archisketch_public_catalog_map",
     "source_map_floorplan_id": "63847af14110e714150229af",
@@ -6314,6 +6319,45 @@
         9.168099403381348
       ],
       "outside_room_m2": 0.0
+    },
+    {
+      "id": "passage-balcony-06-light",
+      "title": "천장 매입등",
+      "room_id": "balcony-06",
+      "component": "decoration",
+      "movable": false,
+      "dimension_basis": "assumed_design_dimensions_not_surveyed",
+      "archiId": null,
+      "mesh_names": [
+        "passage-balcony-06-light/rim-001",
+        "passage-balcony-06-light/cover-002"
+      ],
+      "footprints_m": [
+        [
+          14.429549217224121,
+          0.5795356631278992,
+          14.675549507141113,
+          0.8255357146263123
+        ],
+        [
+          14.445539474487305,
+          0.5955256819725037,
+          14.65955924987793,
+          0.8095456957817078
+        ]
+      ],
+      "collision_footprints_m": [],
+      "bottom_m": 2.2730000019073486,
+      "top_m": 2.296999931335449,
+      "design_note": "새 출입구로 연결된 공간의 천장등 외형. 광원 없음.",
+      "fixture_id": "passage-balcony-06-light",
+      "bounds_m": [
+        14.429549217224121,
+        0.5795356631278992,
+        14.675549507141113,
+        0.8255357146263123
+      ],
+      "outside_room_m2": 0.0
     }
   ],
   "floor_assignments": {
@@ -6361,7 +6405,7 @@
       "source": "A wood 20200316",
       "name": "Review / utility floor",
       "source_index": 3,
-      "material_index": 29,
+      "material_index": 12,
       "split": true,
       "applied": "168C / Bedroom light oak"
     },
@@ -6716,7 +6760,7 @@
       "yaw_rad": -2.6002103531133102e-14,
       "front": "N",
       "action": "preserved_structural_opening",
-      "opening_id": "window-07"
+      "opening_id": "sliding-07"
     },
     {
       "archiId": "FE2CD9A6-7F98-449B-9A08-F870182DD767",
@@ -7792,18 +7836,16 @@
       "reason": "9D83 모듈과 평면 점유가 겹치는 직교 모듈. 한 개의 코너 장으로 통합하고 이 항목은 별도 중첩하지 않음."
     }
   ],
-  "source_glb_sha256": "3c314f88f4ef090e37e37daeee560a8277485f73a1d451802f9376f06237690a",
-  "source_spec_sha256": "0a75a0b3f5cf3c8caeba50feb738a4761fd881986d4b36a97626ba32b7633ce0",
-  "source_blend_sha256": "45c7c630c5e9cb973a86010feae830397e42ad4cc0d499853326e15badf0285a",
-  "source_model_info_sha256": "770c8736f0f70428b89960605c490e41139f35356c2897419949252a385dc38b",
+  "source_glb_sha256": "4ffd535ea5c55685dcddaaffd62647ae4ae933d80edc0ee6db2690445e31ea60",
+  "source_spec_sha256": "cdbb565cbb7b05a4de2083cd0e34719a15a4b9926b90186d555a7e0dc454f175",
+  "source_blend_sha256": "63519de8af172c108fb014a64889471df7f23c244cbcb56ccc65dc7808c7ce47",
+  "source_model_info_sha256": "1e42a9152adec75b4e6e9b5ccd9e839cbc9b947c3875694a9158f6e029474e2e",
   "source_map_sha256": "90320af76f2277632eb392020bc910508f00c4bc1773b26fcf7f4be0a317db4b",
   "source_preview_sha256": "e6c902452a8d8190ef736f3b9f98b1d9d47f0342f9652d648e10aff384b805ba",
   "app_baseline": "a608997c8ffaa8e9d4b83cb23b907b60af395ad1",
   "app_at_build": {
-    "head": "65d7e85ea0b1dae4cf34bfb14ee1a7caed91df1c",
-    "changed_from_baseline": [
-      "src/walkthrough/variants.js"
-    ]
+    "head": "c47e16553555d8a487fb09c3bb18a7929e663d03",
+    "adapter": "a608997c8ffaa8e9d4b83cb23b907b60af395ad1"
   },
   "floor_finish_sources": {
     "bedroom-01": "A wood 20200316",
@@ -7896,5 +7938,25 @@
     "168C 색상 2맵만 같은 해상도로 JPEG 인코딩. 나머지 PNG는 무변경. 각 방 바닥의 원래 재질과 분리 여부를 floor_assignments에 기록.",
     "walk_start_m은 기존 대표점과 새 고정 설비 거리가 0.5m 미만일 때만 추가. 원래 대표점은 보존.",
     "욕실 1의 샤워부스에 별도 수전 항목이 없는 확장형 원본을 유지. 기본형의 수전 좌표를 전용하지 않음."
-  ]
+  ],
+  "builder_rules": "2026-12-14",
+  "source_glb_path": "/home/nas5/kinamkim/Repos/geonwoo/11_projects/cortex/AisideProject/datasets/regional-complexes/complexes/seoul-seocho-acro-river-park/model/172A_expanded_0229af/seoul-seocho-acro-river-park-172A_expanded_0229af.glb",
+  "source_model_info_path": "/home/nas5/kinamkim/Repos/geonwoo/11_projects/cortex/AisideProject/datasets/regional-complexes/complexes/seoul-seocho-acro-river-park/model/172A_expanded_0229af/model-info.json",
+  "refinish_32": {
+    "task": "CORTEX-REFINISH-ACRO27-REGIONAL5",
+    "prior_glb_sha256": "bb2bdf9999ce4a9c05b6a0001fcadcc6275131fe43e7151d94d44518f196d72a",
+    "prior_commit": "c47e16553555d8a487fb09c3bb18a7929e663d03",
+    "removed_rooms": [],
+    "updated_openings": [
+      "sliding-07"
+    ],
+    "tile_cuts": [],
+    "added_lights": [
+      "passage-balcony-06-light"
+    ],
+    "clearance_fits": [],
+    "new_access": [
+      "balcony-06"
+    ]
+  }
 }

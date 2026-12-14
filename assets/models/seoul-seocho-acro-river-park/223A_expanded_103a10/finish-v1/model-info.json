@@ -12,11 +12,11 @@
   "source_boundary_repairs": [],
   "source_snapshot_kind": "catalog_map_detail_read",
   "source_project_updated_at": "2025-03-27T01:45:23.155Z",
-  "spec_sha256": "ff4d8e9b3db27285522e42b6cbb3829f2e61d920c4db695a9560a30d9ac38b32",
+  "spec_sha256": "ce2da7ff50a52f8adfa01af9d5650f22f71333ede744cc590ec59ff62ed99e57",
   "source_summary_sha256": "0f13fa90f56c22d3570abf4db7522d517711b24d1b1e6c10e4918f64f9117546",
   "unit_area": {
     "catalog_model_area_m2": 226.89,
-    "active_floor_polygon_union_m2": 222.65665330188537,
+    "active_floor_polygon_union_m2": 219.21219046885582,
     "all_room_polygon_sum_m2": 226.88857367275762
   },
   "bounds_m": [
@@ -186,6 +186,7 @@
       "source_area_m2": 75.0166518932065,
       "polygon_area_m2": 75.016652,
       "ceiling_height_m": 2.3,
+      "source_room_height_m": 2.3,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -266,6 +267,7 @@
       "source_area_m2": 15.34992353745817,
       "polygon_area_m2": 15.349924,
       "ceiling_height_m": 2.3,
+      "source_room_height_m": 2.3,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -330,6 +332,7 @@
       "source_area_m2": 3.1984266762176676,
       "polygon_area_m2": 3.198427,
       "ceiling_height_m": 2.3,
+      "source_room_height_m": 2.3,
       "navigable": true,
       "classification_basis": "untyped_region_with_source_door_connection",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -386,6 +389,7 @@
       "source_area_m2": 1.404739800468175,
       "polygon_area_m2": 1.40474,
       "ceiling_height_m": 2.3,
+      "source_room_height_m": 2.3,
       "navigable": true,
       "classification_basis": "untyped_region_with_source_door_connection",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -438,6 +442,7 @@
       "source_area_m2": 3.530071260851424,
       "polygon_area_m2": 3.530071,
       "ceiling_height_m": 2.3,
+      "source_room_height_m": 2.3,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -498,6 +503,7 @@
       "source_area_m2": 1.79200135229956,
       "polygon_area_m2": 1.792001,
       "ceiling_height_m": 2.3,
+      "source_room_height_m": 2.3,
       "navigable": true,
       "classification_basis": "untyped_region_with_source_door_connection",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -562,6 +568,7 @@
       "source_area_m2": 2.6339158563769347,
       "polygon_area_m2": 2.633916,
       "ceiling_height_m": 2.3,
+      "source_room_height_m": 2.3,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -610,6 +617,7 @@
       "source_area_m2": 2.000262228115803,
       "polygon_area_m2": 2.000262,
       "ceiling_height_m": 2.3,
+      "source_room_height_m": 2.3,
       "navigable": true,
       "classification_basis": "untyped_region_with_source_door_connection",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -624,50 +632,6 @@
       "representative_point_m": [
         14.9776408475,
         11.6442055285
-      ]
-    },
-    {
-      "id": "bedroom-02",
-      "name": "침실 2",
-      "kind": "bedroom",
-      "source_id": "27BB9B4C-7B69-4601-83CC-C72C06380D2E",
-      "source_type": "침실",
-      "source_type_code": 4,
-      "polygon_m": [
-        [
-          15.875351231,
-          13.777300205
-        ],
-        [
-          15.875351231,
-          12.401251059
-        ],
-        [
-          15.202239864,
-          12.401251059
-        ],
-        [
-          15.202239864,
-          13.777300205
-        ]
-      ],
-      "source_area_m2": 0.926234322283023,
-      "polygon_area_m2": 0.926234,
-      "ceiling_height_m": 2.3,
-      "navigable": true,
-      "classification_basis": "source_room_type",
-      "room_boundary_status": "catalog_model_coordinates_not_as_built",
-      "bounds_m": [
-        15.20224,
-        12.401251,
-        15.875351,
-        13.7773
-      ],
-      "bbox_width_m": 0.673111,
-      "bbox_depth_m": 1.376049,
-      "representative_point_m": [
-        15.5387955475,
-        13.089275632
       ]
     },
     {
@@ -710,6 +674,7 @@
       "source_area_m2": 2.745755668450104,
       "polygon_area_m2": 2.745756,
       "ceiling_height_m": 2.3,
+      "source_room_height_m": 2.3,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -754,6 +719,7 @@
       "source_area_m2": 1.2691430621958872,
       "polygon_area_m2": 1.269143,
       "ceiling_height_m": 2.3,
+      "source_room_height_m": 2.3,
       "navigable": true,
       "classification_basis": "untyped_region_with_source_door_connection",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -826,6 +792,7 @@
       "source_area_m2": 11.572334578200119,
       "polygon_area_m2": 11.572335,
       "ceiling_height_m": 2.3,
+      "source_room_height_m": 2.3,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -886,6 +853,7 @@
       "source_area_m2": 18.020006344237476,
       "polygon_area_m2": 18.020006,
       "ceiling_height_m": 2.3,
+      "source_room_height_m": 2.3,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -938,6 +906,7 @@
       "source_area_m2": 1.6801291615010556,
       "polygon_area_m2": 1.680129,
       "ceiling_height_m": 2.3,
+      "source_room_height_m": 2.3,
       "navigable": true,
       "classification_basis": "untyped_region_with_source_door_connection",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -1030,6 +999,7 @@
       "source_area_m2": 24.12652552170034,
       "polygon_area_m2": 24.126526,
       "ceiling_height_m": 2.3,
+      "source_room_height_m": 2.6,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -1094,6 +1064,7 @@
       "source_area_m2": 6.93096926127568,
       "polygon_area_m2": 6.930969,
       "ceiling_height_m": 2.3,
+      "source_room_height_m": 2.3,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -1178,6 +1149,7 @@
       "source_area_m2": 7.621683116888783,
       "polygon_area_m2": 7.621683,
       "ceiling_height_m": 2.3,
+      "source_room_height_m": 2.3,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -1246,6 +1218,7 @@
       "source_area_m2": 5.997356371301486,
       "polygon_area_m2": 5.997356,
       "ceiling_height_m": 2.3,
+      "source_room_height_m": 2.3,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -1298,6 +1271,7 @@
       "source_area_m2": 7.475503035281552,
       "polygon_area_m2": 7.475503,
       "ceiling_height_m": 2.3,
+      "source_room_height_m": 2.3,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -1346,6 +1320,7 @@
       "source_area_m2": 3.4127240667846577,
       "polygon_area_m2": 3.412724,
       "ceiling_height_m": 2.3,
+      "source_room_height_m": 2.3,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -1360,50 +1335,6 @@
       "representative_point_m": [
         25.380416181999998,
         12.145142864499999
-      ]
-    },
-    {
-      "id": "living-fragment-02",
-      "name": "거실 부속 2",
-      "kind": "living",
-      "source_id": "A67283AF-32D7-4BE7-BB78-9856AB5C81E7",
-      "source_type": "NONE",
-      "source_type_code": 0,
-      "polygon_m": [
-        [
-          18.647049592,
-          2.340997685
-        ],
-        [
-          19.82484487,
-          2.340997685
-        ],
-        [
-          19.822365872,
-          0.200324472
-        ],
-        [
-          18.647377455,
-          0.20039595
-        ]
-      ],
-      "source_area_m2": 2.518228510771062,
-      "polygon_area_m2": 2.518229,
-      "ceiling_height_m": 2.3,
-      "navigable": true,
-      "classification_basis": "untyped_large_region_treated_as_open_floor",
-      "room_boundary_status": "catalog_model_coordinates_not_as_built",
-      "bounds_m": [
-        18.64705,
-        0.200324,
-        19.824845,
-        2.340998
-      ],
-      "bbox_width_m": 1.177795,
-      "bbox_depth_m": 2.140673,
-      "representative_point_m": [
-        19.235409467943704,
-        1.2706968175
       ]
     },
     {
@@ -1434,6 +1365,7 @@
       "source_area_m2": 1.2551558531013132,
       "polygon_area_m2": 1.255156,
       "ceiling_height_m": 2.3,
+      "source_room_height_m": 2.3,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -1538,6 +1470,7 @@
       "source_area_m2": 22.178911823344034,
       "polygon_area_m2": 22.178912,
       "ceiling_height_m": 2.3,
+      "source_room_height_m": 2.3,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -3431,14 +3364,16 @@
     "Catalog floorplans are drawn by Archisketch staff from sale brochures, not surveyed.",
     "Catalog coordinates are stored at 1/2 scale; factor verified per plan from room areas.",
     "External wall thickness is a 0.2 m outward band (builder assumption).",
-    "Untyped regions: door-connected or window-touched -> utility, >= 2 m2 without door -> open floor, smaller -> solid.",
+    "Untyped regions: door-connected or window-touched -> utility, >= 2 m2 without door -> open floor, smaller -> solid; per-plan overrides may mark sealed regions solid or drop outside strips.",
+    "Floor-level catalog Sliding Windows between two walkable rooms are built as sliding doors 2.1 m high (catalog window 1.75 m leaves no head room).",
     "Window sill heights come from catalog item positions; catalog default places 1750 mm windows on the floor.",
-    "Furniture, fixtures, kitchen and finishes are omitted in this structural phase."
+    "Furniture, fixtures, kitchen and finishes are omitted in this structural phase.",
+    "Per-plan overrides (S12 12/14) seal small doorless regions as solid, add catalog doors to sealed rooms at estimated positions, and open sill windows that are the only way into an outer balcony."
   ],
-  "mesh_count": 825,
+  "mesh_count": 823,
   "independent_as_built_validation": false,
-  "blend_sha256": "e76a5bb945e0bbdd0c3a12d05ea5db1be26fd47c41ce93557346633c5d372323",
-  "glb_sha256": "6a07ef532b90e52aab326d2516da7235301e286af40ae68b50f221c2b1ec58b5",
+  "blend_sha256": "e55eb8fda24b06670aaa93cb8716e401c259612b3aed9e1ef49550a871024ca0",
+  "glb_sha256": "43281977daac83b5ae4d479f0d602976c09d8c9ecfc60a561478994b4792b6b4",
   "catalog_source": {
     "source_kind": "archisketch_public_catalog_map",
     "source_map_floorplan_id": "63847b02230ed268d5103a10",
@@ -3450,7 +3385,7 @@
       "area_ratio": 4.000000000000001,
       "rooms_checked": 26
     },
-    "ceiling_height_policy": "catalog wall height x2.0 = 2.3 m for every room (source walls [2300] mm after scaling)"
+    "ceiling_height_policy": "most common catalog wall height x2.0 = 2.3 m for every room (source walls [2300] mm after scaling); per-room catalog heights kept as source_room_height_m"
   },
   "builder": {
     "upstream": "/home/nas5/kinamkim/Repos/geonwoo/11_projects/cortex/3DProperty/tools/blender/build_acro168c_archisketch.py",
@@ -11769,7 +11704,7 @@
       "name": "Review / utility floor",
       "source": "A wood 20200316",
       "original_index": 3,
-      "index": 29,
+      "index": 12,
       "split": true,
       "applied": "168C / Bedroom light oak"
     },
@@ -11788,14 +11723,6 @@
       "index": 3,
       "split": false,
       "applied": "168C / VR polished stone floor"
-    },
-    "bedroom-02": {
-      "name": "Review / bedroom floor",
-      "source": "마감재 2",
-      "original_index": 2,
-      "index": 2,
-      "split": false,
-      "applied": "168C / Bedroom light oak"
     },
     "balcony-02": {
       "name": "Review / balcony floor",
@@ -11833,7 +11760,7 @@
       "name": "Review / utility floor",
       "source": "A wood 20200316",
       "original_index": 3,
-      "index": 29,
+      "index": 12,
       "split": true,
       "applied": "168C / Bedroom light oak"
     },
@@ -11857,7 +11784,7 @@
       "name": "Review / storage floor",
       "source": "A wood 20200316",
       "original_index": 6,
-      "index": 30,
+      "index": 13,
       "split": true,
       "applied": "168C / Bedroom light oak"
     },
@@ -11865,7 +11792,7 @@
       "name": "Review / storage floor",
       "source": "A wood 20200316",
       "original_index": 6,
-      "index": 30,
+      "index": 13,
       "split": true,
       "applied": "168C / Bedroom light oak"
     },
@@ -11885,19 +11812,11 @@
       "split": false,
       "applied": "168C / VR polished stone floor"
     },
-    "living-fragment-02": {
-      "name": "Review / living floor",
-      "source": "마감재 2",
-      "original_index": 1,
-      "index": 1,
-      "split": false,
-      "applied": "168C / Bedroom light oak"
-    },
     "bedroom-05": {
       "name": "Review / bedroom floor",
       "source": "F Tile A 05 col",
       "original_index": 2,
-      "index": 31,
+      "index": 14,
       "split": true,
       "applied": "168C / VR polished stone floor"
     },
@@ -11959,15 +11878,13 @@
   ],
   "app_baseline": "a608997c8ffaa8e9d4b83cb23b907b60af395ad1",
   "app_at_build": {
-    "head": "65d7e85ea0b1dae4cf34bfb14ee1a7caed91df1c",
-    "changed_from_baseline": [
-      "src/walkthrough/variants.js"
-    ]
+    "head": "c47e16553555d8a487fb09c3bb18a7929e663d03",
+    "adapter": "a608997c8ffaa8e9d4b83cb23b907b60af395ad1"
   },
-  "source_glb_sha256": "3795ffc0825fa7a720a043e85c8271de841e480d85aa2ff7898ed60b97400e75",
-  "source_spec_sha256": "ff4d8e9b3db27285522e42b6cbb3829f2e61d920c4db695a9560a30d9ac38b32",
-  "source_blend_sha256": "6b698de860da9469ddc439021ab2731e440d7fec0474d58c5560ca4ba3825723",
-  "source_model_info_sha256": "3e551568e71f1e6848c4cfac7bc198ae95883a4896506a258ba7bb44c2c09fb3",
+  "source_glb_sha256": "0777c95090a62a42b6248082ae51714f21106141ab938893687e6b772786c917",
+  "source_spec_sha256": "ce2da7ff50a52f8adfa01af9d5650f22f71333ede744cc590ec59ff62ed99e57",
+  "source_blend_sha256": "8da92a1387df9dd1339d8c95f53c31f048bbaa81080657d5f8a30c4d5c5cada2",
+  "source_model_info_sha256": "7dca5f12c71d41a26a7551e9e5356a140ede9054a0de21774b7eb8082385f004",
   "source_map_sha256": "0f13fa90f56c22d3570abf4db7522d517711b24d1b1e6c10e4918f64f9117546",
   "floor_finish_sources": {
     "living-kitchen-hall": "F Wood A 01 col",
@@ -11978,7 +11895,6 @@
     "utility-03": "A wood 20200316",
     "balcony-01": "F Tile A 05 col",
     "utility-04": "마감재 2",
-    "bedroom-02": "마감재 2",
     "balcony-02": "F Tile A 05 col",
     "utility-05": "마감재 2",
     "bedroom-03": "A wood 20200316",
@@ -11990,7 +11906,6 @@
     "storage-02": "A wood 20200316",
     "bathroom-02": "F Tile A 02 col",
     "balcony-03": "F Tile A 05 col",
-    "living-fragment-02": "마감재 2",
     "bedroom-05": "F Tile A 05 col",
     "bedroom-06": "A wood 20200316"
   },
@@ -12096,5 +12011,22 @@
     "168C 원본 해상도를 유지하고 컬러 맵만 JPEG로 변환했다. 조명은 형상만 추가했다.",
     "대표점은 보존하고 고정 설비에서 0.5m 안쪽인 경우에만 별도 보행 시작점을 검토했다.",
     "구조 검토용 마감본이다. 실측과 실기기 동선 검증은 진행하지 않았다."
-  ]
+  ],
+  "builder_rules": "2026-12-14",
+  "source_glb_path": "/home/nas5/kinamkim/Repos/geonwoo/11_projects/cortex/AisideProject/datasets/regional-complexes/complexes/seoul-seocho-acro-river-park/model/223A_expanded_103a10/seoul-seocho-acro-river-park-223A_expanded_103a10.glb",
+  "source_model_info_path": "/home/nas5/kinamkim/Repos/geonwoo/11_projects/cortex/AisideProject/datasets/regional-complexes/complexes/seoul-seocho-acro-river-park/model/223A_expanded_103a10/model-info.json",
+  "refinish_32": {
+    "task": "CORTEX-REFINISH-ACRO27-REGIONAL5",
+    "prior_glb_sha256": "6a07ef532b90e52aab326d2516da7235301e286af40ae68b50f221c2b1ec58b5",
+    "prior_commit": "c47e16553555d8a487fb09c3bb18a7929e663d03",
+    "removed_rooms": [
+      "bedroom-02",
+      "living-fragment-02"
+    ],
+    "updated_openings": [],
+    "tile_cuts": [],
+    "added_lights": [],
+    "clearance_fits": [],
+    "new_access": []
+  }
 }

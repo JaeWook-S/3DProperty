@@ -131,6 +131,10 @@ test('types with one catalog layout fall back to it, and duplex types open their
   assert.equal(duplex.length, 8);
   // 12/14: 복층 8개는 마감본(finish-v1)을 연다. 구조본(catalog-duplex-v1)은 저장소에 그대로 있다.
   assert.ok(duplex.every((model) => model.finished && model.modelDir.endsWith('/finish-v1') && model.glbName.endsWith('-finish.glb')));
+  // 12/14: 앱 전용 평형 6개(145F, 168D, 211A 기본형과 확장형)도 마감본을 연다. 같은 층 보기는 구조본을 쓴다.
+  const appOnly = ACRO_STRUCTURE_MODELS.filter((model) => model.variant.endsWith('-archisketch'));
+  assert.equal(appOnly.length, 6);
+  for (const model of appOnly) assert.ok(model.finished && model.modelDir.endsWith('/finish-v1') && model.glbName.endsWith('-finish.glb'), model.variant);
 });
 
 test('floor lookup agrees with every source unit and accepts only exact floor values', () => {

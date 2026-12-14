@@ -12,7 +12,7 @@
   "source_boundary_repairs": [],
   "source_snapshot_kind": "catalog_map_detail_read",
   "source_project_updated_at": "2025-03-27T01:41:10.921Z",
-  "spec_sha256": "f37ff6c8905f3f7d0874d0b3600a41229e493a4ac3702bbd6d4e8805fbc59ad3",
+  "spec_sha256": "66a1a752876a46a1b9b5e00a7c44f6849ad904995e07c81bb8eae4a23d4f3107",
   "source_summary_sha256": "36d512477e1a45851e63dfc18d9efebad7b01003f9309dfa3c0aafab2def5f17",
   "unit_area": {
     "catalog_model_area_m2": 150.5,
@@ -2849,6 +2849,65 @@
         "sliding-27/glass-1",
         "sliding-27/mullion"
       ]
+    },
+    {
+      "id": "sliding-28",
+      "label": "ReliaBilt300 Sliding Door",
+      "source_id": "s12-added-door-01",
+      "source_index": 27,
+      "kind": "sliding",
+      "axis": "x",
+      "center_m": [
+        10.9966,
+        8.9194
+      ],
+      "width_m": 1.1,
+      "height_m": 1.977,
+      "bottom_m": 0.0,
+      "depth_m": 0.193,
+      "source_rotation_radians": 0.0,
+      "source_position": {
+        "x": 1491.8316018875748,
+        "y": 495.0,
+        "z": 2764.6434543003443
+      },
+      "source_scale": {
+        "x": 0.6128133704735376,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 1795,
+        "height": 1977,
+        "depth": 193,
+        "unit": "mm"
+      },
+      "dimension_basis": "override_added_door_copy_of_catalog_item",
+      "adjacent_room_ids": [
+        [
+          "living-kitchen-hall"
+        ],
+        [
+          "balcony-08"
+        ]
+      ],
+      "adjustments": [
+        "override 2026-12-14: the catalog draws balcony-08 in front of living-kitchen-hall with no opening (the expanded plan merges this balcony into the room); S12 added the usual balcony sliding door, catalog sliding door 1.1 m wide on the 1.90 m shared wall (estimated) (copy of catalog item 00979497-DDB9-4C9A-8BBF-A8EB21BF92E0)"
+      ],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "clear_span_m": [
+        1.0,
+        1.877
+      ],
+      "mesh_names": [
+        "sliding-28/frame-left",
+        "sliding-28/frame-right",
+        "sliding-28/frame-bottom",
+        "sliding-28/frame-top",
+        "sliding-28/glass-0",
+        "sliding-28/glass-1",
+        "sliding-28/mullion"
+      ]
     }
   ],
   "issues": [],
@@ -2865,14 +2924,16 @@
     "Catalog floorplans are drawn by Archisketch staff from sale brochures, not surveyed.",
     "Catalog coordinates are stored at 1/2 scale; factor verified per plan from room areas.",
     "External wall thickness is a 0.2 m outward band (builder assumption).",
-    "Untyped regions: door-connected or window-touched -> utility, >= 2 m2 without door -> open floor, smaller -> solid.",
+    "Untyped regions: door-connected or window-touched -> utility, >= 2 m2 without door -> open floor, smaller -> solid; per-plan overrides may mark sealed regions solid or drop outside strips.",
+    "Floor-level catalog Sliding Windows between two walkable rooms are built as sliding doors 2.1 m high (catalog window 1.75 m leaves no head room).",
     "Window sill heights come from catalog item positions; catalog default places 1750 mm windows on the floor.",
-    "Furniture, fixtures, kitchen and finishes are omitted in this structural phase."
+    "Furniture, fixtures, kitchen and finishes are omitted in this structural phase.",
+    "Per-plan overrides (S12 12/14) seal small doorless regions as solid, add catalog doors to sealed rooms at estimated positions, and open sill windows that are the only way into an outer balcony."
   ],
-  "mesh_count": 566,
+  "mesh_count": 580,
   "independent_as_built_validation": false,
-  "blend_sha256": "67dd4cb2cc45d7aac94751090418a4c0dde5a2bb64be42e9e3d772d75d4f93cf",
-  "glb_sha256": "b43a019f7cdacb51d9e63dc44a6ba27224ba7c11528dad3a4029e038e4f6ae7f",
+  "blend_sha256": "2433d150da81ff3508a7ca63e24dc1da32e9b9d6e8d58bb178d359309e7a88f5",
+  "glb_sha256": "e3063c7e37c63ff9a2f33e010f1c80f938d5e35ace33485df2aca23e42f11bd1",
   "catalog_source": {
     "source_kind": "archisketch_public_catalog_map",
     "source_map_floorplan_id": "63847af34110e71415022a1a",
@@ -4052,7 +4113,7 @@
         [
           9.80449104309082,
           7.192225456237793,
-          10.448610305786133,
+          10.446100234985352,
           8.312403678894043
         ],
         [
@@ -4156,7 +4217,7 @@
         [
           9.80449104309082,
           7.192225456237793,
-          10.448610305786133,
+          10.446100234985352,
           8.312403678894043
         ],
         [
@@ -4198,7 +4259,7 @@
       ],
       "bottom_m": 0.0,
       "top_m": 2.2920000553131104,
-      "design_note": "카탈로그 모듈 중심·회전 유지. 상판 양쪽 1.5mm, 전후 3mm 여유. 상판 878mm, 상부 마감 2292mm. 수전, 가전 세부는 설계안.",
+      "design_note": "원본 항목 위치와 방향 기준. 새 문 앞 통로를 위한 상판 돌출부 최소 조정. 모델 수치 기준.",
       "source_center_xzy_m": [
         10.126550684058303,
         7.752314498663752,
@@ -4213,10 +4274,29 @@
       "bounds_m": [
         9.80449104309082,
         7.192225456237793,
-        10.448610305786133,
+        10.446100234985352,
         8.312403678894043
       ],
-      "outside_room_m2": 0.0
+      "outside_room_m2": 0.0,
+      "fixture_id": "kitchen-1ac783",
+      "opening_fit": {
+        "fixture": "kitchen-1ac783",
+        "before_m": [
+          9.80449104309082,
+          7.192225456237793,
+          10.448610305786133,
+          8.312403678894043
+        ],
+        "after_m": [
+          9.80449104309082,
+          7.192225456237793,
+          10.446100234985352,
+          8.312403678894043
+        ],
+        "basis": "assumed_design_dimensions_not_surveyed",
+        "reason": "clear full nominal opening on both sides",
+        "opening": "sliding-28"
+      }
     },
     {
       "id": "kitchen-2f540c",
@@ -4274,7 +4354,7 @@
         [
           9.80449104309082,
           8.31672477722168,
-          10.448610305786133,
+          10.446100234985352,
           8.817867279052734
         ],
         [
@@ -4348,7 +4428,7 @@
         [
           9.80449104309082,
           8.31672477722168,
-          10.448610305786133,
+          10.446100234985352,
           8.817867279052734
         ],
         [
@@ -4366,7 +4446,7 @@
       ],
       "bottom_m": 0.0,
       "top_m": 2.2920000553131104,
-      "design_note": "카탈로그 모듈 중심·회전 유지. 상판 양쪽 1.5mm, 전후 3mm 여유. 상판 878mm, 상부 마감 2292mm. 수전, 가전 세부는 설계안.",
+      "design_note": "원본 항목 위치와 방향 기준. 새 문 앞 통로를 위한 상판 돌출부 최소 조정. 모델 수치 기준.",
       "source_center_xzy_m": [
         10.126550684058303,
         8.567296109528646,
@@ -4381,10 +4461,29 @@
       "bounds_m": [
         9.80449104309082,
         8.31672477722168,
-        10.448610305786133,
+        10.446100234985352,
         8.817867279052734
       ],
-      "outside_room_m2": 0.0
+      "outside_room_m2": 0.0,
+      "fixture_id": "kitchen-2f540c",
+      "opening_fit": {
+        "fixture": "kitchen-2f540c",
+        "before_m": [
+          9.80449104309082,
+          8.31672477722168,
+          10.448610305786133,
+          8.817867279052734
+        ],
+        "after_m": [
+          9.80449104309082,
+          8.31672477722168,
+          10.446100234985352,
+          8.817867279052734
+        ],
+        "basis": "assumed_design_dimensions_not_surveyed",
+        "reason": "clear full nominal opening on both sides",
+        "opening": "sliding-28"
+      }
     },
     {
       "id": "pax",
@@ -6904,6 +7003,84 @@
         8.26099967956543
       ],
       "outside_room_m2": 0.0
+    },
+    {
+      "id": "passage-balcony-02-light",
+      "title": "천장 매입등",
+      "room_id": "balcony-02",
+      "component": "decoration",
+      "movable": false,
+      "dimension_basis": "assumed_design_dimensions_not_surveyed",
+      "archiId": null,
+      "mesh_names": [
+        "passage-balcony-02-light/rim-001",
+        "passage-balcony-02-light/cover-002"
+      ],
+      "footprints_m": [
+        [
+          12.370807647705078,
+          9.49584674835205,
+          12.61680793762207,
+          9.741847038269043
+        ],
+        [
+          12.386797904968262,
+          9.511837005615234,
+          12.600817680358887,
+          9.72585678100586
+        ]
+      ],
+      "collision_footprints_m": [],
+      "bottom_m": 2.2730000019073486,
+      "top_m": 2.296999931335449,
+      "design_note": "새 출입구로 연결된 공간의 천장등 외형. 광원 없음.",
+      "fixture_id": "passage-balcony-02-light",
+      "bounds_m": [
+        12.370807647705078,
+        9.49584674835205,
+        12.61680793762207,
+        9.741847038269043
+      ],
+      "outside_room_m2": 0.0
+    },
+    {
+      "id": "passage-balcony-08-light",
+      "title": "천장 매입등",
+      "room_id": "balcony-08",
+      "component": "decoration",
+      "movable": false,
+      "dimension_basis": "assumed_design_dimensions_not_surveyed",
+      "archiId": null,
+      "mesh_names": [
+        "passage-balcony-08-light/rim-001",
+        "passage-balcony-08-light/cover-002"
+      ],
+      "footprints_m": [
+        [
+          10.981633186340332,
+          9.48898696899414,
+          11.227633476257324,
+          9.734986305236816
+        ],
+        [
+          10.997623443603516,
+          9.504976272583008,
+          11.21164321899414,
+          9.71899700164795
+        ]
+      ],
+      "collision_footprints_m": [],
+      "bottom_m": 2.2730000019073486,
+      "top_m": 2.296999931335449,
+      "design_note": "새 출입구로 연결된 공간의 천장등 외형. 광원 없음.",
+      "fixture_id": "passage-balcony-08-light",
+      "bounds_m": [
+        10.981633186340332,
+        9.48898696899414,
+        11.227633476257324,
+        9.734986305236816
+      ],
+      "outside_room_m2": 0.0
     }
   ],
   "source_items": [
@@ -7642,13 +7819,13 @@
   "unused_items": [],
   "app_baseline": "a608997c8ffaa8e9d4b83cb23b907b60af395ad1",
   "app_at_build": {
-    "head": "65d7e85ea0b1dae4cf34bfb14ee1a7caed91df1c",
-    "changed_from_baseline": []
+    "head": "c47e16553555d8a487fb09c3bb18a7929e663d03",
+    "adapter": "a608997c8ffaa8e9d4b83cb23b907b60af395ad1"
   },
-  "source_glb_sha256": "59d2af960b6d161e04005bbfbca4909fa107db52f2e2d33faff1e79569aea885",
-  "source_spec_sha256": "f37ff6c8905f3f7d0874d0b3600a41229e493a4ac3702bbd6d4e8805fbc59ad3",
-  "source_blend_sha256": "72773450162dd6276f7854fe9436f08a846907f18313a62a5517e587be3aadeb",
-  "source_model_info_sha256": "34fc64d7f47d9704aff1d9b43d06d8848c600fdd9b38cc1d4d09fbdfce47a663",
+  "source_glb_sha256": "4a8d78ae7bfac9e368bca768000de167f2e3557235d2085682ca923d8c278d94",
+  "source_spec_sha256": "66a1a752876a46a1b9b5e00a7c44f6849ad904995e07c81bb8eae4a23d4f3107",
+  "source_blend_sha256": "b2767dbd6118c1b898c1cbea20879014368607968caf8add1ceda4bba0b97f38",
+  "source_model_info_sha256": "21237fef5df35400a460492ba9ea46b95c3806a03cb4c207f780b8a96676b090",
   "source_map_sha256": "36d512477e1a45851e63dfc18d9efebad7b01003f9309dfa3c0aafab2def5f17",
   "floor_finish_sources": {
     "balcony-01": "F Tile A 05 col",
@@ -7776,5 +7953,64 @@
     "안방 앞 utility-03은 원본 도면의 A wood를 반영하고 기존 바닥 재질 이름은 유지했다. 다른 이름 불명 공간은 방 종류를 따랐다.",
     "168C 마감재의 원 해상도 유지. 오크와 석재 색상 맵만 JPEG로 재인코딩했다. 원본 구조의 문짝, 문틀, 벽, 창틀 및 천장 도장 유지.",
     "원본 limitations는 구조 생성 당시 기록이다. 실측 및 앱 보행 확인 전인 검토안이다."
-  ]
+  ],
+  "builder_rules": "2026-12-14",
+  "source_glb_path": "/home/nas5/kinamkim/Repos/geonwoo/11_projects/cortex/AisideProject/datasets/regional-complexes/complexes/seoul-seocho-acro-river-park/model/172B_basic_022a1a/seoul-seocho-acro-river-park-172B_basic_022a1a.glb",
+  "source_model_info_path": "/home/nas5/kinamkim/Repos/geonwoo/11_projects/cortex/AisideProject/datasets/regional-complexes/complexes/seoul-seocho-acro-river-park/model/172B_basic_022a1a/model-info.json",
+  "refinish_32": {
+    "task": "CORTEX-REFINISH-ACRO27-REGIONAL5",
+    "prior_glb_sha256": "b43a019f7cdacb51d9e63dc44a6ba27224ba7c11528dad3a4029e038e4f6ae7f",
+    "prior_commit": "c47e16553555d8a487fb09c3bb18a7929e663d03",
+    "removed_rooms": [],
+    "updated_openings": [
+      "sliding-28"
+    ],
+    "tile_cuts": [],
+    "added_lights": [
+      "passage-balcony-02-light",
+      "passage-balcony-08-light"
+    ],
+    "clearance_fits": [
+      {
+        "fixture": "kitchen-1ac783",
+        "before_m": [
+          9.80449104309082,
+          7.192225456237793,
+          10.448610305786133,
+          8.312403678894043
+        ],
+        "after_m": [
+          9.80449104309082,
+          7.192225456237793,
+          10.446100234985352,
+          8.312403678894043
+        ],
+        "basis": "assumed_design_dimensions_not_surveyed",
+        "reason": "clear full nominal opening on both sides",
+        "opening": "sliding-28"
+      },
+      {
+        "fixture": "kitchen-2f540c",
+        "before_m": [
+          9.80449104309082,
+          8.31672477722168,
+          10.448610305786133,
+          8.817867279052734
+        ],
+        "after_m": [
+          9.80449104309082,
+          8.31672477722168,
+          10.446100234985352,
+          8.817867279052734
+        ],
+        "basis": "assumed_design_dimensions_not_surveyed",
+        "reason": "clear full nominal opening on both sides",
+        "opening": "sliding-28"
+      }
+    ],
+    "new_access": [
+      "balcony-02",
+      "balcony-08"
+    ]
+  }
 }

@@ -12,7 +12,7 @@
   "source_boundary_repairs": [],
   "source_snapshot_kind": "catalog_map_detail_read",
   "source_project_updated_at": "2025-03-25T23:07:40.207Z",
-  "spec_sha256": "111c001158466d674d5fdb500c2f2fe888143a8f72dfc0a4ce4bf1bb1032593b",
+  "spec_sha256": "44db5372748df9194a0c6f140157b0f3f643c48e739111ccada1e5883636ead4",
   "source_summary_sha256": "00fd6a71bb33ae57208fea4bc2c21bc5dbdadad484a57ea486c5d20e1a1f19ba",
   "unit_area": {
     "catalog_model_area_m2": 98.48,
@@ -58,6 +58,7 @@
       "source_area_m2": 1.7873560168995857,
       "polygon_area_m2": 1.787356,
       "ceiling_height_m": 2.6,
+      "source_room_height_m": 2.6,
       "navigable": true,
       "classification_basis": "untyped_region_with_source_door_connection",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -122,6 +123,7 @@
       "source_area_m2": 5.092730495284557,
       "polygon_area_m2": 5.09273,
       "ceiling_height_m": 2.6,
+      "source_room_height_m": 2.6,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -206,6 +208,7 @@
       "source_area_m2": 21.381992748842595,
       "polygon_area_m2": 21.381993,
       "ceiling_height_m": 2.6,
+      "source_room_height_m": 2.6,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -262,6 +265,7 @@
       "source_area_m2": 4.333810741331577,
       "polygon_area_m2": 4.333811,
       "ceiling_height_m": 2.6,
+      "source_room_height_m": 2.6,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -276,6 +280,10 @@
       "representative_point_m": [
         1.0053421261500624,
         4.877304147
+      ],
+      "walk_start_m": [
+        1.1231187167111323,
+        4.922868473525846
       ]
     },
     {
@@ -430,6 +438,7 @@
       "source_area_m2": 41.78502801268685,
       "polygon_area_m2": 41.785028,
       "ceiling_height_m": 2.6,
+      "source_room_height_m": 2.6,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -482,6 +491,7 @@
       "source_area_m2": 1.5125404228131771,
       "polygon_area_m2": 1.51254,
       "ceiling_height_m": 2.6,
+      "source_room_height_m": 2.6,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -562,6 +572,7 @@
       "source_area_m2": 12.672870314240932,
       "polygon_area_m2": 12.67287,
       "ceiling_height_m": 2.6,
+      "source_room_height_m": 2.6,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -614,6 +625,7 @@
       "source_area_m2": 3.135000989346981,
       "polygon_area_m2": 3.135001,
       "ceiling_height_m": 2.6,
+      "source_room_height_m": 2.6,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -666,6 +678,7 @@
       "source_area_m2": 4.6785738453269,
       "polygon_area_m2": 4.678574,
       "ceiling_height_m": 2.6,
+      "source_room_height_m": 2.6,
       "navigable": true,
       "classification_basis": "source_room_type",
       "room_boundary_status": "catalog_model_coordinates_not_as_built",
@@ -1183,58 +1196,6 @@
       ]
     },
     {
-      "id": "door-10",
-      "label": "Archisketch 200318 door",
-      "source_id": "5afbceca-44c8-4ac9-8ac0-2b9130beeccd",
-      "source_index": 9,
-      "kind": "door",
-      "axis": "x",
-      "center_m": [
-        10.136243394,
-        2.762649874
-      ],
-      "width_m": 0.8999999999999999,
-      "height_m": 2.1,
-      "bottom_m": 0.0,
-      "depth_m": 0.29999999999999993,
-      "source_rotation_radians": 0.0035504899053324665,
-      "source_position": {
-        "x": 21761.066992427626,
-        "y": 525.0,
-        "z": 18754.30119702724
-      },
-      "source_scale": {
-        "x": 0.9999999999999999,
-        "y": 1.0,
-        "z": 0.9999999999999999
-      },
-      "source_catalog_dimensions": {
-        "width": 900,
-        "height": 2100,
-        "depth": 300,
-        "unit": "mm"
-      },
-      "dimension_basis": "catalog_item_dimensions_x_scale",
-      "adjacent_room_ids": [
-        [
-          "living-fragment-01"
-        ],
-        [
-          "living-kitchen-hall"
-        ]
-      ],
-      "adjustments": [],
-      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
-      "leaf_width_m": 0.86,
-      "leaf_height_m": 2.08,
-      "mesh_names": [
-        "door-10/jamb-left",
-        "door-10/jamb-right",
-        "door-10/head",
-        "door-10/leaf"
-      ]
-    },
-    {
       "id": "door-11",
       "label": "Archisketch 200318 door",
       "source_id": "a89b9c08-86b5-4e97-97bd-6e466c02e85c",
@@ -1389,9 +1350,68 @@
         "door-13/head",
         "door-13/leaf"
       ]
+    },
+    {
+      "id": "door-14",
+      "label": "Archisketch 200318 door",
+      "source_id": "s12-added-door-01",
+      "source_index": 13,
+      "kind": "door",
+      "axis": "x",
+      "center_m": [
+        11.54,
+        5.8
+      ],
+      "width_m": 0.9,
+      "height_m": 2.1,
+      "bottom_m": 0.0,
+      "depth_m": 0.3,
+      "source_rotation_radians": 0.0,
+      "source_position": {
+        "x": 22462.94529561705,
+        "y": 525.0,
+        "z": 20272.976260036856
+      },
+      "source_scale": {
+        "x": 1.0,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "source_catalog_dimensions": {
+        "width": 900,
+        "height": 2100,
+        "depth": 300,
+        "unit": "mm"
+      },
+      "dimension_basis": "override_added_door_copy_of_catalog_item",
+      "adjacent_room_ids": [
+        [
+          "living-kitchen-hall"
+        ],
+        [
+          "bedroom-01"
+        ]
+      ],
+      "adjustments": [
+        "override 2026-12-14: the catalog draws this wall but no door, so the room could not be entered. S12 copied catalog door d0c7b0c7-cd65-4cf4-89f4-f33f8dff90a9 here (estimated position)"
+      ],
+      "frame_allowance_status": "assumed_visual_frame_not_source_measurement",
+      "leaf_width_m": 0.86,
+      "leaf_height_m": 2.08,
+      "mesh_names": [
+        "door-14/jamb-left",
+        "door-14/jamb-right",
+        "door-14/head",
+        "door-14/leaf"
+      ]
     }
   ],
-  "issues": [],
+  "issues": [
+    {
+      "source_id": "5afbceca-44c8-4ac9-8ac0-2b9130beeccd",
+      "reason": "rule 2026-12-14: door drawn at the same position as a sliding opening; sliding kept"
+    }
+  ],
   "wall_inference": {
     "external_buffer_m": 0.2,
     "opening_cut_half_depth_m": 0.25,
@@ -1405,14 +1425,15 @@
     "Catalog floorplans are drawn by Archisketch staff from sale brochures, not surveyed.",
     "Catalog coordinates are stored at 1/2 scale; factor verified per plan from room areas.",
     "External wall thickness is a 0.2 m outward band (builder assumption).",
-    "Untyped regions: door-connected -> utility, >= 2 m2 without door -> open floor, smaller -> solid.",
+    "Untyped regions: door-connected or window-touched -> utility, >= 2 m2 without door -> open floor, smaller -> solid; per-plan overrides may mark sealed regions solid or drop outside strips.",
+    "Floor-level catalog Sliding Windows between two walkable rooms are built as sliding doors at the catalog size (1.75 m high).",
     "Window sill heights come from catalog item positions; catalog default places 1750 mm windows on the floor.",
     "Furniture, fixtures, kitchen and finishes are omitted in this structural phase."
   ],
-  "mesh_count": 417,
+  "mesh_count": 420,
   "independent_as_built_validation": false,
-  "blend_sha256": "da3715ce29c8e190ac8e7203fa9d6030f8f6a94091992568ffa8df251dbc2b42",
-  "glb_sha256": "dc8f068bc3b7aca8b39bc36f98260f3ab4a6439311b45f92cd8b130e8e316d04",
+  "blend_sha256": "48d506ca754a5a2cf81d043b3e30beeb63e9b56ff294e2d3e9984459accd8c18",
+  "glb_sha256": "4b45fe26a051788bc9cb25c2fbeac02363b1f43a1e740b34fd2311522d10b698",
   "catalog_source": {
     "source_kind": "archisketch_public_catalog_map",
     "source_map_floorplan_id": "5f4499a86b1f271243b69b6e",
@@ -1424,7 +1445,7 @@
       "area_ratio": 4.0000000000000195,
       "rooms_checked": 11
     },
-    "ceiling_height_policy": "catalog wall height x2.0 = 2.6 m for every room (source walls [2600] mm after scaling)"
+    "ceiling_height_policy": "most common catalog wall height x2.0 = 2.6 m for every room (source walls [2600] mm after scaling); per-room catalog heights kept as source_room_height_m"
   },
   "builder": {
     "upstream": "/home/nas5/kinamkim/Repos/geonwoo/11_projects/cortex/3DProperty/tools/blender/build_acro168c_archisketch.py",
@@ -1454,6 +1475,7 @@
       ]
     ]
   },
+  "builder_rules": "2026-12-14",
   "finish_version": "finish-v1",
   "finish_revision": "finish-v1",
   "fixtures": [
@@ -4927,8 +4949,8 @@
         0.29999999999999993
       ],
       "yaw_rad": 0.0035504899053324665,
-      "action": "preserved_structural_opening",
-      "opening_id": "door-10"
+      "action": "excluded",
+      "reason": "2026-12-14 구조에서 sliding-01과 중첩된 기존 door-10 제외."
     },
     {
       "archiId": "a89b9c08-86b5-4e97-97bd-6e466c02e85c",
@@ -5050,16 +5072,34 @@
       "fixture_id": "vanity-1"
     }
   ],
-  "unused_items": [],
-  "app_baseline": "a608997c8ffaa8e9d4b83cb23b907b60af395ad1",
+  "unused_items": [
+    {
+      "archiId": "5afbceca-44c8-4ac9-8ac0-2b9130beeccd",
+      "name": "Archisketch 200318 door",
+      "center_xzy_m": [
+        10.136243393621152,
+        2.762649873980765,
+        1.05
+      ],
+      "width_height_depth_m": [
+        0.8999999999999999,
+        2.1,
+        0.29999999999999993
+      ],
+      "yaw_rad": 0.0035504899053324665,
+      "action": "excluded",
+      "reason": "2026-12-14 구조에서 sliding-01과 중첩된 기존 door-10 제외."
+    }
+  ],
+  "app_baseline": "676a2cb6bb02ba941b40d0c05a90daeaa2e8949f",
   "app_at_build": {
-    "head": "a608997c8ffaa8e9d4b83cb23b907b60af395ad1",
+    "head": "676a2cb6bb02ba941b40d0c05a90daeaa2e8949f",
     "changed_from_baseline": []
   },
-  "source_glb_sha256": "f2f019a82473e51cb41a96d173313ef55d11d010d4e2417997a39e64d6232dd3",
-  "source_spec_sha256": "111c001158466d674d5fdb500c2f2fe888143a8f72dfc0a4ce4bf1bb1032593b",
-  "source_blend_sha256": "21a5717458275b7bfe8de552af934cbcd5a9a7ba3054f70f65a3e0aa98e65d1e",
-  "source_model_info_sha256": "ae336bf73263cf50682a20631d51f179ba5bfa5cf708e626630fc46aff9032a3",
+  "source_glb_sha256": "0427cc825452df89b7e577dd52648627f05a63e4a77248e400d7632be59d3b72",
+  "source_spec_sha256": "44db5372748df9194a0c6f140157b0f3f643c48e739111ccada1e5883636ead4",
+  "source_blend_sha256": "3c71935475013968d7c6d34122356cfa2a2038eec38a432f55b3e41423b9474c",
+  "source_model_info_sha256": "7a0f8795a8db206edf378f510d44f88b9c14ed0c6f4d2967d54227dacbfa1edc",
   "source_map_sha256": "00fd6a71bb33ae57208fea4bc2c21bc5dbdadad484a57ea486c5d20e1a1f19ba",
   "floor_finish_sources": {
     "utility-01": null,
@@ -5096,10 +5136,202 @@
     "원본 구조의 좌표 배율 2와 높이 2.6m 유지. 카탈로그 구조 기준이며 실측 미확인.",
     "세면대·변기 네 점의 원본 XZ 중심과 회전을 따랐다. 일괄 입력된 중심높이 0.20m 대신 설비별 설계 높이를 적용했다. 세부 폭·깊이는 벽과 시작점 여유를 고려한 가정이다.",
     "주방·냉장고·거울장·샤워·수납·등기구의 원본 항목이 없다. 도면 내부와 집들이 구역, 출입문을 기준으로 제안한 배치다. 실물 가전 및 배관 치수 미확인.",
-    "기존 밝은 오크 문과 창틀, 구조 도장 유지. 방·거실 마루와 물 사용 구역 타일은 168C 재질을 재사용했다. 원본 마감명이 없는 곳은 구조의 방 분류를 따랐다.",
+    "새 구조의 문 색상과 창틀, 구조 도장 유지. 방·거실 마루와 물 사용 구역 타일은 기존 마감 재질을 재사용했다.",
     "원본 limitations는 입력 구조 생성 시점 기록이다. 이 마감본의 추가 항목은 fixtures를 기준으로 한다.",
     "곡면 외벽은 원 구조의 분절된 꼭짓점과 바닥 삼각형을 유지했다. 곡면에 새 가구를 붙이지 않았다.",
     "북측 식탁 구역과 동측 현관 통로를 피해 서측 벽 돌출부 사이 1.10m 폭에 2구 조리기와 개수대, 하부 냉장고를 배치했다.",
-    "원본 중문 door-10과 sliding-01은 평면상 같은 개구부에 중첩된다. 두 문을 동시에 열어도 남는 너비는 50cm 미만이다. 새 설비와 무관한 기존 병목이며 문은 그대로 두었다."
-  ]
+    "새 구조에서 중첩 중문 door-10을 제거하고 침실 출입문 door-14를 추가했다. 마감은 수정된 문 위치를 따른다."
+  ],
+  "refinish": {
+    "date": "2026-12-14",
+    "previous_glb_sha256": "dc8f068bc3b7aca8b39bc36f98260f3ab4a6439311b45f92cd8b130e8e316d04",
+    "before": {
+      "swings": {
+        "sliding-01": {
+          "distance_m": 0.4400432683102115,
+          "overlap_m2": 0.0,
+          "arc_guard_m": 0.0,
+          "by_fixture_m": {
+            "kitchen-cool": 5.304313845775538,
+            "kitchen-sink": 5.078720015696587,
+            "mirror-1": 0.8732557813276085,
+            "mirror-2": 9.23273985833437,
+            "rain-1": 3.0330984623921986,
+            "rain-2": 8.762114121347622,
+            "shoe-cabinet": 0.4400432683102115,
+            "vanity-1": 0.9293254288903829,
+            "vanity-2": 9.02620365526605,
+            "wc-1": 2.4266539153485676,
+            "wc-2": 8.072205252523712
+          }
+        },
+        "sliding-02": {
+          "distance_m": 3.072795009737428,
+          "overlap_m2": 0.0,
+          "arc_guard_m": 0.0,
+          "by_fixture_m": {
+            "kitchen-cool": 4.5584889702071285,
+            "kitchen-sink": 4.730371466727987,
+            "mirror-1": 4.00844387069795,
+            "mirror-2": 8.8608866577546,
+            "rain-1": 3.072795009737428,
+            "rain-2": 7.896364661204091,
+            "shoe-cabinet": 4.47144384533295,
+            "vanity-1": 3.829286111353017,
+            "vanity-2": 8.66239022549235,
+            "wc-1": 4.061075502148497,
+            "wc-2": 8.24193558282558
+          }
+        },
+        "sliding-03": {
+          "distance_m": 3.7096213856892883,
+          "overlap_m2": 0.0,
+          "arc_guard_m": 0.0,
+          "by_fixture_m": {
+            "kitchen-cool": 6.748169473566896,
+            "kitchen-sink": 6.967380764894553,
+            "mirror-1": 5.47896405073705,
+            "mirror-2": 10.920676440198106,
+            "rain-1": 3.7096213856892883,
+            "rain-2": 9.84813175578088,
+            "shoe-cabinet": 6.07104388354168,
+            "vanity-1": 5.272814520346822,
+            "vanity-2": 10.735448650164948,
+            "wc-1": 5.052876629642906,
+            "wc-2": 10.458971699094768
+          }
+        },
+        "sliding-08": {
+          "distance_m": 0.4413340831637617,
+          "overlap_m2": 0.0,
+          "arc_guard_m": 0.0,
+          "by_fixture_m": {
+            "kitchen-cool": 1.0385112430836339,
+            "kitchen-sink": 0.4413340831637617,
+            "mirror-1": 7.7368090243640335,
+            "mirror-2": 1.6266004683306508,
+            "rain-1": 9.019269554854425,
+            "rain-2": 1.7212175816877404,
+            "shoe-cabinet": 7.301493981163564,
+            "vanity-1": 7.774990032376863,
+            "vanity-2": 1.4216519622417116,
+            "wc-1": 9.121332735407346,
+            "wc-2": 0.6345956585783681
+          }
+        },
+        "door-00": {
+          "distance_m": 0.06907327802272906,
+          "overlap_m2": 0.0,
+          "arc_guard_m": 2.408860303632023e-06,
+          "by_fixture_m": {
+            "kitchen-cool": 6.6112172864525744,
+            "kitchen-sink": 6.2518407829621205,
+            "mirror-1": 2.1951888997487443,
+            "mirror-2": 10.117961928945686,
+            "rain-1": 4.613820178440396,
+            "rain-2": 9.87005668133231,
+            "shoe-cabinet": 0.06907327802272906,
+            "vanity-1": 2.2163151557403196,
+            "vanity-2": 9.927756968245548,
+            "wc-1": 3.578757783626525,
+            "wc-2": 8.779985755188811
+          }
+        },
+        "door-11": {
+          "distance_m": 0.3412917538297178,
+          "overlap_m2": 0.0,
+          "arc_guard_m": 2.168542019039755e-06,
+          "by_fixture_m": {
+            "kitchen-cool": 0.3412917538297178,
+            "kitchen-sink": 0.7710609853610881,
+            "mirror-1": 7.978507988327027,
+            "mirror-2": 2.862400546450751,
+            "rain-1": 8.775672930100898,
+            "rain-2": 1.926648476067801,
+            "shoe-cabinet": 7.733208810336308,
+            "vanity-1": 7.962998950860615,
+            "vanity-2": 2.675761744690097,
+            "wc-1": 9.121238346083818,
+            "wc-2": 2.7136833821885
+          }
+        },
+        "door-12": {
+          "distance_m": 0.7140609143224789,
+          "overlap_m2": 0.0,
+          "arc_guard_m": 2.1685419912621826e-06,
+          "by_fixture_m": {
+            "kitchen-cool": 1.479266911617376,
+            "kitchen-sink": 1.3807609168989945,
+            "mirror-1": 8.88903960553342,
+            "mirror-2": 1.4393060575665595,
+            "rain-1": 10.096312417056836,
+            "rain-2": 0.7140609143224789,
+            "shoe-cabinet": 8.476645064475694,
+            "vanity-1": 8.919667235156268,
+            "vanity-2": 1.2221044670285348,
+            "wc-1": 10.238855241942332,
+            "wc-2": 0.8043547536072022
+          }
+        },
+        "door-13": {
+          "distance_m": 0.42816067716101464,
+          "overlap_m2": 0.0,
+          "arc_guard_m": 2.168542755573112e-06,
+          "by_fixture_m": {
+            "kitchen-cool": 6.303941814911311,
+            "kitchen-sink": 6.315037944950898,
+            "mirror-1": 0.6071677972145454,
+            "mirror-2": 10.604696908631166,
+            "rain-1": 1.0296052124554727,
+            "rain-2": 9.872907786182509,
+            "shoe-cabinet": 1.1682663298577178,
+            "vanity-1": 0.42816067716101464,
+            "vanity-2": 10.38749531809314,
+            "wc-1": 1.1284530439197817,
+            "wc-2": 9.540034916956682
+          }
+        },
+        "door-14": {
+          "distance_m": 0.9167148300038649,
+          "overlap_m2": 0.0,
+          "arc_guard_m": 2.168542530155025e-06,
+          "by_fixture_m": {
+            "kitchen-cool": 6.349969839998379,
+            "kitchen-sink": 6.423820470673652,
+            "mirror-1": 2.6975047360595203,
+            "mirror-2": 10.70150876019496,
+            "rain-1": 0.9167148300038649,
+            "rain-2": 9.862497697943065,
+            "shoe-cabinet": 3.350150564592786,
+            "vanity-1": 2.479504800909374,
+            "vanity-2": 10.49062347450464,
+            "wc-1": 2.0693883958589785,
+            "wc-2": 9.852222533635704
+          }
+        }
+      },
+      "new_sliding_clearance": {}
+    },
+    "fixture_movements": [],
+    "walk_start_changes": [
+      {
+        "room_id": "bathroom-02",
+        "before_m": [
+          1.0053421261500624,
+          4.877304147
+        ],
+        "after_m": [
+          1.1231187167111323,
+          4.922868473525846
+        ],
+        "before_clearance_m": 0.37570498254506185,
+        "after_clearance_m": 0.5019872205474638,
+        "displacement_m": 0.12628314668214372,
+        "boundary_clearance_m": 0.6720307492888677,
+        "sweep_clearance_m": 0.7545285412071425
+      }
+    ],
+    "adjusted_tile_groups": [],
+    "source_room_id_changes": {}
+  }
 }

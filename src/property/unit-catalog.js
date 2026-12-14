@@ -27,10 +27,16 @@ const structureModel = (fields) => {
   const type = typeOfModel(fields.label, fields.form);
   return Object.freeze({ ...fields, supplyM2: type?.supplyM2 ?? fields.supplyM2, exclusiveM2: type?.exclusiveM2 ?? fields.exclusiveM2 });
 };
+// 12/14: 앱 전용 평형 6개는 S12 finish-v1(바닥, 벽, 주방, 욕실 마감)을 연다. 168D 확장형은 원본 욕실 1의 두 번째
+// 변기를 세면대로 고친 판이다. 같은 층 보기(src/paired-floor, floor-five-unit.js)는 자체 바닥, 벽, 문 덧씌우기가
+// 있어 계속 구조 모델(archisketch-structure-v1)을 쓴다. 이 목록은 실내 3D에만 적용된다.
+const FINISHED_APP_UNITS = new Set(['211A_basic', '211A_expanded', '145F_basic', '145F_expanded', '168D_basic', '168D_expanded']);
 // 앱에 먼저 있던 구조 모델(층 미리보기용)과 S12가 카탈로그 도면으로 만든 46개.
 export const ACRO_STRUCTURE_MODELS = Object.freeze([
   ...['145F', '168D', '211A'].flatMap((label) => ['basic', 'expanded'].map((form) => {
-    const id = label.toLowerCase();
+    const id = label.toLowerCase(), key = `${label}_${form}`;
+    if (FINISHED_APP_UNITS.has(key)) return structureModel({ variant: `${id}-${form}-archisketch`, label, form, ceilingM: 2.6,
+      modelDir: `assets/models/seoul-seocho-acro-river-park/${key}/finish-v1`, glbName: `seoul-seocho-acro-river-park-${key}-finish.glb`, finished: true });
     return structureModel({ variant: `${id}-${form}-archisketch`, label, form, ceilingM: 2.6,
       modelDir: `assets/models/acro-river-park/${id}/archisketch-structure-v1/${form}`, glbName: `acro${id}-${form}-archisketch.glb` });
   })),
