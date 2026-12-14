@@ -37,8 +37,9 @@ const definitions = {
 // 구조 평형(아크로리버파크 호수용 52개, 지역 단지 평형)은 수가 많아서, 모델 정보와 3D 파일 주소를 그 평면을
 // 처음 열 때(load) 불러온다. 첫 화면에서 한꺼번에 받으면 시작이 느려진다.
 // 복층 평형(12/7)은 catalog-duplex-v1에 있고 모델 정보에 층별 방(levels)이 들어 있다.
-const lazyInfo = import.meta.glob(['../../assets/models/*/*/catalog-structure-v1/model-info.json', '../../assets/models/*/*/catalog-duplex-v1/model-info.json', '../../assets/models/acro-river-park/*/archisketch-structure-v1/*/model-info.json'], { import: 'default' });
-const lazyGlb = import.meta.glob(['../../assets/models/*/*/catalog-structure-v1/*.glb', '../../assets/models/*/*/catalog-duplex-v1/*.glb', '../../assets/models/acro-river-park/*/archisketch-structure-v1/*/*.glb'], { query: '?url', import: 'default' });
+// 지역 단지 마감 평형(12/14, S12 finish-v1)은 finish-v1에 있다. 단지 목록(registry.json)의 suggested_app_path가 그 폴더를 가리킨다.
+const lazyInfo = import.meta.glob(['../../assets/models/*/*/catalog-structure-v1/model-info.json', '../../assets/models/*/*/catalog-duplex-v1/model-info.json', '../../assets/models/*/*/finish-v1/model-info.json', '../../assets/models/acro-river-park/*/archisketch-structure-v1/*/model-info.json'], { import: 'default' });
+const lazyGlb = import.meta.glob(['../../assets/models/*/*/catalog-structure-v1/*.glb', '../../assets/models/*/*/catalog-duplex-v1/*.glb', '../../assets/models/*/*/finish-v1/*.glb', '../../assets/models/acro-river-park/*/archisketch-structure-v1/*/*.glb'], { query: '?url', import: 'default' });
 function lazyDefinition({ dir, glbName, unitType, ...fields }) {
   const readInfo = lazyInfo[`../../${dir}/model-info.json`], readUrl = lazyGlb[`../../${dir}/${glbName}`];
   if (!readInfo || !readUrl) return null;
@@ -78,7 +79,7 @@ for (const complex of REGIONAL_COMPLEXES) for (const unit of complex.units) {
     // 집들이 themes apply to these structure models: furniture, wall colour and floor finish.
     planKey: unit.variant, themeable: takesThemes(unit.variant),
     area: unit.supply_m2 && unit.exclusive_m2 ? { supplyM2: unit.supply_m2, exclusiveM2: unit.exclusive_m2 } : null,
-    note: `${complex.name} ${unit.title}. 카탈로그 도면 좌표로 만든 구조입니다. 천장 ${unit.ceilingM}m.` });
+    note: `${complex.name} ${unit.title}. 카탈로그 도면 좌표로 만든 구조${unit.finished ? '에 바닥, 벽, 주방, 욕실 마감을 넣었습니다. 주방과 일부 설비 위치는 가정값입니다' : '입니다'}. 천장 ${unit.ceilingM}m.` });
   if (definition) definitions[unit.variant] = definition;
 }
 export const DEFAULT_VARIANT = '112a-expanded-archisketch';
