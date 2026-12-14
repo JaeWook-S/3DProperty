@@ -99,6 +99,16 @@ html:is([data-entry-state=loading], [data-entry-state=error]) #entry-shell {
   overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
 .entry-failed, #entry-retry { display: none; }
+/* 12/13: 3D 화면을 따로 열 때 첫 화면 틀 가운데에 로딩 진행률을 보여 준다(src/walkthrough/loading-ui.js가 숫자를 올린다). */
+.entry-load { display: none; }
+[data-entry-state=loading]:is([data-entry-view=site], [data-entry-view=viewer], [data-entry-view=my-home]):not([data-entry-target=map-service]) .entry-load {
+  position: fixed; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: 6px; pointer-events: none;
+  color: #262626; font-size: 15px; font-weight: 600;
+}
+.entry-load strong { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; color: #315744; }
+.entry-load-site { display: none; }
+[data-entry-view=site] .entry-load-site { display: inline; }
+[data-entry-view=site] .entry-load-unit { display: none; }
 [data-entry-state=error] :is(.entry-content, .entry-progress, .entry-nav, .entry-action) { display: none; }
 [data-entry-state=error] .entry-failed { display: inline; }
 [data-entry-state=error] #entry-retry {

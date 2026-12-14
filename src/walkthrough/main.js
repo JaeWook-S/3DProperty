@@ -1,4 +1,5 @@
 import {completeEntry,failEntry} from '../entry-state.js';
+import { reportLoadProgress, byteProgress, showControlsGuide } from './loading-ui.js';
 import { createDialogHistory } from '../navigation/dialog-history.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -109,6 +110,8 @@ function showError(error, stage) {
 }
 
 async function boot() {
+  // 12/13: 로딩 진행률. 화면 코드 35, 모델 정보 40, 3D 파일 받기 40~75(받은 바이트), 마감 90, 첫 화면 100.
+  reportLoadProgress(35);
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
@@ -300,8 +303,10 @@ async function boot() {
     loadingStage = `fetch:${key}`;
     // 구조 평형은 모델 정보와 3D 파일 주소를 이때 불러온다. 미리 받아 둔 3D 파일이 있으면 그것을 쓴다.
     if (definition.load) await definition.load();
+    reportLoadProgress(40);
     const loader = new GLTFLoader(), prefetched = await definition.takeBuffer?.()?.catch(() => null);
-    const gltf = prefetched ? await loader.parseAsync(prefetched, THREE.LoaderUtils.extractUrlBase(definition.url)) : await loader.loadAsync(definition.url);
+    const gltf = prefetched ? await loader.parseAsync(prefetched, THREE.LoaderUtils.extractUrlBase(definition.url)) : await loader.loadAsync(definition.url, byteProgress(40, 75));
+    reportLoadProgress(75);
     definition.prepareModel?.(gltf, definition.info);
     // Regional units a theme can be applied to: walls and floors a theme can colour.
     if (definition.themeable) prepareThemeSurfaces(gltf.scene);
@@ -426,6 +431,7 @@ async function boot() {
       if (sequence !== loadSequence) return;
       loadingStage = `finish:${key}`;
       await applyFinish(next.model, fixedFinish(next.definition) ? 'original' : selected.finish);
+      reportLoadProgress(90);
       loadingStage = `activate:${key}`;
       if (sequence !== loadSequence) return;
       for (const door of next.doors) { door.setProgress(0); door.target = 0; }
@@ -752,5 +758,11 @@ async function boot() {
 boot().then(() => {
   if (!active) { failEntry(); return; }
   // Deep links settle in a microtask before revealing the completed initial view.
-  requestAnimationFrame(() => completeEntry());
+  requestAnimationFrame(() => {
+    completeEntry();reportLoadProgress(100);
+    // 12/13: 전체 보기(시점 돌리기) 화면으로 열렸으면 오른쪽 아래(Cortex AI 버튼 위)에 조작 방법을 3초 띄운다.
+    // 홈, 집들이, 가구 처리 화면이 3D를 덮고 있으면 띄우지 않는다.
+    const covered = document.body.dataset.tours || document.body.dataset.furnitureProcessing;
+    if (!covered && ['overview', 'complex'].includes(document.body.dataset.studioMode)) showControlsGuide({ bottom: '76px' });
+  });
 }).catch(error => { showError(error); failEntry(); });

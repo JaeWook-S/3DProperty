@@ -16,7 +16,7 @@ const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefine
 const frameOutline = `<div class="frame-outline" aria-hidden="true" hidden>
   <div class="frame-outline-header"><i></i><i></i></div>
   <div class="frame-outline-controls"><i></i><i></i><i></i></div>
-  <div class="frame-outline-canvas"></div>
+  <div class="frame-outline-canvas"><div class="frame-progress"><span></span><strong>0%</strong></div></div>
 </div>`;
 const NS='http://www.w3.org/2000/svg';
 export function createMapService({host,viewerBase}){
@@ -234,10 +234,30 @@ export function createMapService({host,viewerBase}){
  }
  // 스튜디오의 단지 화면(동, 층 선택과 잘라 보기)을 고른 동과 층으로 연다(entry=complex, 12/7).
  function complexViewerUrl(){const url=new URL(viewerUrl('3d'));url.searchParams.set('entry','complex');return url.href;}
+ // 12/13: 3D 화면이 알려 주는 로딩 진행률(cortex:viewer-progress)을 틀 가운데에 보여 준다. 숫자는 짧게 세어 올라가고,
+ // 다 열리면 100%를 잠깐 보인 뒤 틀을 걷는다(그동안에도 3D 화면은 바로 조작된다).
+ const frameProgress = new WeakMap();
+ function setFrameProgress(iframe, percent) {
+  const node = iframe.parentElement.querySelector('.frame-progress strong');
+  let state = frameProgress.get(iframe);
+  if (!state) frameProgress.set(iframe, state = { shown: 0, target: 0, raf: 0, hide: 0 });
+  if (percent === 0) { cancelAnimationFrame(state.raf); clearTimeout(state.hide); Object.assign(state, { shown: 0, target: 0, raf: 0 }); node.textContent = '0%'; return state; }
+  state.target = Math.max(state.target, Math.min(100, Math.round(percent)));
+  const step = () => { state.raf = 0; state.shown = Math.min(state.target, state.shown + Math.max(1, Math.ceil((state.target - state.shown) / 5))); node.textContent = `${state.shown}%`; if (state.shown < state.target) state.raf = requestAnimationFrame(step); };
+  if (!state.raf) state.raf = requestAnimationFrame(step);
+  return state;
+ }
  function setFrameLoading(iframe, busy, message = '') {
   const stage = iframe.parentElement;
   const status = stage.querySelector('.frame-status');
-  stage.querySelector('.frame-outline').hidden = !busy;
+  const outline = stage.querySelector('.frame-outline');
+  if (busy) {
+   stage.querySelector('.frame-progress span').textContent = iframe === siteFrame ? '3D 단지를 불러오고 있어요' : '3D 세대 모델을 불러오고 있어요';
+   setFrameProgress(iframe, 0); outline.classList.remove('frame-done'); outline.hidden = false;
+  } else if (!outline.hidden && !message) {
+   const state = setFrameProgress(iframe, 100); outline.classList.add('frame-done');
+   state.hide = setTimeout(() => { outline.hidden = true; outline.classList.remove('frame-done'); }, 400);
+  } else outline.hidden = true;
   iframe.setAttribute('aria-busy', String(busy));
   if (busy) iframe.setAttribute('aria-hidden', 'true');
   else iframe.removeAttribute('aria-hidden');
@@ -317,6 +337,7 @@ export function createMapService({host,viewerBase}){
  window.addEventListener('message',event=>{
   const fromSite=event.source===siteFrame.contentWindow,fromInterior=event.source===frame.contentWindow;if(event.origin!==viewerOrigin||!fromSite&&!fromInterior)return;const m=event.data;
   if(fromSite&&Number.isSafeInteger(m?.selectionRevision)){if(m.selectionRevision<siteSelectionRevision&&['cortex:selection','cortex:open-plan','cortex:open-interior'].includes(m.type))return;siteSelectionRevision=Math.max(siteSelectionRevision,m.selectionRevision);}
+  if (m?.type === 'cortex:viewer-progress' && Number.isFinite(m.percent)) { const target = fromSite ? siteFrame : frame; if (target.getAttribute('aria-busy') === 'true') setFrameProgress(target, m.percent); return; }
   if(m?.type==='cortex:viewer-ready'){if(fromSite){clearTimeout(siteTimer);siteFrameLoaded=true;setFrameLoading(siteFrame,false);siteFrame.contentWindow.postMessage({type:'cortex:selection',selection,selectionRevision:siteSelectionRevision},viewerOrigin);siteFrame.contentWindow.postMessage({type:'cortex:visibility',visible:selection.serviceView==='site'},viewerOrigin);}else{clearTimeout(viewerTimer);setFrameLoading(frame,false);frame.contentWindow.postMessage({type:'cortex:visibility',visible:selection.serviceView==='3d'},viewerOrigin);}}
   if (m?.type === 'cortex:viewer-error') {
    if (fromSite) { clearTimeout(siteTimer); siteFrameLoaded = false; }

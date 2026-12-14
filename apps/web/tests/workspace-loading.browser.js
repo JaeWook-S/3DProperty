@@ -2,7 +2,8 @@ import { test, expect } from '@playwright/test';
 
 const unit = 'locationId=acro-river-park&building=107&floor=11&unit=1104&sampleVariant=112a-basic-archisketch';
 
-test('the plan reserves its canvas while loading, exposes failures and reuses the ready plan', async ({ page }) => {
+// 12/13: 지도 앱의 평면 탭을 뺐다(da4f133). 평면 화면 코드는 데모 뒤 정리할 때 이 테스트와 함께 지운다.
+test.skip('the plan reserves its canvas while loading, exposes failures and reuses the ready plan', async ({ page }) => {
   let release;
   const pending = new Promise(resolve => { release = resolve; });
   let requests = 0;

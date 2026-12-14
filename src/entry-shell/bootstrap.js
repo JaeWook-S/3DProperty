@@ -37,6 +37,10 @@
   root.dataset.entryTarget = target;
   root.dataset.entryView = view;
   root.dataset.entryState = 'loading';
+  // 12/13: 지도 앱 안의 3D 화면이면 화면 코드를 받기 시작했다고 지도 앱 로딩 틀에 알린다(진행률 10).
+  if (window.parent !== window && ['site', 'viewer', 'my-home'].includes(view)) {
+    try { parent.postMessage({ type: 'cortex:viewer-progress', percent: 10 }, new URL(document.referrer || location.href).origin); } catch {}
+  }
 
   // Keep a retry available even if the entry module itself cannot be downloaded.
   window.addEventListener('error', event => {

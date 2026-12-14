@@ -123,3 +123,31 @@ test('regional complexes show no river or street view; the Acro tour keeps them'
     await expect(site.locator('#tour-complex')).toHaveCount(0);
   }
 });
+
+test('3D frames count their loading up to 100% and then show the controls guide for three seconds', async ({ page }) => {
+  test.setTimeout(180000);
+  await page.addInitScript(() => { window.progress = []; addEventListener('message', (e) => { if (e.data?.type === 'cortex:viewer-progress') window.progress.push(e.data.percent); }); });
+  await page.goto('/?test=1&locationId=seoul-mapo-raemian-prugio&serviceView=site');
+  const site = page.frameLocator('#site-tour-frame');
+  await expect(page.locator('#site-stage .frame-progress span')).toHaveText('3D 단지를 불러오고 있어요');
+  await expect(site.locator('body')).toHaveAttribute('data-load-state', 'ready', { timeout: 90000 });
+  const values = await page.evaluate(() => window.progress);
+  expect(values.length).toBeGreaterThanOrEqual(3);
+  expect(values).toEqual([...values].sort((a, b) => a - b));
+  expect(values.at(-1)).toBe(100);
+  await expect(page.locator('#site-stage .frame-outline')).toBeHidden();
+  const guide = site.locator('.controls-guide');
+  await expect(guide).toBeVisible();
+  await expect(guide).toContainText('왼쪽 드래그');
+  await expect(guide).toHaveCount(0, { timeout: 8000 });
+  // The interior counts the model download too; its guide closes on X.
+  await page.evaluate(() => { window.progress = []; });
+  await page.goto('/?test=1&locationId=acro-river-park&building=104&floor=16&unit=1604&serviceView=3d');
+  await expect(page.locator('#viewer-stage .frame-progress span')).toHaveText('3D 세대 모델을 불러오고 있어요');
+  const viewer = page.frameLocator('#service-viewer');
+  await expect(viewer.locator('body')).toHaveAttribute('data-load-state', 'ready', { timeout: 90000 });
+  await expect.poll(() => page.evaluate(() => window.progress.at(-1))).toBe(100);
+  await expect(viewer.locator('.controls-guide')).toBeVisible();
+  await viewer.locator('.controls-guide .cg-close').click();
+  await expect(viewer.locator('.controls-guide')).toHaveCount(0);
+});

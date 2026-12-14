@@ -97,6 +97,14 @@ body:has(#map-service){background:var(--bg);font-family:'Pretendard Variable',Pr
   display: grid; background: #fff; pointer-events: none;
 }
 .frame-outline[hidden] { display: none; }
+/* 12/13: 3D 로딩 진행률. 다 열리면(frame-done) 100%를 잠깐 보인 뒤 사라진다. */
+.frame-outline-canvas { display: grid; place-items: center; }
+.frame-progress { display: grid; justify-items: center; gap: 6px; color: #262626; font-size: 15px; font-weight: 600; text-align: center; }
+.frame-progress::before { content: ''; width: 34px; height: 34px; margin-bottom: 6px; border-radius: 50%; border: 3px solid #e6e4e1; border-top-color: #315744; animation: frame-spin .9s linear infinite; }
+.frame-progress strong { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; color: #315744; }
+@keyframes frame-spin { to { transform: rotate(360deg); } }
+.frame-outline.frame-done { opacity: 0; transition: opacity .3s ease .1s; }
+@media (prefers-reduced-motion: reduce) { .frame-progress::before { animation: none; } }
 #site-stage .frame-outline {
   grid-template: "header" 72px "canvas" minmax(0, 1fr) "controls" 126px / minmax(0, 1fr);
 }

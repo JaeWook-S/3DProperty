@@ -1,0 +1,24 @@
+/* 3D 화면 로딩 진행률과 조작 방법 안내(12/13). */
+.load-progress{display:grid;justify-items:center;gap:6px;text-align:center;color:#262626;font-size:15px;font-weight:600;line-height:1.4}
+.load-progress strong{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;color:#315744}
+.load-progress::before{content:'';width:34px;height:34px;border-radius:50%;border:3px solid #e6e4e1;border-top-color:#315744;animation:load-spin .9s linear infinite;margin-bottom:6px}
+@keyframes load-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.load-progress::before{animation:none}}
+
+.controls-guide{position:fixed;right:var(--cg-right,24px);bottom:var(--cg-bottom,24px);z-index:40;width:min(340px,calc(100vw - 32px));box-sizing:border-box;padding:14px 16px 12px;border-radius:14px;background:#fffffff5;box-shadow:0 10px 32px #00000024;color:#262626;font-size:12px;transition:opacity .25s ease,transform .25s ease;animation:cg-in .25s ease}
+.controls-guide.cg-in-host{position:absolute}
+.controls-guide.cg-leaving{opacity:0;transform:translateY(8px);pointer-events:none}
+@keyframes cg-in{from{opacity:0;transform:translateY(8px)}}
+.controls-guide .cg-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}
+.controls-guide .cg-head strong{font-size:14px}
+.controls-guide .cg-close{border:0;background:transparent;font-size:20px;line-height:1;padding:2px 6px;color:#444;cursor:pointer}
+.controls-guide ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.controls-guide li{display:grid;justify-items:center;gap:3px;padding:10px 4px 8px;border-radius:10px;background:#f4f3f1;text-align:center}
+.controls-guide svg{width:34px;height:34px;margin-bottom:4px}
+.controls-guide .cg-body{fill:#fff;stroke:#8d8a86;stroke-width:1.2}
+.controls-guide .cg-line{fill:none;stroke:#8d8a86;stroke-width:1.2;stroke-linecap:round}
+.controls-guide .cg-on{fill:#315744}
+.controls-guide b{font-size:12px;font-weight:700}
+.controls-guide span{font-size:11px;color:#5f5c58}
+.controls-guide p{margin:8px 2px 0;font-size:11px;color:#6b6864;line-height:1.5}
+@media (prefers-reduced-motion:reduce){.controls-guide{animation:none;transition:none}}
