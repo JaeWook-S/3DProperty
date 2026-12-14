@@ -14,6 +14,7 @@ import './location.css';
 import { installFloorControl } from './floor-control.js';
 import { readSelection, writeSelection } from '../property/service-selection.js';
 import {lookupUnit,getUnitModelVariants,variantForUnit} from '../property/unit-catalog.js';
+import { regionalSite } from '../property/regional-complexes.js';
 import {layoutScope,layoutStorageKey,createUnitLayoutState} from '../property/unit-layout-state.js';
 import './workspace.css';
 import { isTouchFirst } from '../mobile/touch-walk-controls.js';
@@ -266,7 +267,23 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
   const raycaster=new THREE.Raycaster();
   const current=()=>getActive();
   const unitBounds=()=>current().definition.info.bounds_m || [-.2,0,13.7,10.2];
+  // 12/15: 창밖에 그 단지의 동 배치와 주변(OSM)을 고른 동과 층 기준으로 둔다(location.js setSite).
+  let windowSiteRequest=0;
+  async function syncWindowSite(){
+    const definition=current()?.definition,request=++windowSiteRequest;if(!definition)return;
+    // windowSite=0이면 예전 참고 사진 창밖을 쓴다(테스트, 느린 기기용).
+    if(new URLSearchParams(location.search).get('windowSite')==='0'){exterior.clearSite();return;}
+    try{
+      const data=definition.regional?await regionalSite(definition.regional):{site:null,surroundings:null};
+      if(request!==windowSiteRequest)return;
+      if(definition.regional&&!data?.site){exterior.clearSite();return;}
+      const here=definition.regional?serviceSelection.locationId===definition.regional:serviceSelection.locationId==='acro-river-park';
+      exterior.setSite(data.site,data.surroundings,{unitType:definition.unitType,info:definition.info,
+        building:here?serviceSelection.building:null,floor:here?serviceSelection.floor:null,unit:here?serviceSelection.unit:null});
+    }catch(error){if(request===windowSiteRequest){console.warn('창밖 단지 풍경을 만들지 못했어요',error);exterior.clearSite();}}
+  }
   function syncModelUI(){
+    void syncWindowSite();
     restrictVariants();
     serviceSelection.sampleVariant=current().key;
     notifySelection();

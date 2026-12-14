@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { createComplexContext } from './complex-context.js';
 import site from '../../assets/location/acro-river-park/site-context.json';
+import { createFacade, facadeMaterial, shellGeometry, signedArea, sitePalette } from './site-facade.js';
+import { createSiteSurroundings } from './site-surroundings.js';
+import { FIVE_UNIT_LAYOUT, fiveUnitSitePlacement } from './floor-five-unit.js';
 
 export const LOCATION = {
   name: '아크로 리버파크', address: '서울 서초구 신반포로15길 19',
@@ -57,6 +60,7 @@ const VIEWS={
 };
 const TINT={day:0xffffff,sunset:0xffc9a6,night:0xffffff};
 const VIEW_CREDIT='창밖: 한강 사진(Unsplash Yujin Seo, Ethan Brooke), 단지 사진(ACRO 공식)';
+const SITE_VIEW_CREDIT='창밖: 단지 동 배치와 주변 건물, 강, 녹지(OpenStreetMap)';
 
 // Opaque in the middle, fading to the sides and top so the photo melts into the gradient.
 function edgeFade(){
@@ -75,9 +79,92 @@ function gradient(stops){
   const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;return texture;
 }
 
+// 12/15: 창밖 단지 풍경. 세대를 고른 동과 층에 놓고, 단지 동 배치(OSM)와 주변 건물, 강, 녹지, 도로를 세대 좌표로
+// 옮겨 창밖에 그린다. 아크로리버파크 100동 1~5호 라인은 같은 층 배치(floor-five-unit-layout.json)로 놓고, 나머지는
+// 고른 동(없으면 첫 동)의 긴 면이 남쪽을 보도록 창이 가장 많은 면을 맞춘다(근사). 세대가 든 동은 그리지 않는다.
+function buildingFront(points){
+  const n=points.length,cx=points.reduce((s,p)=>s+p[0],0)/n,cz=points.reduce((s,p)=>s+p[1],0)/n;
+  let xx=0,xz=0,zz=0;for(const [x,z] of points){const dx=x-cx,dz=z-cz;xx+=dx*dx;xz+=dx*dz;zz+=dz*dz;}
+  const angle=.5*Math.atan2(2*xz,xx-zz);let nx=-Math.sin(angle),nz=Math.cos(angle);
+  if(nz<0||(Math.abs(nz)<1e-6&&nx<0)){nx=-nx;nz=-nz;}// 사이트 좌표의 z는 남쪽
+  return {center:[cx,cz],normal:[nx,nz]};
+}
+function unitFront(info={}){
+  const [x0,z0,x1,z1]=info.bounds_m??[0,0,14,9],score={minX:0,maxX:0,minZ:0,maxZ:0};
+  for(const o of info.openings??[]){
+    if(!['window','sliding'].includes(o.kind)||!Array.isArray(o.center_m))continue;
+    const [x,z]=o.center_m,w=o.width_m??1;
+    if(Math.abs(x-x0)<1.2)score.minX+=w;if(Math.abs(x-x1)<1.2)score.maxX+=w;if(Math.abs(z-z0)<1.2)score.minZ+=w;if(Math.abs(z-z1)<1.2)score.maxZ+=w;
+  }
+  const side=Object.keys(score).reduce((a,k)=>score[k]>score[a]?k:a,'maxZ');
+  return {front:{minX:[-1,0],maxX:[1,0],minZ:[0,-1],maxZ:[0,1]}[side],center:[(x0+x1)/2,(z0+z1)/2]};
+}
+export function unitSitePlacement(context,{unitType,info,building,floor,unit}={}){
+  const records=context.buildings.filter(b=>b.parts?.length),acro=!context.slug,type=String(unitType??'').toLowerCase();
+  let record=records.find(b=>b.id===String(building??''))??null,placement=null,exact=false;
+  if(acro&&(!record||record.id==='100')){
+    const line=Number(unit)%100,candidates=FIVE_UNIT_LAYOUT.units.filter(u=>u.type===type);
+    const chosen=candidates.find(u=>Number(u.id)%100===line)??(!unit?candidates[0]:null);
+    if(chosen){const p=fiveUnitSitePlacement(chosen);placement={translation:p.translation,rotationYRadians:p.rotationYRadians};record=records.find(b=>b.id==='100');exact=true;}
+  }
+  record??=records.find(b=>b.selectable!==false&&(b.role??'residential')==='residential')??records[0];
+  if(!placement){
+    const part=record.parts.reduce((a,b)=>Math.abs(signedArea(b.footprint_m))>Math.abs(signedArea(a.footprint_m))?b:a);
+    const {center,normal}=buildingFront(part.footprint_m),{front,center:c}=unitFront(info);
+    const angle=Math.atan2(normal[0],normal[1])-Math.atan2(front[0],front[1]),cos=Math.cos(angle),sin=Math.sin(angle);
+    placement={translation:[center[0]-(c[0]*cos+c[1]*sin),0,center[1]-(-c[0]*sin+c[1]*cos)],rotationYRadians:angle};
+  }
+  const levels=record.levels??Math.max(1,Math.round(record.height_m/3)),wanted=Number(floor);
+  const level=Number.isInteger(wanted)&&wanted>=1&&wanted<=levels?wanted:exact?Math.min(10,levels):Math.max(2,Math.round(levels*.5));
+  return {placement,elevation:(level-1)*record.height_m/levels,buildingId:record.id,floor:level,exact};
+}
+function createSiteWindowView(parent,invalidate,onChange){
+  const root=new THREE.Group();root.name='Window view complex OSM massing and mapped surroundings';root.matrixAutoUpdate=false;root.visible=false;parent.add(root);
+  const built=new Map();let active=null,state=null;
+  function build(context,surroundings){
+    const group=new THREE.Group();root.add(group);
+    const palette=sitePalette(context),xs=context.site_boundary_m.map(p=>p[0]),zs=context.site_boundary_m.map(p=>p[1]);
+    const base=new THREE.Mesh(new THREE.PlaneGeometry(4200,4000),new THREE.MeshStandardMaterial({color:0x84837c,roughness:.95}));
+    base.rotation.x=-Math.PI/2;base.position.set((Math.min(...xs)+Math.max(...xs))/2,-.2,(Math.min(...zs)+Math.max(...zs))/2);group.add(base);
+    const shell=facadeMaterial(palette,{emissive:0x000000}),slab=new THREE.MeshStandardMaterial({color:palette.wall,roughness:.72}),roof=facadeMaterial(palette,{side:THREE.DoubleSide});
+    const towers=new Map();
+    context.buildings.forEach((record,index)=>{
+      if(!record.parts?.length)return;
+      const seed=(index*37)%97,storey=record.height_m/record.levels,tower=new THREE.Group();tower.name=`${record.title??record.id} window view massing`;
+      for(const part of record.parts)tower.add(new THREE.Mesh(shellGeometry(part,storey,palette,seed,null),shell));
+      tower.add(createFacade(record,{slab:slab.clone(),roof:roof.clone()},palette,seed));
+      group.add(tower);towers.set(record.id,tower);
+    });
+    const around=createSiteSurroundings(group,context,invalidate,surroundings);
+    const entry={group,towers,around,ready:false};
+    around.ready.then(()=>{entry.ready=true;if(active===entry)refreshDetail();onChange();invalidate();},()=>{onChange();});
+    group.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
+    return entry;
+  }
+  function refreshDetail(){if(active&&state)active.around.updateDetail(new THREE.Vector3(...state.unitSite));}
+  return {
+    set(context,surroundings,selection){
+      const key=context.slug??'acro-river-park';
+      if(!built.has(key))built.set(key,build(context,surroundings));
+      active=built.get(key);
+      const result=unitSitePlacement(context,selection),{translation,rotationYRadians}=result.placement;
+      for(const [id,entry] of built)entry.group.visible=entry===active;
+      for(const [id,tower] of active.towers)tower.visible=id!==result.buildingId;
+      const place=new THREE.Matrix4().compose(new THREE.Vector3(translation[0],result.elevation,translation[2]),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),rotationYRadians),new THREE.Vector3(1,1,1));
+      const [x0,z0,x1,z1]=selection.info?.bounds_m??[0,0,14,9],unitSite=new THREE.Vector3((x0+x1)/2,1.6,(z0+z1)/2).applyMatrix4(place);
+      root.matrix.copy(place).invert();root.matrixWorldNeedsUpdate=true;root.visible=true;
+      state={site:key,...result,unitSite:unitSite.toArray()};refreshDetail();onChange();invalidate();return state;
+    },
+    clear(){root.visible=false;active=null;state=null;onChange();invalidate();},
+    get active(){return Boolean(active?.ready&&root.visible);},
+    inspect:()=>state&&{...state,ready:Boolean(active?.ready)},
+  };
+}
+
 export function createExterior(scene,invalidate,onChange,initialLighting='day') {
   const group=new THREE.Group();group.name='Uncalibrated exterior window views';scene.add(group);
   const view=new THREE.Group();view.name='Window view photographs';group.add(view);
+  const siteView=createSiteWindowView(group,invalidate,()=>syncReference());
   const loader=new THREE.TextureLoader();loader.setCrossOrigin('anonymous');
   const fade=edgeFade(),references=new Map(),domes={};
   let lighting=initialLighting,reference=initialLighting==='night'?'night':'day',overrideNote=null;
@@ -87,13 +174,14 @@ export function createExterior(scene,invalidate,onChange,initialLighting='day') 
     const entries=references.get(reference)||[];
     const status=entries.some(e=>e.status==='loading')?'loading':entries.some(e=>e.status==='ready')?'ready':'error';
     const label=lighting==='night'?'밤 참고 사진':lighting==='sunset'?'낮 참고 사진 저녁 촬영본 없음':'낮 참고 사진';
+    if(siteView?.active&&!overrideNote)return {lighting,reference,status:'ready',custom:false,site:siteView.inspect(),note:SITE_VIEW_CREDIT};
     const note=overrideNote??(status==='ready'?`${VIEW_CREDIT} ${label}`:status==='error'?'창밖 사진을 불러오지 못해 하늘 배경을 표시해요.':'창밖 참고 사진을 불러오는 중…');
     return {lighting,reference,status,custom:Boolean(overrideNote),note};
   }
   function syncReference(){
     view.visible=!overrideNote;
     for(const [key,entries] of references)for(const entry of entries){
-      entry.mesh.visible=key===reference&&entry.status==='ready';
+      entry.mesh.visible=key===reference&&entry.status==='ready'&&!siteView?.active;
       entry.mesh.material.color.setHex(TINT[lighting]??0xffffff);
     }
     domes[reference]??=gradient(VIEWS[reference].sky);
@@ -133,6 +221,9 @@ export function createExterior(scene,invalidate,onChange,initialLighting='day') 
   box([.12,2.6,1.9],[4.8,1.3,1.46],wall);
   group.visible=false;setLighting(initialLighting);
   return {group,photo:view,setLighting,referenceState,credit:VIEW_CREDIT,
+    // context: 단지 site-context(없으면 아크로리버파크), surroundings: 지역 단지는 미리 받은 주변 정보(아크로는 null이면 받는다).
+    setSite(context,surroundings,selection){return siteView.set(context??site,surroundings,selection);},
+    clearSite(){siteView.clear();},
     setReferenceOverride(note=null){overrideNote=note;syncReference();},
     setUnit(unitType){for(const o of group.children)if(o.userData.unitType)o.visible=o.userData.unitType===unitType;}};
 }

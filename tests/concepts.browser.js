@@ -234,7 +234,7 @@ test.describe('desktop walk', () => {
   test('window: the official photo is the main view; an own 360° photo can replace it and be turned back', async ({ page }) => {
     test.setTimeout(240000);
     await page.setViewportSize({ width: 1280, height: 800 });
-    await openUnit(page, undefined, '&windowPhoto=1'); // 12/13: 360° 사진은 데모에서 숨김
+    await openUnit(page, undefined, '&windowPhoto=1&windowSite=0'); // 12/13: 360° 사진은 데모에서 숨김, 12/15: 단지 풍경 대신 참고 사진
     await page.locator('#room-walk').click();
     await expect(page.locator('body')).toHaveAttribute('data-studio-mode', 'tour');
     await page.evaluate(() => document.exitPointerLock?.());

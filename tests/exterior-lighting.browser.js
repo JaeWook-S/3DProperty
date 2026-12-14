@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 import fs from 'node:fs';
 
-const entry='/?studio=1&entry=overview&variant=168c-expanded-archisketch&test=1&quality=light&input=touch&finish=original&windowPhoto=1'; // 12/13: 360° 사진은 데모에서 숨김
+const entry='/?studio=1&entry=overview&variant=168c-expanded-archisketch&test=1&quality=light&input=touch&finish=original&windowPhoto=1&windowSite=0'; // 12/13: 360° 사진은 데모에서 숨김
 const changeLighting=(page,value)=>page.locator('#lighting').evaluate((el,value)=>{el.value=value;el.dispatchEvent(new Event('change',{bubbles:true}));},value);
 const viewState=page=>page.evaluate(()=>window.__windowView.state());
 async function installProbe(page){
