@@ -744,7 +744,7 @@ async function boot() {
     studio=createStudio({scene,camera,renderer,surfaceEditor,interiorHooks,initialMode:params.get('entry'),lighting:selected.lighting,getActive:()=>active,loadVariant,resize:resizeViewport,
       // A change that moves shadows (a home, a 집들이, furniture, a mode) also asks for a shader warm-up.
       invalidate:(shadows=false)=>{if(shadows){appearance.invalidateShadows();prewarm?.request();}needsRender=true;},enterRoom,unlock:()=>{keys.clear();release();},
-      settle,standAt,openCommonArea,closeCommonArea:clearCommonArea,onModeChange:mode=>{furnitureHover.clear();if(mode!=='tour'){furnitureInfo.close();clearCommonArea();}updateBakedLighting(mode);},resume:()=>{if(ready&&!busy&&!walking())startWalking();}});
+      settle,standAt,openCommonArea,closeCommonArea:clearCommonArea,onModeChange:mode=>{furnitureHover.clear();if(mode!=='tour'){furnitureInfo.close();clearCommonArea();}updateBakedLighting(mode);requestAnimationFrame(syncControlsGuide);},resume:()=>{if(ready&&!busy&&!walking())startWalking();}});
     // iPad (2026-12-13): compile shaders and upload textures for the views the user can open next
     // while the page is idle, so a first walk or orbit after a 집들이 does not stall.
     prewarm=createPrewarm({renderer,scene,camera,views:()=>studio.prewarmViews().map(view=>({id:view.id,roots:view.roots,enter:fn=>view.enter(()=>appearance.compileWith(view.appearance,fn))}))});
@@ -755,14 +755,21 @@ async function boot() {
     if(import.meta.env.DEV&&params.has('test')){window.__studio=studio;window.__interior=studio.interior;window.__qualityReview=qualityReview;}
   }
 }
+// 12/13: 3D가 보이는 화면(전체 보기, 단지 3D)이 처음 열리면 오른쪽 아래(Cortex AI 버튼 위)에 조작 방법을 3초 띄운다.
+// 12/14: 홈(단지 첫 화면, #location-hero)도 studioMode가 complex라서 홈에 안내가 떴다. 홈, 집들이, 가구 처리 화면이
+// 덮고 있으면 띄우지 않고, 그 화면으로 나가면 떠 있던 안내를 닫는다. 홈에서 3D로 처음 들어갈 때 한 번 띄운다.
+let controlsGuide = null, controlsGuideShown = false, entryRevealed = false;
+function syncControlsGuide() {
+  const covered = document.getElementById('location-hero')?.hidden === false || document.body.dataset.tours || document.body.dataset.furnitureProcessing;
+  if (covered) { controlsGuide?.close(); controlsGuide = null; return; }
+  if (!entryRevealed || controlsGuideShown || !['overview', 'complex'].includes(document.body.dataset.studioMode)) return;
+  controlsGuideShown = true; controlsGuide = showControlsGuide({ bottom: '76px' });
+}
 boot().then(() => {
   if (!active) { failEntry(); return; }
   // Deep links settle in a microtask before revealing the completed initial view.
   requestAnimationFrame(() => {
     completeEntry();reportLoadProgress(100);
-    // 12/13: 전체 보기(시점 돌리기) 화면으로 열렸으면 오른쪽 아래(Cortex AI 버튼 위)에 조작 방법을 3초 띄운다.
-    // 홈, 집들이, 가구 처리 화면이 3D를 덮고 있으면 띄우지 않는다.
-    const covered = document.body.dataset.tours || document.body.dataset.furnitureProcessing;
-    if (!covered && ['overview', 'complex'].includes(document.body.dataset.studioMode)) showControlsGuide({ bottom: '76px' });
+    entryRevealed = true; syncControlsGuide();
   });
 }).catch(error => { showError(error); failEntry(); });

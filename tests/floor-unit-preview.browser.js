@@ -31,7 +31,7 @@ for(const width of [1440,390])test(`floor unit previews, state and on-demand nav
   await choose('305','기본형');
   await expect(option('305')).toHaveAttribute('aria-selected','true');await expect(pressedVariant()).toHaveAttribute('data-variant','168c-basic-archisketch');
   await expect(site.locator('#tour-unit')).toContainText('305호');await expect(site.locator('#tour-unit')).toContainText('129.96㎡ 전용 / 168.95㎡ 공급');
-  await planImage.scrollIntoViewIfNeeded();await expect.poll(()=>planImage.evaluate(i=>i.complete&&i.naturalWidth>0)).toBe(true);await expect(planImage).toHaveAttribute('alt','168C 기본형 비교 평면 (아키스케치 공개 도면)');
+  await planImage.scrollIntoViewIfNeeded();await expect.poll(()=>planImage.evaluate(i=>i.complete&&i.naturalWidth>0)).toBe(true);await expect(planImage).toHaveAttribute('alt','168C 기본형 비교 평면');
   await page.screenshot({path:info.outputPath('100-305-basic-panel.png')});
   expect(report.glbs).toEqual([]);report.beforeInteriorGLB=0;
   await page.locator('[data-service-view="site"]').click();await expect(option('305')).toHaveAttribute('aria-selected','true');

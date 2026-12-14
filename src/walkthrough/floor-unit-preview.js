@@ -41,7 +41,7 @@ function householdRows(selection, serviceBase) {
     key: row.unit, name: `${row.unit}호`, detail: row.type, exclusive: row.exclusiveM2, supply: row.supplyM2,
     selected: row.unit === selection.unit, variants: getUnitModelVariants(row), variant: variantForUnit(row, selection.sampleVariant),
     label: variantLabel, image: variant => previewPath(variant) ? new URL(`previews/${previewPath(variant)}`, serviceBase).href : null,
-    caption: variant => `${row.modelType} ${variantLabel(variant)} 비교 평면 (아키스케치 공개 도면)`, pending: `${row.unit}호 평면은 준비 중입니다.`,
+    caption: variant => `${row.modelType} ${variantLabel(variant)} 비교 평면`, pending: `${row.unit}호 평면은 준비 중입니다.`,
   }));
 }
 // Regional complexes have no household mapping: one row per example type, its 기본형/확장형 as the tabs.
@@ -61,7 +61,7 @@ function exampleRows(selection, examples) {
       key: group.key, name: group.name, detail: group.detail || group.units.map(unit => unit.area_type).join(', '),
       exclusive: first.exclusive_m2, supply: first.supply_m2, selected: Boolean(chosen),
       variants: group.units.map(unit => unit.variant), variant: first.variant, label: variant => byVariant(variant).area_type,
-      image: variant => byVariant(variant).preview, caption: variant => `${byVariant(variant).title} 평면 (아키스케치 공개 도면)`, pending: '',
+      image: variant => byVariant(variant).preview, caption: variant => `${byVariant(variant).title} 평면`, pending: '',
     };
   });
 }

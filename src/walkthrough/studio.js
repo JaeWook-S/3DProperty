@@ -389,7 +389,8 @@ export function createStudio({scene,camera,renderer,getActive,loadVariant,resize
     const mainPage=mode==='complex'&&!buildingSelected;
     const studioBack=$('studio-back');
     if(mainPage)hero.prepend(studioBack);else $('studio-sidebar').prepend(studioBack);
-    studioBack.hidden=mainPage?!previousScreen&&!hasAppReferrer():!['overview','edit','complex'].includes(mode);
+    // 12/14: 홈(단지 첫 화면)에는 뒤로 버튼을 두지 않는다. 홈이 맨 처음 화면이라 돌아갈 곳이 없다.
+    studioBack.hidden=mainPage||!['overview','edit','complex'].includes(mode);
     $('mode-edit').disabled=mode==='complex';$('mode-tour').disabled=mode==='complex';$('mode-interior').disabled=mode==='complex';$('mode-interior').classList.toggle('selected',mode==='interior');
     $('mode-edit').classList.toggle('selected',mode==='edit');$('mode-tour').classList.toggle('selected',mode==='tour');
     const homeTitle=ownHome?'우리 집':variantTitle(current().definition);
