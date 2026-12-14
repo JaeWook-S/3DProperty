@@ -1,0 +1,65 @@
+/* 12/14 데모: 새로운 집 찾기 사이드바의 '도면으로 3D 만들기' 카드와 결과 화면 */
+.plan-upload{border:1px solid var(--line);border-radius:10px;padding:16px 14px 12px;margin:4px 0 18px;background:var(--surface);transition:border-color .15s,background .15s}
+.plan-upload.dragging{border-color:var(--accent);background:var(--brand-soft)}
+.pu-head{display:flex;gap:11px;align-items:flex-start}
+.pu-icon{flex:0 0 38px;height:38px;display:grid;place-items:center;border-radius:9px;background:#fff;color:var(--ink);border:1px solid var(--line)}
+.pu-head h2{font-size:15px;margin:1px 0 4px}
+.pu-head p{font-size:12px;line-height:1.55;color:var(--sub);margin:0}
+.pu-pick{width:100%;margin-top:12px;border:0;border-radius:8px;padding:11px;background:var(--accent);color:#fff;font-size:13px;font-weight:600}
+.pu-pick:disabled{opacity:.6;cursor:default}
+.pu-status{font-size:12px;line-height:1.5;color:#9b4c43;margin:8px 0 0}
+.pu-status:empty{display:none}
+
+.fpd{position:absolute;inset:0;z-index:1200;display:flex;flex-direction:column;background:#fff}
+.fpd[hidden]{display:none}
+.fpd-head{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 24px;border-bottom:1px solid var(--line)}
+.fpd-head h2{font-size:19px;margin:0 0 3px;letter-spacing:-.4px}
+.fpd-file{font-size:12px;color:var(--sub);margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60vw}
+.fpd-close{border:1px solid var(--line-strong);background:#fff;border-radius:8px;padding:9px 16px;font-size:13px;color:var(--ink)}
+.fpd-progress{height:3px;background:var(--surface)}
+.fpd-progress span{display:block;height:100%;width:0;background:var(--accent);transition:width .6s ease}
+.fpd-body{flex:1;min-height:0;display:grid;grid-template-columns:270px minmax(0,1fr)}
+.fpd-steps{list-style:none;margin:0;padding:22px 18px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:6px;overflow-y:auto}
+.fpd-steps li{display:flex;gap:12px;padding:12px 10px;border-radius:9px;color:var(--muted)}
+.fpd-steps li strong{display:block;font-size:14px;margin-bottom:3px}
+.fpd-steps li small{display:none;font-size:12px;line-height:1.5;color:var(--sub)}
+.fpd-steps li.active{background:var(--surface);color:var(--ink)}
+.fpd-steps li.active small{display:block}
+.fpd-steps li.done{color:var(--ink)}
+.fpd-dot{flex:0 0 20px;height:20px;margin-top:1px;border-radius:50%;border:2px solid var(--line-strong);box-sizing:border-box;position:relative}
+.fpd-steps li.active .fpd-dot{border-color:var(--accent);border-top-color:transparent;animation:fpd-spin .9s linear infinite}
+.fpd-steps li.done .fpd-dot{border-color:var(--accent);background:var(--accent)}
+.fpd-steps li.done .fpd-dot::after{content:'';position:absolute;left:5px;top:2px;width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+@keyframes fpd-spin{to{transform:rotate(360deg)}}
+.fpd-visual{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;background:#f4f3f0}
+.fpd-figure{flex:1;min-height:0;margin:0;padding:22px 26px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;position:relative;overflow:hidden}
+.fpd-figure[hidden]{display:none}
+.fpd-figure img{max-width:100%;min-height:0;flex:1 1 auto;object-fit:contain;background:#fff;border-radius:8px;box-shadow:0 2px 14px #0000000f}
+.fpd-figure figcaption{font-size:13px;color:var(--ink);display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center}
+.fpd-figure.scanning::after{content:'';position:absolute;left:26px;right:26px;height:3px;top:22px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:.7;animation:fpd-scan 1.3s ease-in-out infinite alternate}
+@keyframes fpd-scan{to{top:calc(100% - 52px)}}
+.fpd-key{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--sub)}
+.fpd-key::before{content:'';width:14px;height:4px;border-radius:2px}
+.fpd-key.ok::before{background:#22a33a}.fpd-key.extra::before{background:#e02424}.fpd-key.miss::before{background:#1f4fe0}
+.fpd-viewer{flex:1;min-height:0;position:relative}
+.fpd-viewer[hidden]{display:none}
+.fpd-viewer canvas{display:block;width:100%;height:100%;cursor:grab}
+.fpd-viewer canvas:active{cursor:grabbing}
+.fpd-result{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;padding:14px 22px;border-top:1px solid var(--line);background:#fff}
+.fpd-result[hidden]{display:none}
+.fpd-result strong{font-size:15px}
+.fpd-result p{font-size:12px;color:var(--sub);margin:3px 0 6px}
+.fpd-result ul{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.fpd-result li{font-size:12px;background:var(--surface);border-radius:14px;padding:4px 10px}
+.fpd-tabs{display:flex;padding:4px;background:var(--surface);border-radius:9px;gap:4px}
+.fpd-tabs button{border:0;background:none;color:var(--muted);padding:8px 13px;font-size:12px;border-radius:6px}
+.fpd-tabs button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 4px #0000001a;font-weight:700}
+.fpd-hint{flex-basis:100%;font-size:11px;color:var(--muted);margin:0}
+@media(max-width:650px){
+  .fpd{position:fixed;z-index:3000}
+  .fpd-body{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+  .fpd-steps{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:10px}
+  .fpd-steps li{flex:0 0 auto;padding:8px}
+  .fpd-steps li.active small{display:none}
+  .fpd-head{padding:12px 16px}
+}

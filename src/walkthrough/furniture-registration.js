@@ -113,10 +113,13 @@ export function furnitureFormMarkup(ids) {
 export function setupFurnitureRegistrationForm(el, {
   onSubmitted = () => {}, fetchImpl = globalThis.fetch,
   measurementEnabled = import.meta.env?.VITE_FURNITURE_MEASUREMENT_ENABLED !== '0',
+  // 12/14 데모: demo(file)가 작업을 돌려주면 서버에 보내지 않는다(furniture-demo.js). 서버가 꺼져 있어도 등록 버튼을 켠다.
+  demo = null,
 } = {}) {
   let selectedFile = null, previewUrl = null, busy = false, checking = 0;
   const message = (text, state) => { el.status.textContent = displayText(text); el.status.dataset.state = state; };
-  const refresh = () => { el.submit.disabled = busy || !selectedFile || !measurementEnabled; el.pick.disabled = busy; };
+  const canSubmit = measurementEnabled || Boolean(demo);
+  const refresh = () => { el.submit.disabled = busy || !selectedFile || !canSubmit; el.pick.disabled = busy; };
   function reset() {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = null; selectedFile = null;
@@ -148,19 +151,21 @@ export function setupFurnitureRegistrationForm(el, {
       el.name.textContent = file.name;
       el.metadata.textContent = `${size.width} × ${size.height}px ${formatFileSize(file.size)} ${file.type || extensionOf(file.name).toUpperCase()}`;
       el.preview.hidden = false;
-      message(measurementEnabled ? '치수를 넣거나 비워 두고 [가구 등록]을 눌러 주세요.'
-        : '이 기기에서는 사진만 미리 볼 수 있어요. 가구 등록은 측정 서버가 연결된 곳에서 할 수 있어요.', measurementEnabled ? '' : 'offline');
+      message(canSubmit ? '치수를 넣거나 비워 두고 [가구 등록]을 눌러 주세요.'
+        : '이 기기에서는 사진만 미리 볼 수 있어요. 가구 등록은 측정 서버가 연결된 곳에서 할 수 있어요.', canSubmit ? '' : 'offline');
     } catch {
       URL.revokeObjectURL(candidateUrl);
       message('이미지 내용을 읽지 못했습니다. 다른 파일을 선택해 주세요.', 'error');
     } finally { refresh(); }
   });
   el.submit.addEventListener('click', async () => {
-    if (busy || !selectedFile || !measurementEnabled) return;
+    if (busy || !selectedFile || !canSubmit) return;
     busy = true; refresh();
     message('가구를 등록하는 중…', 'loading');
     try {
-      const job = await submitFurniture(selectedFile, el.dimensions.value, { fetchImpl });
+      let job = demo ? await demo(selectedFile, el.dimensions.value) : null;
+      if (!job && !measurementEnabled) throw new Error('가구 처리 서버가 꺼져 있어 이 사진은 지금 처리할 수 없어요.');
+      job ??= await submitFurniture(selectedFile, el.dimensions.value, { fetchImpl });
       busy = false;
       reset();
       message('등록했어요. 가구 처리에서 진행 상황을 볼 수 있어요.', 'ready');

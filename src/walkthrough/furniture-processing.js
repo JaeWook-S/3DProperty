@@ -7,7 +7,8 @@ import { displayText } from '../display-text.js';
 import { backFromStudioPage, openStudioPage } from '../house-tours/page-route.js';
 import { bindFurnitureForm } from './furniture-dialog.js';
 import { createFurnitureJobs } from './furniture-jobs.js';
-import { dismissFurnitureJob, furnitureFormMarkup, furnitureStageLabel, setupFurnitureRegistrationForm } from './furniture-registration.js';
+import { createFurnitureDemoJobs } from './furniture-demo.js';
+import { dismissFurnitureJob, fetchFurnitureJob, fetchFurnitureJobs, furnitureFormMarkup, furnitureStageLabel, setupFurnitureRegistrationForm } from './furniture-registration.js';
 
 const FORM_IDS = { pick: 'fp-pick', input: 'fp-file', preview: 'fp-preview', name: 'fp-name', metadata: 'fp-metadata',
   dimensions: 'fp-dimensions', submit: 'fp-submit', status: 'fp-status' };
@@ -60,13 +61,23 @@ export function createFurnitureProcessing({ ui, furnitureEvents, installGenerate
   const toast = element('div', { id: 'furniture-ready-toast', role: 'status', hidden: true });
   ui.append(toast);
 
+  // 12/14 데모: 미리 처리한 가구 사진은 서버 대신 앱 안의 실제 처리 결과로 같은 목록에 나온다(furniture-demo.js).
+  const demoJobs = jobsOptions.demoJobs ?? createFurnitureDemoJobs();
+  const demoReady = demoJobs.enabled;
   // Without the server there is nothing to read: 처리 중 says so and no request is made.
-  const jobs = measurementEnabled
-    ? createFurnitureJobs({ ...jobsOptions, onChange: render, onCompleted: completed, onError: unreachable })
+  const jobs = measurementEnabled || demoReady
+    ? createFurnitureJobs({ intervalMs: 1500, ...jobsOptions, onChange: render, onCompleted: completed, onError: unreachable,
+      fetchJobs: async () => {
+        const demo = demoJobs.list();
+        if (!measurementEnabled) return demo;
+        try { return [...await (jobsOptions.fetchJobs ?? fetchFurnitureJobs)(), ...demo]; } catch (error) { if (demo.length) return demo; throw error; }
+      },
+      fetchJob: async (id) => demoJobs.get(id) ?? (jobsOptions.fetchJob ?? fetchFurnitureJob)(id) })
     : { refresh: async () => {}, start() {}, get jobs() { return []; } };
-  setupFurnitureRegistrationForm(bindFurnitureForm(page, FORM_IDS), { onSubmitted: () => jobs.refresh(), measurementEnabled });
+  setupFurnitureRegistrationForm(bindFurnitureForm(page, FORM_IDS), { onSubmitted: () => jobs.refresh(), measurementEnabled,
+    demo: demoReady ? (file) => demoJobs.submit(file) : null });
   furnitureEvents.submitted = () => jobs.refresh();
-  if (!measurementEnabled) showOffline(SERVER_OFF);
+  if (!measurementEnabled && !demoReady) showOffline(SERVER_OFF);
 
   function showOffline(text) {
     if (offline.textContent !== text) offline.textContent = text;

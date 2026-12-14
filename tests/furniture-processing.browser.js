@@ -131,11 +131,25 @@ test('without the measurement server 가구 처리 stays in the menu, says the s
   const screen = page.locator('#furniture-processing');
   await expect(screen).toBeVisible();
   const queue = screen.locator('.fp-queue');
-  await expect(queue.locator('.fp-offline')).toHaveText('가구 처리 서버가 꺼져 있어요. 서버가 켜져야 가구를 등록하고 처리할 수 있어요.');
-  await expect(queue.locator('.fp-empty')).toBeHidden();
+  // 12/14 데모: 미리 처리한 가구(assets/demo/furniture)가 있으면 서버가 꺼져 있어도 등록을 받는다.
+  // 꺼짐 안내는 띄우지 않고, 준비되지 않은 사진은 등록할 때 서버가 꺼져 있다고 알린다. 예시가 없으면 예전과 같다.
+  const demoSamples = await page.evaluate(async () => (await import('/src/walkthrough/furniture-demo.js')).FURNITURE_SAMPLES.length);
+  if (demoSamples) {
+    await expect(queue.locator('.fp-offline')).toBeHidden();
+    await expect(queue.locator('.fp-empty')).toBeVisible();
+  } else {
+    await expect(queue.locator('.fp-offline')).toHaveText('가구 처리 서버가 꺼져 있어요. 서버가 켜져야 가구를 등록하고 처리할 수 있어요.');
+    await expect(queue.locator('.fp-empty')).toBeHidden();
+  }
   await screen.locator('#fp-file').setInputFiles({ name: 'chair.png', mimeType: 'image/png', buffer: PNG });
   await expect(screen.locator('#fp-preview')).toBeVisible();
-  await expect(screen.locator('#fp-submit')).toBeDisabled();
+  if (demoSamples) {
+    await expect(screen.locator('#fp-submit')).toBeEnabled();
+    await screen.locator('#fp-submit').click();
+    await expect(screen.locator('#fp-status')).toHaveText('가구 처리 서버가 꺼져 있어 이 사진은 지금 처리할 수 없어요.');
+  } else {
+    await expect(screen.locator('#fp-submit')).toBeDisabled();
+  }
   await page.waitForTimeout(1500);
   expect(requests).toEqual([]);
 });

@@ -5,6 +5,9 @@ import { sha256Hex } from './sha256.js';
 import { validateFurniture } from '../../apps/web/src/furniture.js';
 
 const cache = new Map();
+// 12/14 데모: 미리 처리해 둔 가구(furniture-demo.js)는 서버 대신 앱 안 GLB를 읽는다. 해시와 치수 검사는 같다.
+const localModelUrls = new Map();
+export function registerGeneratedModelUrl(assetId, url) { localModelUrls.set(assetId, url); }
 const MAX_GLB_BYTES = 10 * 1024 * 1024;
 
 export function validateGeneratedAsset(asset) {
@@ -76,7 +79,7 @@ export async function loadGeneratedModel(asset) {
   const key = `${asset.asset_id}:${asset.model_sha256}`;
   if (!cache.has(key)) {
     const pending = (async () => {
-      const response = await fetch(asset.model_uri, { redirect: 'error' });
+      const response = await fetch(localModelUrls.get(asset.asset_id) ?? asset.model_uri, { redirect: 'error' });
       if (!response.ok) throw new Error('GLB를 불러오지 못했습니다. 서버와 SSH 터널을 확인하세요.');
       if (Number(response.headers.get('content-length')) > MAX_GLB_BYTES) throw new Error('GLB 파일이 너무 큽니다.');
       return decodeGeneratedModel(asset, await response.arrayBuffer());
